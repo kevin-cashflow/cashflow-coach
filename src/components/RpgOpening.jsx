@@ -197,12 +197,25 @@ export default function RpgOpening({ job = "", onFinish }) {
         inset: 0,
         zIndex: 12000,
         display: "flex",
-        flexDirection: "column",
-        background: "#FAF6EE",
+        justifyContent: "center",
+        background: "#EFE7D8",
         color: "var(--text-1)",
         overflow: "hidden",
       }}
     >
+      <div
+        style={{
+          position: "relative",
+          width: "100%",
+          maxWidth: 560,
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          background: "#FAF6EE",
+          overflow: "hidden",
+          boxShadow: "0 0 70px -24px rgba(60,45,20,.45)",
+        }}
+      >
       <style>{`
         @keyframes cfopen-chip { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: translateY(0) } }
         @keyframes cfopen-fade { from { opacity: 0 } to { opacity: 1 } }
@@ -464,6 +477,7 @@ export default function RpgOpening({ job = "", onFinish }) {
             </span>
           )}
         </div>
+      </div>
       </div>
     </div>
   );
