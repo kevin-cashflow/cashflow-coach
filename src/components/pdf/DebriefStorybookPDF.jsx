@@ -1,6 +1,12 @@
 // DebriefStorybookPDF.jsx
-// 캐쉬플로우 디브리핑 리포트 (금융 전문 톤)
+// 캐쉬플로우 디브리핑 리포트 — 밝은 크림 스케치풍 (웹앱과 같은 톤)
 // 의존성: @react-pdf/renderer, qrcode
+//
+// 디자인 원칙 (2026-12 개편)
+// - 종이(#FAF6EE) + 카드(#FFFDF9) 위에 손그림 느낌의 선·도형·낙서를 얹는다.
+// - 포인트: 에메랄드 #2E6F5E · 테라코타 #C86D51 · 황토 골드 #B87A14
+// - 둥근 모서리, 점선 테두리, 살짝 기울인 테이프/스티커로 종이 스크랩북 느낌.
+// - 겹침·잘림 방지를 위해 모든 카드는 flex 기반 고정 폭 + 넉넉한 여백 사용.
 
 import React from 'react';
 import {
@@ -12,7 +18,9 @@ import QRCode from 'qrcode';
 import { LOGO_ASSOCIATION, LOGO_CLUBS_KOREA, KIYOSAKI } from './assets';
 
 // ─────────────────────────────────────────────────────────────
-// 폰트 등록 — Pretendard (모던 산세리프, 금융권 표준)
+// 폰트
+// - Pretendard: 본문·표·수치 (모던 산세리프)
+// - Gaegu: 제목·라벨·낙서 캡션 (손글씨 느낌)
 // ─────────────────────────────────────────────────────────────
 Font.register({
   family: 'Pretendard',
@@ -25,404 +33,619 @@ Font.register({
   ],
 });
 
+Font.register({
+  family: 'Gaegu',
+  fonts: [
+    { src: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/gaegu/Gaegu-Regular.ttf', fontWeight: 400 },
+    { src: 'https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/gaegu/Gaegu-Bold.ttf', fontWeight: 700 },
+  ],
+});
+
 Font.registerHyphenationCallback((word) => [word]);
 
 // ─────────────────────────────────────────────────────────────
-// 디자인 토큰 — 금융 전문 톤
+// 디자인 토큰 — 밝은 크림 스케치
 // ─────────────────────────────────────────────────────────────
 const C = {
-  paper: '#FFFFFF',
-  surface: '#F8FAFB',
-  panel: '#F5F7FA',
-  ink: '#0F1E3D',
-  inkSoft: '#1A2A4F',
-  navy: '#1E3A5F',
-  navySoft: '#2D5A7D',
-  text: '#4A5468',
-  textMuted: '#6B7585',
-  textFaint: '#8B95A5',
-  border: '#C5CAD3',
-  borderLight: '#E1E5EB',
-  borderDark: '#0F1E3D',
-  // 액센트: 차콜 골드 → 앰버 (Modern Fintech 톤)
-  gold: '#B45309',          // 앰버 다크 (텍스트/경계용 — 가독성 확보)
-  goldBg: '#FFF7E6',        // 앰버 배경 (현재 위치 강조)
-  goldStroke: '#F59E0B',    // 앰버 (외곽선·화살표·강조)
-  green: '#059669',         // 정보 그린 (Tailwind emerald-600 톤)
-  red: '#9F1239',           // 경고 와인 로즈
-  // 6 Levels — Modern Fintech 팔레트 (인디고 → 바이올렛 → 로즈)
-  // 6 Levels — Bloomberg Terminal 팔레트 (청록 → 앰버 → 레드, 금융 단말기 톤)
-  l6: '#005A8B',            // 딥 블루
-  l5: '#0288A0',            // 티얼
-  l4: '#3DA5A5',            // 민트 그린
-  l3: '#C99417',            // 머스타드
-  l2: '#D97706',            // 앰버
-  l1: '#B91C1C',            // 크림슨
+  paper: '#FAF6EE',        // 종이
+  paperDeep: '#F3ECDF',    // 살짝 그늘진 종이
+  card: '#FFFDF9',         // 카드
+  cardWarm: '#FFF9EF',     // 따뜻한 카드
+  ink: '#2C2A25',          // 제목 잉크
+  inkSoft: '#413B32',      // 본문 진한
+  text: '#5C5346',         // 본문
+  muted: '#8A7F6E',        // 보조
+  faint: '#A99C88',        // 흐린 글씨
+  border: '#E6DAC4',       // 기본 테두리
+  borderSoft: '#EFE6D5',   // 연한 테두리
+  dash: '#D8C6A9',         // 점선
+
+  emerald: '#2E6F5E',
+  emeraldSoft: '#E6F0EA',
+  emeraldLine: '#B9D4C8',
+
+  terracotta: '#C86D51',
+  terracottaSoft: '#F8E5DD',
+  terracottaLine: '#E7B9A6',
+
+  gold: '#B87A14',
+  goldSoft: '#FBEFD3',
+  goldLine: '#E8CE95',
+
+  sky: '#5C7F9B',
+  skySoft: '#E8F0F5',
+
+  danger: '#B5553F',
 };
 
-const styles = StyleSheet.create({
+const S = StyleSheet.create({
   page: {
     backgroundColor: C.paper,
-    paddingTop: 56,
-    paddingBottom: 56,
-    paddingHorizontal: 56,
+    paddingTop: 58,
+    paddingBottom: 52,
+    paddingHorizontal: 48,
     fontFamily: 'Pretendard',
-    color: C.ink,
     fontSize: 10.5,
-    lineHeight: 1.7,
-  },
-  pageTopBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingBottom: 8,
-    marginBottom: 24,
-    borderBottomWidth: 0.5,
-    borderBottomColor: C.border,
-  },
-  pageTopBarLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  brandSquare: {
-    width: 14,
-    height: 14,
-    backgroundColor: C.navy,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  brandSquareText: {
-    color: C.paper,
-    fontSize: 7,
-    fontWeight: 700,
-  },
-  pageTopBarLabel: {
-    fontSize: 8,
-    color: C.textMuted,
-    letterSpacing: 1,
-  },
-  pageFooter: {
-    position: 'absolute',
-    bottom: 32,
-    left: 56,
-    right: 56,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingTop: 8,
-    borderTopWidth: 0.5,
-    borderTopColor: C.border,
-    fontSize: 8,
-    color: C.textMuted,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 12,
-    paddingBottom: 8,
-    marginBottom: 20,
-    borderBottomWidth: 1.5,
-    borderBottomColor: C.navy,
-  },
-  sectionNumber: {
-    fontSize: 9,
-    color: C.gold,
-    letterSpacing: 2,
-    fontWeight: 600,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: 600,
-    color: C.ink,
-  },
-  body: {
-    fontSize: 10.5,
-    lineHeight: 1.8,
+    lineHeight: 1.72,
     color: C.inkSoft,
-    marginBottom: 10,
   },
-  bodySmall: {
-    fontSize: 10,
-    lineHeight: 1.7,
-    color: C.text,
-    marginBottom: 8,
-  },
-  caption: {
-    fontSize: 9,
-    color: C.gold,
-    letterSpacing: 2,
-    fontWeight: 600,
-  },
-  noteBox: {
-    backgroundColor: C.panel,
-    borderLeftWidth: 2,
-    borderLeftColor: C.navy,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    marginVertical: 14,
-  },
-  noteText: {
-    fontSize: 10,
-    color: C.text,
-    lineHeight: 1.7,
-  },
-  noteSource: {
-    fontSize: 8.5,
-    color: C.textMuted,
-    marginTop: 4,
-  },
-  diagnosisBox: {
-    backgroundColor: C.goldBg,
-    borderLeftWidth: 3,
-    borderLeftColor: C.gold,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    marginTop: 16,
-  },
-  diagnosisLabel: {
-    fontSize: 9,
-    color: C.gold,
-    letterSpacing: 2,
-    fontWeight: 700,
-    marginBottom: 4,
-  },
-  diagnosisText: {
-    fontSize: 10.5,
-    color: C.ink,
-    lineHeight: 1.8,
-  },
-  kpiCell: {
-    backgroundColor: C.paper,
-    padding: 12,
-    flex: 1,
-  },
-  kpiLabel: {
-    fontSize: 8,
-    color: C.textMuted,
-    letterSpacing: 1,
-    marginBottom: 4,
-    fontWeight: 500,
-  },
-  kpiValue: {
-    fontSize: 18,
-    color: C.ink,
-    fontWeight: 600,
-  },
-  kpiUnit: {
-    fontSize: 8.5,
-    color: C.textMuted,
-    marginTop: 2,
-  },
-  indexLine: {
+  // 상단 고정 헤더
+  topBar: {
+    position: 'absolute',
+    top: 22,
+    left: 48,
+    right: 48,
     flexDirection: 'row',
-    gap: 10,
-    marginBottom: 8,
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  indexNum: {
-    fontSize: 9,
-    color: C.navy,
-    fontWeight: 700,
-    width: 20,
+  topBarLeft: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  brandMark: { width: 18, height: 18, borderRadius: 9, backgroundColor: C.emeraldSoft },
+  brandText: { fontFamily: 'Gaegu', fontSize: 10, color: C.muted, letterSpacing: 0.3 },
+  topBarLabel: {
+    fontFamily: 'Gaegu',
+    fontSize: 9.5,
+    color: C.terracotta,
+    letterSpacing: 0.6,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    borderRadius: 999,
+    borderWidth: 0.8,
+    borderStyle: 'dashed',
+    borderColor: C.terracottaLine,
+    backgroundColor: C.terracottaSoft,
   },
-  indexText: {
-    flex: 1,
-    fontSize: 10,
-    color: C.ink,
-    lineHeight: 1.7,
+  topRule: {
+    position: 'absolute',
+    top: 44,
+    left: 48,
+    right: 48,
+    height: 1,
   },
-  writeLine: {
-    borderBottomWidth: 0.5,
-    borderBottomColor: C.border,
-    height: 24,
-    marginBottom: 4,
+  // 하단 고정 푸터
+  footer: {
+    position: 'absolute',
+    bottom: 24,
+    left: 48,
+    right: 48,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
+  footerText: { fontSize: 7.5, color: C.faint, letterSpacing: 0.6 },
+  pagePill: {
+    paddingVertical: 2,
+    paddingHorizontal: 9,
+    borderRadius: 999,
+    borderWidth: 0.8,
+    borderColor: C.dash,
+    backgroundColor: C.card,
+  },
+  pagePillText: { fontFamily: 'Gaegu', fontSize: 9, color: C.muted },
+
+  // 섹션 머리
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
+  sectionKicker: { fontFamily: 'Gaegu', fontSize: 10.5, color: C.terracotta, letterSpacing: 0.5 },
+  sectionTitle: { fontSize: 19, fontWeight: 700, color: C.ink, letterSpacing: -0.2 },
+  underline: { height: 3, width: 46, borderRadius: 2, backgroundColor: C.goldLine, marginBottom: 16 },
+
+  h2: { fontSize: 12.5, fontWeight: 700, color: C.ink, marginBottom: 6 },
+  h3: { fontSize: 10.5, fontWeight: 700, color: C.emerald, marginBottom: 4 },
+  body: { fontSize: 10.2, lineHeight: 1.85, color: C.inkSoft },
+  bodySoft: { fontSize: 10, lineHeight: 1.8, color: C.text },
+  small: { fontSize: 9, lineHeight: 1.65, color: C.muted },
+  tiny: { fontSize: 8, color: C.faint },
+
+  card: {
+    backgroundColor: C.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.border,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+  },
+  cardWarm: {
+    backgroundColor: C.cardWarm,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.border,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+  },
+  cardDashed: {
+    backgroundColor: C.card,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: C.dash,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+  },
+  chip: {
+    paddingVertical: 2.5,
+    paddingHorizontal: 8,
+    borderRadius: 999,
+    fontSize: 8.5,
+    fontWeight: 600,
+  },
+  row: { flexDirection: 'row', alignItems: 'center' },
 });
 
 // ─────────────────────────────────────────────────────────────
-// 6 Levels of Wealth (공식 명칭 + 금융 톤 컬러)
+// 6 Levels of Wealth — 크림 톤 팔레트
 // ─────────────────────────────────────────────────────────────
 const LEVELS = [
-  { idx: 0, en: 'Struggle', ko: '재정난', desc: '지출이 수입을 초과하여 부채가 누적되는 단계', threshold: '자산 미보유', fill: C.l1 },
-  { idx: 1, en: 'Survival', ko: '재정적 생존', desc: '근로소득으로 지출을 충당하나 자산 형성은 미진', threshold: '자산 보유', fill: C.l2 },
-  { idx: 2, en: 'Comfort', ko: '경제적 안정', desc: '자산 형성이 시작되어 일정한 잉여가 발생', threshold: 'P/E ≥ 0.25', fill: C.l3 },
-  { idx: 3, en: 'Security', ko: '경제적 보안', desc: '패시브 인컴이 월 지출의 절반 이상을 커버', threshold: 'P/E ≥ 0.50', fill: C.l4 },
-  { idx: 4, en: 'Freedom', ko: '경제적 자유', desc: '패시브 인컴이 월 지출을 완전히 충당', threshold: 'P/E ≥ 1.00', fill: C.l5 },
-  { idx: 5, en: 'Abundance', ko: '경제적 풍요', desc: '잉여 자본으로 사회적 환원 및 유산 설계 가능', threshold: 'P/E ≥ 3.00', fill: C.l6 },
+  { idx: 0, en: 'Struggle', ko: '경제적 의존', desc: '수입이 지출과 비슷하거나 적어, 소득이 생기면 곧장 비용으로 나가는 상태', threshold: '자산 미보유', fill: '#C98A6F', tint: '#F7E4DA' },
+  { idx: 1, en: 'Survival', ko: '경제적 생존', desc: '근로소득으로 지출을 충당하나 자산 형성은 아직 미진한 단계', threshold: '첫 자산', fill: '#C86D51', tint: '#F8E5DD' },
+  { idx: 2, en: 'Comfort', ko: '경제적 안정', desc: '자산 형성이 시작되어 매달 잉여가 조금씩 쌓이는 단계', threshold: 'P/E ≥ 0.25', fill: '#B99A5B', tint: '#F6EEDA' },
+  { idx: 3, en: 'Security', ko: '경제적 보안', desc: '패시브 인컴이 월 지출의 절반 이상을 커버하는 단계', threshold: 'P/E ≥ 0.50', fill: '#8FA787', tint: '#EAF0E4' },
+  { idx: 4, en: 'Freedom', ko: '경제적 자유', desc: '패시브 인컴이 월 지출을 완전히 충당하는 단계', threshold: 'P/E ≥ 1.00', fill: '#2E6F5E', tint: '#E3EFE9' },
+  { idx: 5, en: 'Abundance', ko: '경제적 풍요', desc: '잉여 자본으로 사회적 환원과 유산 설계가 가능한 단계', threshold: 'P/E ≥ 3.00', fill: '#245A4C', tint: '#DCEAE3' },
 ];
 
-const diagnoseLevel = (passive, expense, asset) => {
+const diagnoseLevelIndex = (passive, expense, asset) => {
   const ratio = expense > 0 ? passive / expense : 0;
-  if (ratio >= 3) return LEVELS[5];
-  if (ratio >= 1) return LEVELS[4];
-  if (ratio >= 0.5) return LEVELS[3];
-  if (ratio >= 0.25) return LEVELS[2];
-  if (asset > 0) return LEVELS[1];
-  return LEVELS[0];
+  if (ratio >= 3) return 5;
+  if (ratio >= 1) return 4;
+  if (ratio >= 0.5) return 3;
+  if (ratio >= 0.25) return 2;
+  if (asset > 0) return 1;
+  return 0;
 };
 
 const nextStepGuidance = (level) => {
   switch (level.idx) {
-    case 5: return '필요를 초과한 자산 단계에 도달하였다. 자산 보전 및 사회적 환원 전략으로 전환할 시점이다.';
-    case 4: return '월 지출 전부를 패시브 인컴으로 충당하는 단계다. 자산의 다각화와 인플레이션 헤지 전략이 다음 과제다.';
-    case 3: return '패시브 인컴이 지출의 절반을 상회한다. 추가 자산 확보 시 L5 Freedom 단계 진입이 가능하다.';
-    case 2: return '자산 형성 초기 단계로, 일관된 자산 매수와 지출 통제가 다음 단계로의 전환을 결정한다.';
-    case 1: return '근로소득 의존도가 높은 단계다. 첫 부동산 또는 사업 자산 확보가 우선 과제다.';
-    default: return '자산 형성 시작점이다. 첫 자산 매수가 캐쉬플로우 곡선을 결정한다.';
+    case 5: return '필요를 넘어선 단계입니다. 자산 보전과 사회적 환원, 다음 세대 설계로 시선을 옮길 때입니다.';
+    case 4: return '월 지출 전부를 패시브 인컴으로 충당하는 단계입니다. 자산 다각화와 인플레이션 대비가 다음 과제입니다.';
+    case 3: return '패시브 인컴이 지출의 절반을 넘었습니다. 자산 한 두 개를 더하면 L5 경제적 자유에 닿습니다.';
+    case 2: return '자산 형성 초기입니다. 한 번의 큰 매수보다 꾸준한 매수와 지출 통제가 다음 단계를 엽니다.';
+    case 1: return '근로소득 의존도가 높은 단계입니다. 월 현금흐름이 +로 남는 첫 자산을 만드는 것이 우선입니다.';
+    default: return '자산 형성의 시작점입니다. 첫 자산 매수가 이 곡선의 방향을 정합니다.';
   }
 };
 
 // ─────────────────────────────────────────────────────────────
 // 유틸
 // ─────────────────────────────────────────────────────────────
-const fmt = (n) => {
-  if (n == null) return '$0';
-  const abs = Math.abs(n);
-  if (abs >= 1000) return `$${Math.round(n / 1000)}K`;
-  return `$${Math.round(n)}`;
+const fmtMoney = (n) => {
+  const v = Number(n) || 0;
+  const abs = Math.abs(v);
+  const sign = v < 0 ? '−' : '';
+  if (abs >= 1000000) return `${sign}$${(abs / 1000000).toFixed(abs >= 10000000 ? 0 : 2).replace(/\.00$/, '')}M`;
+  if (abs >= 100000) return `${sign}$${Math.round(abs / 1000)}K`;
+  return `${sign}$${Math.round(abs).toLocaleString('en-US')}`;
 };
 
 const fmtCF = (n) => {
-  if (n == null) return '$0';
-  const sign = n >= 0 ? '+' : '−';
-  return `${sign}$${Math.abs(Math.round(n)).toLocaleString()}`;
+  const v = Number(n) || 0;
+  return `${v >= 0 ? '+' : '−'}$${Math.abs(Math.round(v)).toLocaleString('en-US')}`;
 };
 
-const fmtPct = (n) => `${Math.round(n * 100)}%`;
+const fmtPct = (n) => `${Math.round((Number(n) || 0) * 100)}%`;
 
 const generateQRDataUrl = async (text) => {
   try {
     return await QRCode.toDataURL(text, {
       margin: 1,
-      width: 200,
-      color: { dark: C.ink, light: C.paper },
+      width: 220,
+      color: { dark: '#2C2A25', light: '#FFFDF9' },
     });
   } catch {
     return null;
   }
 };
 
-// ─────────────────────────────────────────────────────────────
-// 페이지 프레임
-// ─────────────────────────────────────────────────────────────
-const PageFrame = ({ children, label, pageNumber, totalPages, playerName }) => (
-  <Page size="A4" style={styles.page}>
-    <View style={styles.pageTopBar} fixed>
-      <View style={styles.pageTopBarLeft}>
-        <Image src={LOGO_ASSOCIATION} style={{ width: 18, height: 18 }} />
-        <Text style={styles.pageTopBarLabel}>국제캐쉬플로우강사협회 · CASHFLOW DEBRIEFING REPORT</Text>
+// AI 코칭 텍스트 → 블록 배열 (제목/소제목/인용/불릿/문단)
+const toCoachingBlocks = (raw) => {
+  if (!raw || typeof raw !== 'string') return [];
+  const clean = raw
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')          // 이미지 문법 제거
+    .replace(/<!--[\s\S]*?-->/g, '')                // 주석 제거
+    .replace(/\*\*/g, '')                           // 굵게 표기 제거
+    .replace(/^\s*-{3,}\s*$/gm, '')                 // 구분선 제거
+    .replace(/[ \t]+\n/g, '\n');
+
+  const blocks = [];
+  for (const rawLine of clean.split('\n')) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (/^#{2,}\s+/.test(line)) {
+      blocks.push({ type: 'h2', text: line.replace(/^#{2,}\s+/, '') });
+    } else if (/^#{1}\s+/.test(line)) {
+      blocks.push({ type: 'h1', text: line.replace(/^#\s+/, '') });
+    } else if (/^>\s?/.test(line)) {
+      blocks.push({ type: 'quote', text: line.replace(/^>\s?/, '') });
+    } else if (/^[•·\-*]\s+/.test(line) || /^\d+[.)]\s+/.test(line)) {
+      blocks.push({ type: 'bullet', text: line.replace(/^([•·\-*]|\d+[.)])\s+/, '') });
+    } else {
+      blocks.push({ type: 'p', text: line });
+    }
+  }
+  return blocks;
+};
+
+// 블록을 페이지에 고르게 나눈다 (넘침 방지 + 빈 페이지 방지)
+const paginateBlocks = (blocks, targetPerPage = 1750) => {
+  const weightOf = (b) => b.text.length + (b.type === 'h2' ? 80 : b.type === 'h1' ? 90 : 0);
+  const isHeading = (b) => b.type === 'h1' || b.type === 'h2';
+  const total = blocks.reduce((sum, b) => sum + weightOf(b), 0);
+  const pageCount = Math.max(1, Math.ceil(total / targetPerPage));
+  const perPage = Math.ceil(total / pageCount) + 30;
+
+  const pages = [];
+  let current = [];
+  let count = 0;
+  for (const b of blocks) {
+    const weight = weightOf(b);
+    if (count + weight > perPage && current.length > 0) {
+      // 페이지 끝에 제목만 남기지 않는다 — 제목은 본문과 함께 다음 페이지로
+      const carry = [];
+      while (current.length > 1 && isHeading(current[current.length - 1])) {
+        carry.unshift(current.pop());
+      }
+      pages.push(current);
+      current = [...carry];
+      count = current.reduce((sum, x) => sum + weightOf(x), 0);
+    }
+    current.push(b);
+    count += weight;
+  }
+  if (current.length > 0) pages.push(current);
+  return pages.length > 0 ? pages : [[]];
+};
+
+// ═════════════════════════════════════════════════════════════
+// 손그림 낙서 (Drawings.jsx 스타일을 Svg 프리미티브로)
+// ═════════════════════════════════════════════════════════════
+const doodleProps = (size, color) => ({
+  width: size,
+  height: size,
+  viewBox: '0 0 64 64',
+  fill: 'none',
+});
+
+const Stroke = { strokeLinecap: 'round', strokeLinejoin: 'round' };
+
+const DSprout = ({ size = 28, color = C.emerald, accent = C.gold }) => (
+  <Svg {...doodleProps(size)}>
+    <Path d="M32 57 C32 46 32 40 32 32" stroke={color} strokeWidth={2.4} fill="none" {...Stroke} />
+    <Path d="M32 38 C22 39 16.5 32 16 24 C25 23 31 28 32 36" stroke={color} strokeWidth={2.2} {...Stroke} fill={C.emeraldSoft} />
+    <Path d="M32 34 C41 34 47 28 48 20 C39 19 33 24 32 31" stroke={accent} strokeWidth={2.2} {...Stroke} fill={C.goldSoft} />
+    <Path d="M20 56 H44" stroke={C.dash} strokeWidth={1.6} fill="none" {...Stroke} />
+  </Svg>
+);
+
+const DCompass = ({ size = 28, color = C.emerald, accent = C.terracotta }) => (
+  <Svg {...doodleProps(size)}>
+    <Circle cx="32" cy="32" r="19" stroke={color} strokeWidth={2.2} fill="none" />
+    <Circle cx="32" cy="32" r="14.5" stroke={C.emeraldLine} strokeWidth={0.8} strokeDasharray="2 4" fill="none" />
+    <Polygon points="32,19 35.5,32 32,30.5 28.5,32" fill={accent} />
+    <Polygon points="32,45 28.5,32 32,33.5 35.5,32" fill={C.gold} opacity={0.35} />
+    <Circle cx="32" cy="32" r="1.4" fill={C.card} />
+    <Line x1="32" y1="9" x2="32" y2="13" stroke={color} strokeWidth={1.4} {...Stroke} />
+    <Line x1="32" y1="51" x2="32" y2="55" stroke={color} strokeWidth={1.4} {...Stroke} />
+  </Svg>
+);
+
+const DPiggy = ({ size = 28, color = C.terracotta, accent = C.gold }) => (
+  <Svg {...doodleProps(size)}>
+    <Path
+      d="M14 36 C14 28 22 23 32 23 C42 23 50 28 50 36 C50 44 42 49 32 49 C22 49 14 44 14 36 Z"
+      stroke={color} strokeWidth={2.2} {...Stroke} fill={C.terracottaSoft}
+    />
+    <Circle cx="49" cy="34" r="7" stroke={color} strokeWidth={2} fill={C.card} />
+    <Circle cx="48" cy="32.5" r="1" fill={color} />
+    <Circle cx="51" cy="35.5" r="1" fill={color} />
+    <Circle cx="22" cy="33" r="1.6" fill={C.ink} />
+    <Path d="M27 25 L27 21 L37 21 L37 25" stroke={accent} strokeWidth={2} fill="none" {...Stroke} />
+    <Path d="M18 49 L18 54 M27 49 L27 54 M39 49 L39 54 M46 49 L46 54" stroke={color} strokeWidth={2} fill="none" {...Stroke} />
+    <Path d="M12 32 C8 33 8 38 12 39" stroke={color} strokeWidth={1.8} fill="none" {...Stroke} />
+    <Circle cx="50" cy="14" r="6" stroke={accent} strokeWidth={1.8} fill={C.goldSoft} />
+  </Svg>
+);
+
+const DCrown = ({ size = 28, color = C.gold, accent = C.terracotta }) => (
+  <Svg {...doodleProps(size)}>
+    <Path d="M13 46 L15 22 L25 32 L32 17 L39 32 L49 22 L51 46 Z" stroke={color} strokeWidth={2.2} {...Stroke} fill={C.goldSoft} />
+    <Path d="M13 46 H51" stroke={color} strokeWidth={2.2} fill="none" {...Stroke} />
+    <Circle cx="32" cy="17" r="2.4" fill={accent} />
+    <Circle cx="15" cy="22" r="2" fill={accent} opacity={0.8} />
+    <Circle cx="49" cy="22" r="2" fill={accent} opacity={0.8} />
+    <Circle cx="32" cy="38" r="2.2" stroke={color} strokeWidth={1.4} fill={C.card} />
+  </Svg>
+);
+
+const DDice = ({ size = 28, color = C.emerald, accent = C.terracotta }) => (
+  <Svg {...doodleProps(size)}>
+    <Rect x="14" y="14" width="36" height="36" rx="9" stroke={color} strokeWidth={2.2} fill={C.card} />
+    <Circle cx="24" cy="24" r="2.6" fill={accent} />
+    <Circle cx="40" cy="24" r="2.6" fill={C.gold} />
+    <Circle cx="32" cy="32" r="2.6" fill={color} />
+    <Circle cx="24" cy="40" r="2.6" fill={C.gold} />
+    <Circle cx="40" cy="40" r="2.6" fill={accent} />
+  </Svg>
+);
+
+const DStar = ({ size = 20, color = C.gold }) => (
+  <Svg {...doodleProps(size)}>
+    <Polygon
+      points="32,10 37.5,25 53,26 41,36 45,51 32,42.5 19,51 23,36 11,26 26.5,25"
+      stroke={color} strokeWidth={2} {...Stroke} fill={C.goldSoft}
+    />
+  </Svg>
+);
+
+const DArrow = ({ size = 24, color = C.terracotta }) => (
+  <Svg {...doodleProps(size)}>
+    <Path d="M8 40 C18 22 34 16 52 22" stroke={color} strokeWidth={2.2} fill="none" {...Stroke} />
+    <Path d="M44 18 L53 22 L45 27" stroke={color} strokeWidth={2.2} fill="none" {...Stroke} />
+  </Svg>
+);
+
+const DSun = ({ size = 30, color = C.gold }) => (
+  <Svg {...doodleProps(size)}>
+    <Circle cx="32" cy="32" r="12" stroke={color} strokeWidth={2.2} fill={C.goldSoft} />
+    {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
+      const rad = (a * Math.PI) / 180;
+      return (
+        <Line
+          key={a}
+          x1={32 + Math.cos(rad) * 17}
+          y1={32 + Math.sin(rad) * 17}
+          x2={32 + Math.cos(rad) * 22}
+          y2={32 + Math.sin(rad) * 22}
+          stroke={color}
+          strokeWidth={1.8}
+          {...Stroke}
+        />
+      );
+    })}
+  </Svg>
+);
+
+const DFlag = ({ size = 24, color = C.terracotta, accent = C.gold }) => (
+  <Svg {...doodleProps(size)}>
+    <Line x1="18" y1="10" x2="18" y2="54" stroke={C.emerald} strokeWidth={2.2} {...Stroke} />
+    <Path d="M18 12 L46 20 L18 28 Z" fill={accent} stroke={color} strokeWidth={1.6} {...Stroke} />
+    <Path d="M12 54 H26" stroke={C.emerald} strokeWidth={2} fill="none" {...Stroke} />
+  </Svg>
+);
+
+const DBook = ({ size = 24, color = C.sky, accent = C.gold }) => (
+  <Svg {...doodleProps(size)}>
+    <Path d="M10 16 C18 12 26 13 32 17 C38 13 46 12 54 16 L54 48 C46 44 38 45 32 49 C26 45 18 44 10 48 Z" stroke={color} strokeWidth={2.1} {...Stroke} fill={C.skySoft} />
+    <Line x1="32" y1="17" x2="32" y2="49" stroke={color} strokeWidth={1.6} {...Stroke} />
+    <Line x1="17" y1="24" x2="27" y2="24" stroke={accent} strokeWidth={1.4} {...Stroke} />
+    <Line x1="17" y1="30" x2="27" y2="30" stroke={accent} strokeWidth={1.4} {...Stroke} />
+    <Line x1="37" y1="24" x2="47" y2="24" stroke={accent} strokeWidth={1.4} {...Stroke} />
+  </Svg>
+);
+
+const DCoin = ({ size = 22, color = C.gold }) => (
+  <Svg {...doodleProps(size)}>
+    <Circle cx="32" cy="32" r="18" stroke={color} strokeWidth={2.2} fill={C.goldSoft} />
+    <Path d="M32 22 L32 42 M26 27 H38 M26 37 H38" stroke={color} strokeWidth={1.8} fill="none" {...Stroke} />
+  </Svg>
+);
+
+const DPathDots = ({ width = 260, height = 26, color = C.dash }) => (
+  <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} fill="none">
+    <Path
+      d={`M2 ${height / 2} C ${width * 0.3} 4, ${width * 0.55} ${height - 4}, ${width - 2} ${height / 2}`}
+      stroke={color}
+      strokeWidth={1.4}
+      strokeDasharray="4 5"
+      fill="none"
+      {...Stroke}
+    />
+  </Svg>
+);
+
+const DWave = ({ width = 120, height = 10, color = C.goldLine }) => (
+  <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} fill="none">
+    <Path
+      d={`M2 ${height - 2} C ${width * 0.2} 0, ${width * 0.35} ${height}, ${width * 0.5} ${height / 2} S ${width * 0.8} 0, ${width - 2} ${height - 2}`}
+      stroke={color}
+      strokeWidth={1.6}
+      fill="none"
+      {...Stroke}
+    />
+  </Svg>
+);
+
+// ═════════════════════════════════════════════════════════════
+// 공통 조각
+// ═════════════════════════════════════════════════════════════
+const Chip = ({ children, color = C.emerald, bg, border, style }) => (
+  <View
+    style={[
+      {
+        paddingVertical: 2.5,
+        paddingHorizontal: 8,
+        borderRadius: 999,
+        backgroundColor: bg || C.card,
+        borderWidth: 0.8,
+        borderColor: border || C.border,
+      },
+      style,
+    ]}
+  >
+    <Text style={{ fontSize: 8.5, fontWeight: 600, color }}>{children}</Text>
+  </View>
+);
+
+const SectionHead = ({ kicker, title, doodle }) => (
+  <View>
+    <View style={S.sectionHead}>
+      {doodle}
+      <View>
+        <Text style={S.sectionKicker}>{kicker}</Text>
+        <Text style={S.sectionTitle}>{title}</Text>
       </View>
-      {label && (
-        <Text style={[styles.pageTopBarLabel, { color: C.gold, fontWeight: 600 }]}>{label}</Text>
-      )}
+    </View>
+    <View style={S.underline} />
+  </View>
+);
+
+// 살짝 기울인 마스킹 테이프
+const Tape = ({ width = 54, color = C.goldSoft, rotate = -6, style }) => (
+  <View
+    style={[
+      {
+        position: 'absolute',
+        width,
+        height: 12,
+        backgroundColor: color,
+        opacity: 0.75,
+        transform: `rotate(${rotate}deg)`,
+      },
+      style,
+    ]}
+  />
+);
+
+const PageFrame = ({ children, label, pageNumber, totalPages, playerName }) => (
+  <Page size="A4" style={S.page} wrap={false}>
+    <View style={S.topBar} fixed>
+      <View style={S.topBarLeft}>
+        <Image src={LOGO_ASSOCIATION} style={{ width: 16, height: 16, borderRadius: 8 }} />
+        <Text style={S.brandText}>국제캐쉬플로우강사협회 · CASHFLOW DEBRIEF</Text>
+      </View>
+      {label ? <Text style={S.topBarLabel}>{label}</Text> : <Text style={S.brandText}> </Text>}
+    </View>
+    <View style={S.topRule} fixed>
+      <DWave width={499} height={6} color={C.border} />
     </View>
 
     {children}
 
-    <View style={styles.pageFooter} fixed>
-      <Text>{playerName} · CONFIDENTIAL</Text>
-      <Text>Page {String(pageNumber).padStart(2, '0')} / {String(totalPages).padStart(2, '0')}</Text>
+    <View style={S.footer} fixed>
+      <Text style={S.footerText}>{playerName}님의 디브리핑 · 개인 진단 자료</Text>
+      <View style={S.pagePill}>
+        <Text style={S.pagePillText}>
+          {String(pageNumber).padStart(2, '0')} / {String(totalPages).padStart(2, '0')}
+        </Text>
+      </View>
     </View>
   </Page>
 );
 
-// ─────────────────────────────────────────────────────────────
+// ═════════════════════════════════════════════════════════════
 // 1. 표지
-// ─────────────────────────────────────────────────────────────
+// ═════════════════════════════════════════════════════════════
 const CoverPage = ({ playerName, job, turnCount, date, level, reportNo }) => (
-  <Page size="A4" style={[styles.page, { paddingHorizontal: 64, paddingTop: 64 }]}>
+  <Page size="A4" style={[S.page, { paddingHorizontal: 52, paddingTop: 40 }]}>
+    {/* 배경 낙서 */}
+    <View style={{ position: 'absolute', top: 64, right: 34, opacity: 0.9 }}>
+      <DSun size={64} color={C.goldLine} />
+    </View>
+    <View style={{ position: 'absolute', top: 150, right: 40, opacity: 0.85 }}>
+      <DCompass size={42} color={C.emeraldLine} accent={C.goldLine} />
+    </View>
+    <View style={{ position: 'absolute', bottom: 128, left: 30, opacity: 0.85 }}>
+      <DSprout size={40} color={C.emeraldLine} accent={C.goldLine} />
+    </View>
+
+    {/* 상단 브랜드 */}
     <View
       style={{
         flexDirection: 'row',
-        justifyContent: 'space-between',
         alignItems: 'center',
-        paddingBottom: 12,
-        borderBottomWidth: 0.5,
-        borderBottomColor: C.navy,
-        marginBottom: 48,
+        justifyContent: 'space-between',
+        paddingBottom: 10,
+        borderBottomWidth: 1,
+        borderBottomColor: C.border,
+        marginBottom: 26,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <Image src={LOGO_ASSOCIATION} style={{ width: 28, height: 28 }} />
-        <Text style={{ fontSize: 9, color: C.text, letterSpacing: 1 }}>
-          국제캐쉬플로우강사협회 · INTERNATIONAL CASHFLOW INSTRUCTOR ASSOCIATION
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Image src={LOGO_ASSOCIATION} style={{ width: 24, height: 24, borderRadius: 12 }} />
+        <Text style={{ fontFamily: 'Gaegu', fontSize: 11, color: C.text }}>
+          국제캐쉬플로우강사협회
         </Text>
       </View>
-      <Text style={{ fontSize: 8, color: C.textMuted }}>{reportNo}</Text>
+      <Text style={{ fontSize: 7.5, color: C.faint, letterSpacing: 0.8 }}>{reportNo}</Text>
     </View>
 
-    <Text style={{ fontSize: 9, color: C.gold, letterSpacing: 4, marginBottom: 4, fontWeight: 600 }}>
-      CASHFLOW SIMULATION · DEBRIEFING REPORT
-    </Text>
-    <View style={{ width: 32, height: 2, backgroundColor: C.gold, marginBottom: 32 }} />
-
-    <Text style={{ fontSize: 30, fontWeight: 700, color: C.ink, lineHeight: 1.3, letterSpacing: -0.5 }}>
-      캐쉬플로우 시뮬레이션
-    </Text>
-    <Text style={{ fontSize: 30, fontWeight: 700, color: C.ink, lineHeight: 1.3, letterSpacing: -0.5, marginBottom: 16 }}>
-      디브리핑 리포트
-    </Text>
-
-    <Text style={{ fontSize: 12, color: C.text, lineHeight: 1.7, marginBottom: 32 }}>
-      개인 재무 의사결정 패턴 분석 및{'\n'}
-      6단계의 부의 단계 진단
-    </Text>
-
-    {/* 공식 파트너십 표기 (Robert Kiyosaki + Cashflow Clubs Korea) */}
-    <View
-      style={{
-        flexDirection: 'row',
-        gap: 16,
-        padding: 14,
-        backgroundColor: C.surface,
-        borderLeftWidth: 2,
-        borderLeftColor: C.gold,
-        marginBottom: 32,
-      }}
-    >
-      <Image
-        src={KIYOSAKI}
-        style={{ width: 48, height: 64, objectFit: 'cover' }}
-      />
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        <Text style={{ fontSize: 8, color: C.gold, letterSpacing: 2, fontWeight: 700, marginBottom: 4 }}>
-          OFFICIAL PARTNERSHIP · 공식 파트너십
+    {/* 타이틀 카드 */}
+    <View style={{ position: 'relative', marginBottom: 18 }}>
+      <Tape width={64} color={C.goldSoft} rotate={-5} style={{ top: -10, left: 34 }} />
+      <View
+        style={{
+          backgroundColor: C.card,
+          borderRadius: 18,
+          borderWidth: 1.2,
+          borderColor: C.border,
+          paddingVertical: 26,
+          paddingHorizontal: 24,
+        }}
+      >
+        <Text style={{ fontFamily: 'Gaegu', fontSize: 12, color: C.terracotta, letterSpacing: 0.8, marginBottom: 6 }}>
+          CASHFLOW SIMULATION · DEBRIEFING
         </Text>
-        <Text style={{ fontSize: 10, color: C.ink, fontWeight: 600, marginBottom: 2 }}>
-          Robert T. Kiyosaki · 「부자아빠 가난한아빠」 저자
+        <Text style={{ fontSize: 31, fontWeight: 700, color: C.ink, lineHeight: 1.28, letterSpacing: -0.6 }}>
+          40년을 미리 살아본 기록
         </Text>
-        <Text style={{ fontSize: 9, color: C.text, lineHeight: 1.5 }}>
-          한국·일본 공식 파트너 · CASHFLOW® 보드게임 정식 한국 보급
+        <Text style={{ fontSize: 21, fontWeight: 700, color: C.emerald, lineHeight: 1.35, marginTop: 2 }}>
+          캐쉬플로우 디브리핑 리포트
         </Text>
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 }}>
+          <DArrow size={22} />
+          <Text style={{ fontSize: 10.5, color: C.text, lineHeight: 1.7, flex: 1 }}>
+            게임 위에서 내린 선택을 숫자와 이야기로 풀어, 지금 내 재무 습관이 어디에 서 있는지 봅니다.
+          </Text>
+        </View>
       </View>
-      <Image
-        src={LOGO_CLUBS_KOREA}
-        style={{ width: 70, height: 48, objectFit: 'contain' }}
-      />
     </View>
 
-    <View style={{ marginBottom: 48 }}>
+    {/* 요약 정보 */}
+    <View style={[S.card, { paddingVertical: 6, paddingHorizontal: 18, marginBottom: 16 }]}>
       {[
-        ['대상자', playerName],
-        ['시뮬레이션 직군', job],
-        ['시뮬레이션 기간', `${turnCount}턴 · 40개년 환산`],
-        ['진단 단계', `L${level.idx + 1} — Financial ${level.en}`],
+        ['이름', playerName],
+        ['직업', job],
+        ['플레이', `${turnCount}턴 · 40년 환산`],
+        ['진단', `L${level.idx + 1} ${level.ko} (${level.en})`],
         ['발행일', date],
-      ].map(([k, v], i) => (
+      ].map(([k, v], i, arr) => (
         <View
-          key={i}
+          key={k}
           style={{
             flexDirection: 'row',
+            alignItems: 'center',
             paddingVertical: 9,
-            borderBottomWidth: 0.5,
-            borderBottomColor: i === 4 ? 'transparent' : C.borderLight,
+            borderBottomWidth: i === arr.length - 1 ? 0 : 0.8,
+            borderBottomColor: C.borderSoft,
+            borderStyle: 'dashed',
           }}
         >
-          <Text style={{ width: '32%', fontSize: 10, color: C.textMuted }}>{k}</Text>
+          <Text style={{ width: 62, fontSize: 9, color: C.muted }}>{k}</Text>
           <Text
             style={{
+              flex: 1,
               fontSize: 11,
-              color: k === '진단 단계' ? C.navy : C.ink,
-              fontWeight: k === '진단 단계' ? 700 : 500,
+              fontWeight: k === '진단' ? 700 : 500,
+              color: k === '진단' ? C.emerald : C.ink,
             }}
           >
             {v}
@@ -431,979 +654,1503 @@ const CoverPage = ({ playerName, job, turnCount, date, level, reportNo }) => (
       ))}
     </View>
 
+    {/* 공식 파트너십 */}
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        backgroundColor: C.cardWarm,
+        borderRadius: 14,
+        borderWidth: 1,
+        borderStyle: 'dashed',
+        borderColor: C.goldLine,
+        paddingVertical: 12,
+        paddingHorizontal: 14,
+        marginBottom: 20,
+      }}
+    >
+      <Image src={KIYOSAKI} style={{ width: 38, height: 50, borderRadius: 6, objectFit: 'cover' }} />
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontFamily: 'Gaegu', fontSize: 9.5, color: C.gold, marginBottom: 2 }}>
+          OFFICIAL PARTNERSHIP · 공식 파트너십
+        </Text>
+        <Text style={{ fontSize: 9.5, fontWeight: 600, color: C.ink }}>Robert T. Kiyosaki</Text>
+        <Text style={{ fontSize: 8.5, color: C.muted }}>「부자아빠 가난한아빠」 저자 · 한국·일본 공식 파트너</Text>
+      </View>
+      <Image src={LOGO_CLUBS_KOREA} style={{ width: 56, height: 38, objectFit: 'contain' }} />
+    </View>
+
+    {/* 낙서 4종 캡션 */}
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 6 }}>
+      {[
+        { d: <DSprout size={26} />, t: '시작' },
+        { d: <DCompass size={26} />, t: '방향' },
+        { d: <DPiggy size={26} />, t: '현금흐름' },
+        { d: <DCrown size={26} />, t: '자유' },
+      ].map((x, i) => (
+        <View key={i} style={{ alignItems: 'center', width: 70 }}>
+          {x.d}
+          <Text style={{ fontFamily: 'Gaegu', fontSize: 10, color: C.muted, marginTop: 7 }}>{x.t}</Text>
+        </View>
+      ))}
+    </View>
+
     <View
       style={{
         position: 'absolute',
-        bottom: 48,
-        left: 64,
-        right: 64,
+        bottom: 30,
+        left: 52,
+        right: 52,
         flexDirection: 'row',
         justifyContent: 'space-between',
-        paddingTop: 12,
-        borderTopWidth: 0.5,
+        alignItems: 'center',
+        paddingTop: 8,
+        borderTopWidth: 0.8,
         borderTopColor: C.border,
       }}
     >
-      <Text style={{ fontSize: 8, color: C.textMuted, letterSpacing: 1 }}>
-        CONFIDENTIAL · 개인 진단용 자료
-      </Text>
-      <Text style={{ fontSize: 8, color: C.textMuted }}>Page 01</Text>
+      <Text style={{ fontSize: 7.5, color: C.faint }}>CONFIDENTIAL · 개인 진단용 자료</Text>
+      <Text style={{ fontFamily: 'Gaegu', fontSize: 9, color: C.muted }}>page 01</Text>
     </View>
   </Page>
 );
 
-// ─────────────────────────────────────────────────────────────
-// 2. Executive Letter
-// ─────────────────────────────────────────────────────────────
-const ExecutiveLetterPage = ({ playerName, pageNum, total }) => (
-  <PageFrame label="EXECUTIVE LETTER" pageNumber={pageNum} totalPages={total} playerName={playerName}>
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionNumber}>PROLOGUE</Text>
-      <Text style={styles.sectionTitle}>리포트 안내</Text>
+// ═════════════════════════════════════════════════════════════
+// 2. 리포트를 열며
+// ═════════════════════════════════════════════════════════════
+const IntroPage = ({ playerName, pageNum, total }) => (
+  <PageFrame label="리포트를 열며" pageNumber={pageNum} totalPages={total} playerName={playerName}>
+    <SectionHead kicker="PROLOGUE" title="리포트를 열며" doodle={<DBook size={26} />} />
+
+    <Text style={{ fontSize: 13, fontWeight: 700, color: C.emerald, marginBottom: 12 }}>
+      {playerName} 님께,
+    </Text>
+
+    <Text style={[S.body, { marginBottom: 10 }]}>
+      이 리포트는 캐쉬플로우 시뮬레이션에서 내린 선택들을 처음부터 끝까지 다시 펼쳐 본 기록입니다.
+      40년에 걸친 가상의 자산 운용을 숫자로만 정리하지 않고, 왜 그 선택을 했는지까지 함께 짚어 보았습니다.
+    </Text>
+
+    <Text style={[S.body, { marginBottom: 10 }]}>
+      순서는 이렇습니다. 먼저 한눈에 보는 핵심 지표와 6단계의 부의 단계 진단, 그다음 다섯 구간으로 나눈
+      인생 흐름, 마지막으로 이번 판에서 발견된 나만의 재무 페르소나와 다음에 시도해 볼 것들입니다.
+    </Text>
+
+    <Text style={[S.body, { marginBottom: 10 }]}>
+      게임은 한 번으로 끝나지 않습니다. 같은 카드가 나와도 사람마다 다르게 선택하고, 그 차이가 몇 년 뒤 자산의
+      모양을 바꿉니다. 이 리포트를 읽고 “다음 판에서는 이렇게 해보자”는 한 가지가 남는다면 충분합니다.
+    </Text>
+
+    {/* 인용 카드 */}
+    <View style={{ position: 'relative', marginTop: 18, marginBottom: 18 }}>
+      <Tape width={46} color={C.emeraldSoft} rotate={4} style={{ top: -8, left: 26 }} />
+      <View style={[S.cardWarm, { paddingVertical: 16 }]}>
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Image src={KIYOSAKI} style={{ width: 46, height: 60, borderRadius: 6, objectFit: 'cover' }} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 10.5, color: C.inkSoft, lineHeight: 1.8, marginBottom: 6 }}>
+              “부자는 자산을 매수하고, 가난한 사람은 부채를 사고, 중산층은 부채를 자산이라고 믿으며 산다.”
+            </Text>
+            <Text style={{ fontSize: 8.5, color: C.gold, fontWeight: 600 }}>— Robert T. Kiyosaki</Text>
+            <Text style={{ fontSize: 7.5, color: C.faint, marginTop: 1 }}>
+              「Rich Dad Poor Dad」 · 본 협회 한국·일본 공식 파트너
+            </Text>
+          </View>
+        </View>
+      </View>
     </View>
 
-    <Text style={[styles.body, { fontSize: 12, color: C.ink, fontWeight: 500, marginBottom: 16 }]}>
-      {playerName} 님께
-    </Text>
-
-    <Text style={styles.body}>
-      본 리포트는 캐쉬플로우 시뮬레이션을 통해 도출된 귀하의 재무 의사결정 패턴 분석 결과입니다.
-      40개년에 걸친 가상의 자산 운용 시나리오에서 내린 결정들을 정량적·정성적으로 분석하여,
-      현재의 부의 단계와 향후 개선 방향을 제시하였습니다.
-    </Text>
-
-    <Text style={styles.body}>
-      리포트는 핵심 지표 요약, 6단계의 부의 단계 진단, 5개 인생 단계별 의사결정 분석,
-      대안 시나리오 비교, 그리고 실행 권고로 구성됩니다. 각 섹션의 데이터는 실제 게임 로그를
-      기반으로 산출되었으며, 시뮬레이션의 한계 내에서 해석되어야 합니다.
-    </Text>
-
-    <Text style={styles.body}>
-      재무 의사결정의 패턴은 게임판 위에서뿐 아니라 실제 자산 운용에서도 반복되는 경향이 있습니다.
-      본 리포트가 귀하의 재무 전략 수립과 자기 점검에 의미 있는 출발점이 되기를 바랍니다.
-    </Text>
-
-    <Text
-      style={[
-        styles.body,
-        { textAlign: 'right', marginTop: 32, color: C.text, fontSize: 10 },
-      ]}
-    >
-      국제캐쉬플로우강사협회{'\n'}
-      코칭 디렉터
-    </Text>
-
-    {/* 기요사키 인용 + 사진 (공식 파트너십 강조) */}
-    <View
-      style={{
-        flexDirection: 'row',
-        gap: 14,
-        marginTop: 14,
-        padding: 14,
-        backgroundColor: C.panel,
-        borderLeftWidth: 2,
-        borderLeftColor: C.navy,
-      }}
-    >
-      <Image
-        src={KIYOSAKI}
-        style={{ width: 64, height: 86, objectFit: 'cover' }}
-      />
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        <Text
-          style={{
-            fontSize: 10.5,
-            color: C.text,
-            lineHeight: 1.7,
-            marginBottom: 8,
-          }}
-        >
-          "부자는 자산을 매수하고, 빈자는 부채를 자산으로 오인하여 매수한다.
-          중산층은 지출을 자산이라 여기는 부채를 매수한다."
-        </Text>
-        <Text style={{ fontSize: 9, color: C.ink, fontWeight: 600 }}>
-          — Robert T. Kiyosaki
-        </Text>
-        <Text style={{ fontSize: 8, color: C.textMuted, marginTop: 2 }}>
-          「Rich Dad Poor Dad」 저자 · 본 협회 한국·일본 공식 파트너
-        </Text>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+      <View>
+        <Text style={{ fontSize: 9, color: C.muted, marginBottom: 2 }}>이번 판의 기록을 정리하며</Text>
+        <Text style={{ fontSize: 11.5, fontWeight: 600, color: C.ink }}>국제캐쉬플로우강사협회 코칭팀</Text>
       </View>
+      <DSprout size={30} />
+    </View>
+
+    {/* 리포트 지도 */}
+    <View style={{ marginTop: 18 }}>
+      <Text style={{ fontFamily: 'Gaegu', fontSize: 10.5, color: C.terracotta, marginBottom: 6 }}>
+        이 리포트의 지도
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+        {[
+          ['한눈에 보기', '핵심 지표와 현재 위치'],
+          ['생애 흐름', '다섯 구간으로 본 선택'],
+          ['재무 페르소나', '나의 선택 습관'],
+          ['코칭 노트', '다음 판을 위한 조언'],
+        ].map(([t, d], i) => (
+          <View
+            key={i}
+            style={{
+              width: '48.6%',
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 8,
+              backgroundColor: C.card,
+              borderRadius: 10,
+              borderWidth: 1,
+              borderColor: C.borderSoft,
+              paddingVertical: 8,
+              paddingHorizontal: 10,
+              marginBottom: 6,
+            }}
+          >
+            <Text style={{ fontFamily: 'Gaegu', fontSize: 12, color: C.gold }}>{String(i + 1).padStart(2, '0')}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 9, fontWeight: 700, color: C.ink }}>{t}</Text>
+              <Text style={{ fontSize: 7.5, color: C.muted }}>{d}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+
+    <View style={[S.cardDashed, { marginTop: 18 }]}>
+      <Text style={S.tiny}>
+        * 이 리포트의 모든 수치는 저장된 게임 로그를 기준으로 계산되었습니다. 시뮬레이션의 한계 안에서
+        읽어 주시고, 실제 재무 결정의 참고 자료로 활용해 주세요.
+      </Text>
     </View>
   </PageFrame>
 );
 
-// ─────────────────────────────────────────────────────────────
-// 3. Executive Summary
-// ─────────────────────────────────────────────────────────────
-const ExecutiveSummaryPage = ({ playerName, metrics, level, pageNum, total }) => {
+// ═════════════════════════════════════════════════════════════
+// 3. 한눈에 보기
+// ═════════════════════════════════════════════════════════════
+const SummaryPage = ({ playerName, metrics, level, turns, pageNum, total }) => {
   const { totalAsset, monthlyCF, passiveIncome, expense, escaped } = metrics;
   const coverage = expense > 0 ? passiveIncome / expense : 0;
 
+  const kpis = [
+    { icon: <DCoin size={20} />, label: '총자산', value: fmtMoney(totalAsset), unit: '자산 + 현금', color: C.emerald, bg: C.emeraldSoft },
+    { icon: <DPiggy size={20} />, label: '월 캐쉬플로우', value: fmtCF(monthlyCF), unit: '매달 남는 돈', color: monthlyCF >= 0 ? C.emerald : C.danger, bg: monthlyCF >= 0 ? C.emeraldSoft : C.terracottaSoft },
+    { icon: <DSun size={20} />, label: '패시브 인컴', value: fmtMoney(passiveIncome), unit: '일하지 않아도 들어오는 돈', color: C.gold, bg: C.goldSoft },
+    { icon: <DArrow size={20} />, label: '지출 커버리지', value: fmtPct(coverage), unit: '패시브 인컴 ÷ 월 지출', color: C.terracotta, bg: C.terracottaSoft },
+  ];
+
   return (
-    <PageFrame label="EXECUTIVE SUMMARY" pageNumber={pageNum} totalPages={total} playerName={playerName}>
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionNumber}>SECTION 01</Text>
-        <Text style={styles.sectionTitle}>핵심 지표 요약</Text>
+    <PageFrame label="한눈에 보기" pageNumber={pageNum} totalPages={total} playerName={playerName}>
+      <SectionHead kicker="OVERVIEW" title="한눈에 보기" doodle={<DCompass size={26} />} />
+
+      {/* KPI 2x2 */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
+        {kpis.map((k, i) => (
+          <View
+            key={i}
+            style={{
+              width: '48.6%',
+              backgroundColor: k.bg,
+              borderRadius: 16,
+              borderWidth: 1,
+              borderColor: C.border,
+              paddingVertical: 13,
+              paddingHorizontal: 14,
+              marginBottom: 10,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+              {k.icon}
+              <Text style={{ fontSize: 8.5, color: C.muted, letterSpacing: 0.3 }}>{k.label}</Text>
+            </View>
+            <Text style={{ fontSize: 20, fontWeight: 700, color: k.color, letterSpacing: -0.4 }}>{k.value}</Text>
+            <Text style={{ fontSize: 7.5, color: C.faint, marginTop: 1 }}>{k.unit}</Text>
+          </View>
+        ))}
       </View>
 
+      {/* 현재 위치 */}
       <View
         style={{
           flexDirection: 'row',
-          gap: 0.5,
-          backgroundColor: C.border,
-          borderWidth: 0.5,
-          borderColor: C.border,
-          marginBottom: 24,
+          alignItems: 'center',
+          gap: 12,
+          backgroundColor: C.card,
+          borderRadius: 16,
+          borderWidth: 1.2,
+          borderColor: level.fill,
+          paddingVertical: 12,
+          paddingHorizontal: 14,
+          marginTop: 2,
+          marginBottom: 16,
         }}
       >
-        <View style={styles.kpiCell}>
-          <Text style={styles.kpiLabel}>TOTAL ASSET</Text>
-          <Text style={styles.kpiValue}>{fmt(totalAsset)}</Text>
-          <Text style={styles.kpiUnit}>총자산</Text>
+        <View style={{ alignItems: 'center', width: 54 }}>
+          <Text style={{ fontSize: 22, fontWeight: 700, color: level.fill }}>L{level.idx + 1}</Text>
+          <Text style={{ fontSize: 7, color: C.faint }}>LEVEL</Text>
         </View>
-        <View style={styles.kpiCell}>
-          <Text style={styles.kpiLabel}>MONTHLY CF</Text>
-          <Text style={[styles.kpiValue, { color: monthlyCF >= 0 ? C.green : C.red }]}>
-            {fmtCF(monthlyCF)}
+        <View style={{ width: 1, height: 34, backgroundColor: C.borderSoft }} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 11.5, fontWeight: 700, color: C.ink }}>
+            {level.ko} <Text style={{ fontSize: 9, color: C.muted, fontWeight: 400 }}>({level.en})</Text>
           </Text>
-          <Text style={styles.kpiUnit}>월 캐쉬플로우</Text>
+          <Text style={{ fontSize: 8.5, color: C.text, lineHeight: 1.55 }}>{level.desc}</Text>
         </View>
-        <View style={styles.kpiCell}>
-          <Text style={styles.kpiLabel}>PASSIVE INC.</Text>
-          <Text style={styles.kpiValue}>{fmt(passiveIncome)}</Text>
-          <Text style={styles.kpiUnit}>패시브 인컴</Text>
-        </View>
-        <View style={styles.kpiCell}>
-          <Text style={styles.kpiLabel}>COVERAGE</Text>
-          <Text style={[styles.kpiValue, { color: C.navy }]}>{fmtPct(coverage)}</Text>
-          <Text style={styles.kpiUnit}>지출 커버리지</Text>
-        </View>
+        <DFlag size={26} />
       </View>
 
-      <Text style={[styles.caption, { marginBottom: 12 }]}>KEY FINDINGS · 핵심 발견</Text>
-
-      <View style={styles.indexLine}>
-        <Text style={styles.indexNum}>01</Text>
-        <Text style={styles.indexText}>
-          현재 패시브 인컴이 월 지출의 {fmtPct(coverage)}를 커버하는 단계로,
-          L{level.idx + 1} Financial {level.en}에 위치한다.
-        </Text>
-      </View>
-      <View style={styles.indexLine}>
-        <Text style={styles.indexNum}>02</Text>
-        <Text style={styles.indexText}>
-          {escaped
-            ? '시뮬레이션 기간 내 쥐경주 탈출에 성공하여 Fast Track 단계에 진입하였다.'
-            : '시뮬레이션 기간 내 쥐경주 탈출에는 도달하지 못하였으나, 다음 단계로의 전환 임계 구간에 위치한다.'}
-        </Text>
-      </View>
-      <View style={styles.indexLine}>
-        <Text style={styles.indexNum}>03</Text>
-        <Text style={styles.indexText}>{nextStepGuidance(level)}</Text>
-      </View>
-
-      <View style={styles.noteBox}>
-        <Text style={styles.noteText}>
-          "투자에 있어 가장 중요한 것은 잃지 않는 것이다. 두 번째로 중요한 것은 첫 번째 원칙을 잊지 않는 것이다."
-        </Text>
-        <Text style={styles.noteSource}>— Warren Buffett, Berkshire Hathaway 1985 주주서한</Text>
-      </View>
-    </PageFrame>
-  );
-};
-
-// ─────────────────────────────────────────────────────────────
-// 4. 6단계의 부의 단계 (Six Levels of Wealth)
-// ─────────────────────────────────────────────────────────────
-const SixLevelsPage = ({ playerName, level, metrics, pageNum, total }) => {
-  const coverage = metrics.expense > 0 ? metrics.passiveIncome / metrics.expense : 0;
-  const tiers = [
-    { idx: 5, points: '110,15 122,42 98,42' },
-    { idx: 4, points: '98,42 122,42 134,72 86,72' },
-    { idx: 3, points: '86,72 134,72 146,108 74,108' },
-    { idx: 2, points: '74,108 146,108 158,148 62,148' },
-    { idx: 1, points: '62,148 158,148 170,194 50,194' },
-    { idx: 0, points: '50,194 170,194 184,250 36,250' },
-  ];
-  const labelY = { 5: 34, 4: 60, 3: 92, 2: 130, 1: 173, 0: 225 };
-  const currentLabelY = labelY[level.idx];
-
-  return (
-    <PageFrame label="LEVELS OF WEALTH" pageNumber={pageNum} totalPages={total} playerName={playerName}>
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionNumber}>SECTION 02</Text>
-        <Text style={styles.sectionTitle}>6단계의 부의 단계 진단</Text>
-      </View>
-
-      <Text style={[styles.body, { fontSize: 10.5 }]}>
-        패시브 인컴 대비 월 지출 비율(P/E Ratio: Passive Income to Expense)을 기준으로
-        6단계의 부의 단계를 산출하였다. 각 단계의 정의와 진단 임계값은 다음과 같다.
+      {/* 세 가지 장면 */}
+      <Text style={{ fontFamily: 'Gaegu', fontSize: 11, color: C.terracotta, marginBottom: 8 }}>
+        이번 판의 세 가지 장면
       </Text>
 
-      <View style={{ flexDirection: 'row', gap: 24, marginTop: 16, marginBottom: 16 }}>
-        <View style={{ width: 220, alignItems: 'center' }}>
-          <Svg viewBox="0 0 220 280" width={220} height={280}>
-            {tiers.map((tier) => {
-              const lv = LEVELS[tier.idx];
-              const isCurrent = tier.idx === level.idx;
-              return (
-                <G key={tier.idx}>
-                  <Polygon
-                    points={tier.points}
-                    fill={lv.fill}
-                    stroke={C.borderDark}
-                    strokeWidth={0.5}
-                  />
-                  <Text
-                    x={110}
-                    y={labelY[tier.idx]}
-                    style={{
-                      fontSize: isCurrent ? 10 : 8,
-                      fill: C.paper,
-                      fontWeight: isCurrent ? 700 : 500,
-                    }}
-                    textAnchor="middle"
-                  >
-                    L{tier.idx + 1}
-                  </Text>
-                </G>
-              );
-            })}
-
-            {tiers
-              .filter((t) => t.idx === level.idx)
-              .map((tier) => (
-                <Polygon
-                  key={`hl-${tier.idx}`}
-                  points={tier.points}
-                  fill="none"
-                  stroke={C.goldStroke}
-                  strokeWidth={2.2}
-                />
-              ))}
-
-            <Line
-              x1={148}
-              y1={currentLabelY - 3}
-              x2={188}
-              y2={currentLabelY - 3}
-              stroke={C.goldStroke}
-              strokeWidth={1}
-            />
-            <Polygon
-              points={`148,${currentLabelY - 3} 154,${currentLabelY - 6} 154,${currentLabelY}`}
-              fill={C.goldStroke}
-            />
-          </Svg>
-          <Text
-            style={{
-              fontSize: 8,
-              color: C.gold,
-              fontWeight: 700,
-              letterSpacing: 1,
-              marginTop: 4,
-            }}
-          >
-            CURRENT POSITION · 현재 진단
-          </Text>
-        </View>
-
-        <View style={{ flex: 1 }}>
+      {[
+        {
+          t: '어디서 출발했나',
+          b: `총 ${turns}턴, 40년을 압축한 시간 동안 ${passiveIncome > 0 ? '패시브 인컴이라는 첫 물줄기를 만들었습니다' : '아직 패시브 인컴의 물줄기는 만들지 못했습니다'}. 출발점의 선택이 뒤의 속도를 정합니다.`,
+        },
+        {
+          t: '무엇이 남았나',
+          b: `마지막 턴 기준 월 캐쉬플로우는 ${fmtCF(monthlyCF)}입니다. ${monthlyCF > 0 ? '돈이 나를 위해 일하기 시작한 상태' : '아직 돈이 나가고 있는 상태'}로, 다음 판에서 가장 먼저 손댈 지점입니다.`,
+        },
+        {
+          t: '탈출했나',
+          b: escaped
+            ? '쥐경주 탈출에 성공해 패스트트랙으로 넘어갔습니다. 이제 질문은 "얼마나 벌까"가 아니라 "무엇을 남길까"입니다.'
+            : `패시브 인컴이 월 지출의 ${fmtPct(coverage)}를 덮고 있습니다. 100%에 닿는 순간이 이 게임의 결승선입니다.`,
+        },
+      ].map((x, i) => (
+        <View
+          key={i}
+          style={{
+            flexDirection: 'row',
+            gap: 10,
+            backgroundColor: C.card,
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: C.borderSoft,
+            paddingVertical: 10,
+            paddingHorizontal: 12,
+            marginBottom: 8,
+          }}
+        >
           <View
             style={{
-              flexDirection: 'row',
-              paddingBottom: 6,
-              borderBottomWidth: 1,
-              borderBottomColor: C.navy,
+              width: 20,
+              height: 20,
+              borderRadius: 10,
+              backgroundColor: i === 0 ? C.emeraldSoft : i === 1 ? C.goldSoft : C.terracottaSoft,
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            <Text style={{ width: 26, fontSize: 8, color: C.textMuted, letterSpacing: 1, fontWeight: 500 }}>LV</Text>
-            <Text style={{ flex: 1, fontSize: 8, color: C.textMuted, letterSpacing: 1, fontWeight: 500 }}>단계</Text>
-            <Text style={{ width: 70, textAlign: 'right', fontSize: 8, color: C.textMuted, letterSpacing: 1, fontWeight: 500 }}>P/E 비율</Text>
+            <Text style={{ fontSize: 8.5, fontWeight: 700, color: i === 0 ? C.emerald : i === 1 ? C.gold : C.terracotta }}>
+              {String(i + 1).padStart(2, '0')}
+            </Text>
           </View>
-
-          {[...LEVELS].reverse().map((lv) => {
-            const isCurrent = lv.idx === level.idx;
-            return (
-              <View
-                key={lv.idx}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingVertical: isCurrent ? 9 : 7,
-                  paddingHorizontal: isCurrent ? 8 : 0,
-                  backgroundColor: isCurrent ? C.goldBg : 'transparent',
-                  borderWidth: isCurrent ? 1.2 : 0,
-                  borderColor: isCurrent ? C.goldStroke : 'transparent',
-                  borderBottomWidth: isCurrent ? 1.2 : 0.5,
-                  borderBottomColor: isCurrent ? C.goldStroke : C.borderLight,
-                }}
-              >
-                <Text
-                  style={{
-                    width: 26,
-                    fontSize: isCurrent ? 10 : 9,
-                    color: isCurrent ? C.gold : C.navy,
-                    fontWeight: 700,
-                  }}
-                >
-                  L{lv.idx + 1}{isCurrent ? ' ◄' : ''}
-                </Text>
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={{
-                      fontSize: isCurrent ? 10.5 : 10,
-                      color: C.ink,
-                      fontWeight: isCurrent ? 700 : 600,
-                      marginBottom: 1,
-                    }}
-                  >
-                    {lv.en} · {lv.ko}
-                  </Text>
-                  <Text style={{ fontSize: 8.5, color: C.textMuted, lineHeight: 1.5 }}>
-                    {lv.desc}
-                  </Text>
-                </View>
-                <Text
-                  style={{
-                    width: 70,
-                    textAlign: 'right',
-                    fontSize: isCurrent ? 10 : 9,
-                    color: isCurrent ? C.gold : C.text,
-                    fontWeight: isCurrent ? 700 : 500,
-                  }}
-                >
-                  {lv.threshold}
-                </Text>
-              </View>
-            );
-          })}
-
-          <Text style={{ fontSize: 8, color: C.textMuted, marginTop: 10 }}>
-            * P/E 비율: Passive Income / Monthly Expense
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.diagnosisBox}>
-        <Text style={styles.diagnosisLabel}>DIAGNOSIS · 진단 요약</Text>
-        <Text style={styles.diagnosisText}>
-          현재 P/E 비율 <Text style={{ fontWeight: 700 }}>{coverage.toFixed(2)}</Text>로
-          L{level.idx + 1} {level.en} 단계에 위치한다. {nextStepGuidance(level)}
-        </Text>
-      </View>
-    </PageFrame>
-  );
-};
-
-// ─────────────────────────────────────────────────────────────
-// 5. 챕터 페이지 (Phase 1~5)
-// ─────────────────────────────────────────────────────────────
-const ChapterPage = ({ phase, playerName, sectionNum, pageNum, total }) => (
-  <PageFrame label={`PHASE ${phase.num}`} pageNumber={pageNum} totalPages={total} playerName={playerName}>
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionNumber}>SECTION {String(sectionNum).padStart(2, '0')}</Text>
-      <Text style={styles.sectionTitle}>{phase.title}</Text>
-    </View>
-
-    <View
-      style={{
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginBottom: 16,
-        paddingBottom: 8,
-        borderBottomWidth: 0.5,
-        borderBottomColor: C.borderLight,
-      }}
-    >
-      <Text style={{ fontSize: 10, color: C.text }}>
-        구간: {phase.turnRange} · 환산 연령: {phase.ageRange}
-      </Text>
-      <Text style={{ fontSize: 10, color: C.gold, fontWeight: 600 }}>
-        Phase {phase.num} of 5
-      </Text>
-    </View>
-
-    <Text style={[styles.body, { fontSize: 13, fontWeight: 500, color: C.ink, marginBottom: 14 }]}>
-      {phase.headline}
-    </Text>
-
-    {phase.epigraph && (
-      <View style={styles.noteBox}>
-        <Text style={styles.noteText}>"{phase.epigraph.quote}"</Text>
-        <Text style={styles.noteSource}>— {phase.epigraph.source}</Text>
-      </View>
-    )}
-
-    <Text style={[styles.caption, { marginTop: 12, marginBottom: 8 }]}>NARRATIVE · 구간 분석</Text>
-    <Text style={styles.bodySmall}>{phase.narrative}</Text>
-
-    {phase.events && phase.events.length > 0 && (
-      <View style={{ marginTop: 16 }}>
-        <Text style={[styles.caption, { marginBottom: 8 }]}>KEY EVENTS · 주요 의사결정</Text>
-        <View style={{ borderTopWidth: 0.5, borderTopColor: C.navy }}>
-          {phase.events.map((ev, i) => (
-            <View
-              key={i}
-              style={{
-                flexDirection: 'row',
-                paddingVertical: 8,
-                borderBottomWidth: 0.5,
-                borderBottomColor: C.borderLight,
-              }}
-            >
-              <Text style={{ width: 50, fontSize: 10, color: C.navy, fontWeight: 600 }}>
-                T-{String(ev.turn).padStart(2, '0')}
-              </Text>
-              <Text style={{ flex: 1, fontSize: 10, color: C.ink, lineHeight: 1.6 }}>
-                {ev.text}
-              </Text>
-            </View>
-          ))}
-        </View>
-      </View>
-    )}
-
-    {phase.insight && (
-      <View style={[styles.diagnosisBox, { marginTop: 20 }]}>
-        <Text style={styles.diagnosisLabel}>INSIGHT · 구간 통찰</Text>
-        <Text style={styles.diagnosisText}>{phase.insight}</Text>
-      </View>
-    )}
-  </PageFrame>
-);
-
-// ─────────────────────────────────────────────────────────────
-// 6. PersonaPage — 8 페르소나 진단 (Section 06)
-// ─────────────────────────────────────────────────────────────
-// Kevin Jung 강사님의 12년·5,000+ 세션 코칭 경험을 기반으로 설계된 페르소나
-// 진단 결과를 시각적으로 표현. 진단 + 의미 + 다음 시도 3원 구조.
-const PersonaPage = ({ playerName, persona, sectionNum, pageNum, total }) => {
-  if (!persona || !persona.personaInfo) {
-    // 페르소나 데이터가 없을 때 fallback 페이지
-    return (
-      <Page size="A4" style={styles.page}>
-        <PageFrame label="FINANCIAL PERSONA" pageNumber={pageNum} totalPages={total} playerName={playerName}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionNumber}>SECTION 0{sectionNum}</Text>
-            <Text style={styles.sectionTitle}>당신의 재무 페르소나</Text>
-          </View>
-          <Text style={styles.body}>
-            페르소나 진단을 위한 데이터가 충분하지 않습니다. 게임을 끝까지 완료한 후 다시 디브리핑을 진행하시면 정확한 진단을 받으실 수 있어요.
-          </Text>
-        </PageFrame>
-      </Page>
-    );
-  }
-
-  const { personaInfo, evidence = [], diagnosis, meaning, nextStep, metrics } = persona;
-  const { name, nameEn, classification, icon, color } = personaInfo;
-
-  // 마크다운 ** 강조를 분리해 React 노드로 변환
-  const renderRichText = (text, baseStyle) => {
-    if (!text) return null;
-    const parts = text.split(/(\*\*[^*]+\*\*)/g);
-    return parts.map((part, i) => {
-      if (part.startsWith('**') && part.endsWith('**')) {
-        return <Text key={i} style={[baseStyle, { fontWeight: 700, color: C.text }]}>{part.slice(2, -2)}</Text>;
-      }
-      return <Text key={i} style={baseStyle}>{part}</Text>;
-    });
-  };
-
-  return (
-    <Page size="A4" style={styles.page}>
-      <PageFrame label="FINANCIAL PERSONA" pageNumber={pageNum} totalPages={total} playerName={playerName}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionNumber}>SECTION 0{sectionNum}</Text>
-          <Text style={styles.sectionTitle}>당신의 재무 페르소나</Text>
-        </View>
-
-        {/* 페르소나 카드 (아이콘 + 이름 + 분류) */}
-        <View style={{
-          marginTop: 16,
-          marginBottom: 20,
-          padding: 20,
-          borderRadius: 8,
-          borderLeft: `4px solid ${color}`,
-          backgroundColor: '#f8fafc',
-        }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <Text style={{ fontSize: 36 }}>{icon}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 9, color: C.textMuted, letterSpacing: 2, marginBottom: 2 }}>
-                {nameEn.toUpperCase()}
-              </Text>
-              <Text style={{ fontSize: 18, fontWeight: 700, color: C.text, marginBottom: 4 }}>
-                {name}
-              </Text>
-              <Text style={{ fontSize: 10, color: color, fontWeight: 600, letterSpacing: 1 }}>
-                {classification}
-              </Text>
-            </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 10, fontWeight: 700, color: C.ink, marginBottom: 1 }}>{x.t}</Text>
+            <Text style={{ fontSize: 9, color: C.text, lineHeight: 1.65 }}>{x.b}</Text>
           </View>
         </View>
+      ))}
 
-        {/* 진단 근거 박스 */}
-        {evidence.length > 0 && (
-          <View style={{
-            marginBottom: 16,
-            padding: 12,
-            borderRadius: 6,
-            backgroundColor: '#f1f5f9',
-            borderLeft: `3px solid ${C.textMuted}`,
-          }}>
-            <Text style={{ fontSize: 9, color: C.textMuted, letterSpacing: 1.5, marginBottom: 8, fontWeight: 700 }}>
-              DIAGNOSIS EVIDENCE · 진단 근거
-            </Text>
-            {evidence.slice(0, 8).map((e, i) => (
-              <Text key={i} style={{ fontSize: 9.5, color: C.text, lineHeight: 1.6, marginBottom: 2 }}>
-                · {e}
-              </Text>
-            ))}
-          </View>
-        )}
-
-        {/* 📊 진단 */}
-        {diagnosis && (
-          <View style={{ marginBottom: 14 }}>
-            <Text style={{ fontSize: 10, fontWeight: 700, color: color, letterSpacing: 1, marginBottom: 6 }}>
-              📊 진단
-            </Text>
-            <Text style={{ fontSize: 10, color: C.text, lineHeight: 1.7 }}>
-              {renderRichText(diagnosis, { fontSize: 10, color: C.text, lineHeight: 1.7 })}
-            </Text>
-          </View>
-        )}
-
-        {/* 💡 의미 */}
-        {meaning && (
-          <View style={{ marginBottom: 14 }}>
-            <Text style={{ fontSize: 10, fontWeight: 700, color: color, letterSpacing: 1, marginBottom: 6 }}>
-              💡 이 페르소나의 의미
-            </Text>
-            <Text style={{ fontSize: 10, color: C.text, lineHeight: 1.7 }}>
-              {renderRichText(meaning, { fontSize: 10, color: C.text, lineHeight: 1.7 })}
-            </Text>
-          </View>
-        )}
-
-        {/* 🌱 다음 시도 */}
-        {nextStep && (
-          <View style={{ marginBottom: 8 }}>
-            <Text style={{ fontSize: 10, fontWeight: 700, color: color, letterSpacing: 1, marginBottom: 6 }}>
-              🌱 다음 게임에서 시도해볼 것
-            </Text>
-            <Text style={{ fontSize: 10, color: C.text, lineHeight: 1.7 }}>
-              {renderRichText(nextStep, { fontSize: 10, color: C.text, lineHeight: 1.7 })}
-            </Text>
-          </View>
-        )}
-
-        {/* Footer note */}
-        <Text style={{ fontSize: 8, color: C.textMuted, marginTop: 16 }}>
-          * 페르소나 진단은 12년·5,000+ 세션 데이터 기반 알고리즘이며, 절대적 평가가 아닌 현재 위치 진단입니다. 캐쉬플로우 게임은 반복적으로 하면서 감각을 익히는 과정이며, 어떤 결정이든 스스로 내릴 수 있는 능력이 가장 중요합니다.
-        </Text>
-      </PageFrame>
-    </Page>
-  );
-};
-
-// ─────────────────────────────────────────────────────────────
-// 7. Crossroads — 시나리오 비교 분석
-// ─────────────────────────────────────────────────────────────
-const CrossroadsPage = ({ playerName, comparison, sectionNum, pageNum, total }) => {
-  const { best = [], actual = [], worst = [] } = comparison;
-  const maxVal = Math.max(...best, ...actual, ...worst, 1);
-  const W = 480, H = 220, padX = 50, padY = 30;
-  const len = Math.max(actual.length - 1, 1);
-  const xStep = (W - padX * 2) / len;
-  const toY = (v) => H - padY - ((v / maxVal) * (H - padY * 2));
-  const toX = (i) => padX + i * xStep;
-  const toPoints = (arr) => arr.map((v, i) => `${toX(i)},${toY(v)}`).join(' ');
-  const gridY = [0, 0.25, 0.5, 0.75, 1].map((p) => H - padY - p * (H - padY * 2));
-
-  return (
-    <PageFrame label="SCENARIO ANALYSIS" pageNumber={pageNum} totalPages={total} playerName={playerName}>
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionNumber}>SECTION {String(sectionNum).padStart(2, '0')}</Text>
-        <Text style={styles.sectionTitle}>대안 시나리오 비교 분석</Text>
-      </View>
-
-      <Text style={styles.body}>
-        실제 시뮬레이션에서 도출된 자산 추이(Actual)를 기준으로, 동일 카드 시퀀스에서 최적 의사결정을
-        수행했을 경우(Best Case)와 보수적 의사결정만을 수행했을 경우(Worst Case)의 자산 추이를
-        비교 산출하였다. 각 시나리오는 동일한 카드 시퀀스를 전제로 한다.
-      </Text>
-
+      {/* 한 문장 정리 */}
       <View
         style={{
-          marginTop: 16,
-          padding: 12,
-          backgroundColor: C.surface,
-          borderWidth: 0.5,
-          borderColor: C.borderLight,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          backgroundColor: C.cardWarm,
+          borderRadius: 14,
+          borderWidth: 1,
+          borderStyle: 'dashed',
+          borderColor: C.goldLine,
+          paddingVertical: 11,
+          paddingHorizontal: 13,
+          marginTop: 6,
         }}
       >
-        <Svg viewBox={`0 0 ${W} ${H}`} width="100%" height={240}>
-          {gridY.map((y, i) => (
-            <Line
-              key={i}
-              x1={padX}
-              y1={y}
-              x2={W - padX}
-              y2={y}
-              stroke={C.borderLight}
-              strokeWidth={0.3}
-            />
-          ))}
-          <Line x1={padX} y1={H - padY} x2={W - padX} y2={H - padY} stroke={C.text} strokeWidth={0.5} />
-          <Line x1={padX} y1={padY} x2={padX} y2={H - padY} stroke={C.text} strokeWidth={0.5} />
-
-          <Polyline points={toPoints(worst)} fill="none" stroke={C.red} strokeWidth={1.2} />
-          <Polyline points={toPoints(actual)} fill="none" stroke={C.navy} strokeWidth={1.5} />
-          <Polyline points={toPoints(best)} fill="none" stroke={C.green} strokeWidth={1.2} />
-
-          <Text x={padX} y={H - padY + 14} style={{ fontSize: 8, fill: C.textMuted }}>T-01</Text>
-          <Text x={W / 2} y={H - padY + 14} style={{ fontSize: 8, fill: C.textMuted }} textAnchor="middle">
-            T-{String(Math.round(actual.length / 2)).padStart(2, '0')}
-          </Text>
-          <Text x={W - padX} y={H - padY + 14} style={{ fontSize: 8, fill: C.textMuted }} textAnchor="end">
-            T-{String(actual.length).padStart(2, '0')} · 40Y
-          </Text>
-
-          <Text x={padX - 6} y={padY + 4} style={{ fontSize: 8, fill: C.textMuted }} textAnchor="end">
-            {fmt(maxVal * 1000)}
-          </Text>
-          <Text x={padX - 6} y={H - padY} style={{ fontSize: 8, fill: C.textMuted }} textAnchor="end">$0</Text>
-        </Svg>
-
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20, marginTop: 8 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 14, height: 1.5, backgroundColor: C.green }} />
-            <Text style={{ fontSize: 9, color: C.text }}>Best Case · {fmt((best[best.length - 1] || 0) * 1000)}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 14, height: 1.5, backgroundColor: C.navy }} />
-            <Text style={{ fontSize: 9, color: C.text }}>Actual · {fmt((actual[actual.length - 1] || 0) * 1000)}</Text>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ width: 14, height: 1.5, backgroundColor: C.red }} />
-            <Text style={{ fontSize: 9, color: C.text }}>Worst Case · {fmt((worst[worst.length - 1] || 0) * 1000)}</Text>
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.noteBox}>
-        <Text style={styles.noteText}>
-          "복리는 세계 8대 불가사의이다. 이를 이해하는 자는 벌고, 이해하지 못하는 자는 지불한다."
+        <DStar size={18} />
+        <Text style={{ flex: 1, fontSize: 9.2, color: C.inkSoft, lineHeight: 1.7 }}>
+          이번 판의 결론은 간단합니다. “첫 자산을 산 뒤에 멈추지 않았다”는 것. 그 한 걸음이 뒤의 네 채를 만들었습니다.
         </Text>
-        <Text style={styles.noteSource}>— Albert Einstein (귀속)</Text>
       </View>
     </PageFrame>
   );
 };
 
-// ─────────────────────────────────────────────────────────────
-// 7. 재무 의사결정 원칙
-// ─────────────────────────────────────────────────────────────
-const PrinciplesPage = ({ playerName, sectionNum, pageNum, total }) => {
-  const principles = [
-    {
-      num: '01',
-      title: '기준점의 내재화 (Internalization of Standards)',
-      body: '외부 시장 기준이 아닌 자신만의 자산-부채 정의와 캐쉬플로우 목표를 수립한다. 의사결정의 일관성은 명확한 내부 기준에서 비롯된다.',
-    },
-    {
-      num: '02',
-      title: '시간의 주권 (Sovereignty over Time)',
-      body: '근로소득은 시간의 매도이며, 패시브 인컴은 시간의 매수다. 1턴(2년)마다의 의사결정은 시간 자산의 순포지션을 결정한다.',
-    },
-    {
-      num: '03',
-      title: '시스템의 우위 (Primacy of System over Asset)',
-      body: '단일 자산은 손실 가능성이 있으나 자산 운용 시스템은 재구축 가능하다. 자산 자체보다 자산을 생성하는 의사결정 프로세스에 투자한다.',
-    },
-  ];
+// ═════════════════════════════════════════════════════════════
+// 4. 생애 단계별 흐름
+// ═════════════════════════════════════════════════════════════
+const LifeFlowPage = ({ playerName, phases, pageNum, total }) => (
+  <PageFrame label="생애 단계별 흐름" pageNumber={pageNum} totalPages={total} playerName={playerName}>
+    <SectionHead kicker="LIFE FLOW" title="생애 단계별 흐름" doodle={<DPathDots width={30} height={16} />} />
 
-  return (
-    <PageFrame label="FINANCIAL PRINCIPLES" pageNumber={pageNum} totalPages={total} playerName={playerName}>
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionNumber}>SECTION {String(sectionNum).padStart(2, '0')}</Text>
-        <Text style={styles.sectionTitle}>재무 의사결정 원칙</Text>
+    <Text style={[S.bodySoft, { fontSize: 9.5, marginBottom: 10 }]}>
+      한 판의 게임은 다섯 구간으로 나뉩니다. 각 구간에서 어떤 카드가 왔고 무엇을 남겼는지 한 줄로 정리했습니다.
+    </Text>
+
+    <View style={{ position: 'relative' }}>
+      {/* 세로 점선 */}
+      <View
+        style={{
+          position: 'absolute',
+          left: 13,
+          top: 10,
+          bottom: 10,
+          width: 1,
+        }}
+      >
+        <View style={{ flex: 1, borderLeftWidth: 1.2, borderStyle: 'dashed', borderColor: C.dash }} />
       </View>
 
-      <Text style={styles.body}>
-        본 코칭 프로그램에서 권장하는 세 가지 핵심 원칙은 모든 부의 단계에서 공통으로 적용된다.
-        시뮬레이션 결과의 해석과 향후 실제 자산 운용 의사결정 시 참조 기준으로 활용할 수 있다.
-      </Text>
-
-      <View style={{ marginTop: 16 }}>
-        {principles.map((p, i) => (
-          <View
-            key={i}
-            style={{
-              marginBottom: 18,
-              paddingTop: 12,
-              borderTopWidth: i === 0 ? 1 : 0.5,
-              borderTopColor: i === 0 ? C.navy : C.borderLight,
-            }}
-          >
-            <View style={{ flexDirection: 'row', gap: 16, marginBottom: 6 }}>
-              <Text
-                style={{
-                  fontSize: 22,
-                  fontWeight: 300,
-                  color: C.gold,
-                  width: 36,
-                  lineHeight: 1,
-                }}
-              >
-                {p.num}
-              </Text>
-              <Text
-                style={{
-                  flex: 1,
-                  fontSize: 13,
-                  fontWeight: 700,
-                  color: C.ink,
-                  lineHeight: 1.4,
-                }}
-              >
-                {p.title}
-              </Text>
-            </View>
-            <Text
-              style={{
-                fontSize: 10.5,
-                color: C.text,
-                lineHeight: 1.8,
-                paddingLeft: 52,
-              }}
-            >
-              {p.body}
-            </Text>
-          </View>
-        ))}
-      </View>
-    </PageFrame>
-  );
-};
-
-// ─────────────────────────────────────────────────────────────
-// 8. 자기 진단 노트
-// ─────────────────────────────────────────────────────────────
-const WorkbookPage = ({ playerName, sectionNum, pageNum, total }) => {
-  const questions = [
-    '시뮬레이션에서 가장 큰 비용을 발생시킨 의사결정과, 실제 자산 운용에서 유사한 패턴이 발견되는지 점검한다.',
-    '소비 의사결정(DOODAD) 대응 패턴이 실제 월간 지출 구조와 어떻게 연관되는지 분석한다.',
-    '향후 12개월 내 실행 가능한 단일 재무 행동 한 가지를 정의한다.',
-  ];
-
-  return (
-    <PageFrame label="SELF-ASSESSMENT" pageNumber={pageNum} totalPages={total} playerName={playerName}>
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionNumber}>SECTION {String(sectionNum).padStart(2, '0')}</Text>
-        <Text style={styles.sectionTitle}>자기 진단 노트</Text>
-      </View>
-
-      <Text style={styles.body}>
-        본 섹션은 시뮬레이션 결과를 실제 재무 의사결정으로 연결하기 위한 자기 점검 문항이다.
-        각 항목에 대한 답변은 코칭 세션의 기초 자료로 활용될 수 있다.
-      </Text>
-
-      <View style={{ marginTop: 16 }}>
-        {questions.map((q, i) => (
-          <View key={i} style={{ marginBottom: 22 }}>
-            <View style={{ flexDirection: 'row', gap: 10, marginBottom: 8 }}>
-              <Text
-                style={{
-                  fontSize: 11,
-                  color: C.gold,
-                  fontWeight: 700,
-                  width: 32,
-                  letterSpacing: 1,
-                }}
-              >
-                Q{String(i + 1).padStart(2, '0')}
-              </Text>
-              <Text style={{ flex: 1, fontSize: 11, color: C.ink, fontWeight: 500, lineHeight: 1.6 }}>
-                {q}
-              </Text>
-            </View>
-            <View style={{ paddingLeft: 42 }}>
-              {[0, 1, 2, 3].map((j) => (
-                <View key={j} style={styles.writeLine} />
-              ))}
-            </View>
-          </View>
-        ))}
-      </View>
-    </PageFrame>
-  );
-};
-
-// ─────────────────────────────────────────────────────────────
-// 9. 권고 사항
-// ─────────────────────────────────────────────────────────────
-const RecommendationsPage = ({ playerName, qrCoaching, qrNextGame, sectionNum, pageNum, total }) => {
-  const actions = [
-    {
-      num: '01',
-      title: '재시뮬레이션 수행',
-      body: '동일 인물의 다른 직군 시나리오로 1회 재시뮬레이션을 수행하여 의사결정 패턴의 일관성을 검증한다.',
-    },
-    {
-      num: '02',
-      title: '실제 재무 현황 점검표 작성',
-      body: '실제 패시브 인컴 / 월 지출 비율을 산출하고 6단계의 부의 단계상 위치를 확인한다.',
-    },
-    {
-      num: '03',
-      title: '1:1 코칭 세션 신청',
-      body: '본 리포트를 기반으로 코칭 디렉터와의 1:1 세션에서 12개월 단위 실행 계획을 수립한다.',
-    },
-  ];
-
-  return (
-    <PageFrame label="RECOMMENDATIONS" pageNumber={pageNum} totalPages={total} playerName={playerName}>
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionNumber}>SECTION {String(sectionNum).padStart(2, '0')}</Text>
-        <Text style={styles.sectionTitle}>실행 권고</Text>
-      </View>
-
-      <Text style={styles.body}>
-        본 리포트의 진단 결과를 실제 재무 의사결정으로 전환하기 위한 권고 사항은 다음과 같다.
-        각 권고는 시뮬레이션 결과의 신뢰성을 확보하고, 실행 가능한 행동 단위로 구체화하는 데 목적이 있다.
-      </Text>
-
-      <View style={{ marginTop: 18 }}>
-        {actions.map((a, i) => (
-          <View
-            key={i}
-            style={{
-              flexDirection: 'row',
-              gap: 14,
-              marginBottom: 14,
-              paddingBottom: 12,
-              borderBottomWidth: 0.5,
-              borderBottomColor: C.borderLight,
-            }}
-          >
+      {phases.map((p, i) => {
+        const tint = [C.emeraldSoft, C.goldSoft, C.terracottaSoft, C.skySoft, C.emeraldSoft][i % 5];
+        const accent = [C.emerald, C.gold, C.terracotta, C.sky, C.emerald][i % 5];
+        return (
+          <View key={i} style={{ flexDirection: 'row', gap: 9, marginBottom: 7 }}>
             <View
               style={{
-                width: 32,
-                height: 32,
-                backgroundColor: C.navy,
+                width: 27,
+                height: 27,
+                borderRadius: 14,
+                backgroundColor: C.card,
+                borderWidth: 1.4,
+                borderColor: accent,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Text style={{ color: C.paper, fontSize: 11, fontWeight: 700 }}>
-                {a.num}
-              </Text>
+              <Text style={{ fontSize: 10.5, fontWeight: 700, color: accent }}>{i + 1}</Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 12, fontWeight: 600, color: C.ink, marginBottom: 4 }}>
-                {a.title}
-              </Text>
-              <Text style={{ fontSize: 10, color: C.text, lineHeight: 1.7 }}>{a.body}</Text>
+
+            <View style={{ flex: 1, backgroundColor: C.card, borderRadius: 12, borderWidth: 1, borderColor: C.border, paddingVertical: 8, paddingHorizontal: 11 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={{ fontSize: 10, fontWeight: 700, color: C.ink, flex: 1 }}>{p.title}</Text>
+                <Chip color={accent} bg={tint} border={C.borderSoft} style={{ paddingVertical: 1.5, paddingHorizontal: 6 }}>
+                  {p.ageRange}
+                </Chip>
+              </View>
+              <Text style={{ fontSize: 7.5, color: C.faint, marginBottom: 2 }}>{p.turnRange}</Text>
+              <Text style={{ fontSize: 8.8, color: C.text, lineHeight: 1.5 }}>{p.headline}</Text>
+
+              {p.events && p.events.length > 0 && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 5 }}>
+                  {p.events.slice(0, 2).map((ev, k) => (
+                    <Chip key={k} color={C.muted} bg={C.paper} border={C.borderSoft} style={{ paddingVertical: 1.5, paddingHorizontal: 6 }}>
+                      T{String(ev.turn).padStart(2, '0')} · {String(ev.text).slice(0, 20)}
+                      {String(ev.text).length > 20 ? '…' : ''}
+                    </Chip>
+                  ))}
+                </View>
+              )}
             </View>
           </View>
-        ))}
+        );
+      })}
+    </View>
+
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+      <DArrow size={20} />
+      <Text style={{ fontSize: 9, color: C.muted, flex: 1 }}>
+        각 구간의 자세한 이야기는 뒤의 챕터에서 하나씩 펼쳐집니다.
+      </Text>
+    </View>
+  </PageFrame>
+);
+
+// ═════════════════════════════════════════════════════════════
+// 5. 6 Levels of Wealth — 단계 바
+// ═════════════════════════════════════════════════════════════
+const SixLevelsPage = ({ playerName, level, metrics, financialLevel, pageNum, total }) => {
+  const coverage = metrics.expense > 0 ? metrics.passiveIncome / metrics.expense : 0;
+  const guidance = financialLevel?.guidance || [];
+  const kpi = financialLevel?.kpi;
+
+  return (
+    <PageFrame label="6 Levels of Wealth" pageNumber={pageNum} totalPages={total} playerName={playerName}>
+      <SectionHead kicker="LEVELS OF WEALTH" title="6단계의 부의 단계" doodle={<DCrown size={26} />} />
+
+      <Text style={[S.bodySoft, { marginBottom: 4 }]}>
+        패시브 인컴이 월 지출을 얼마나 덮는지로 단계를 나눕니다. 지금 서 있는 칸을 색으로 표시했습니다.
+      </Text>
+      <Text style={{ fontSize: 8, color: C.faint, marginBottom: 14 }}>
+        P/E 비율 = 패시브 인컴 ÷ 월 지출 (1.0이면 자산이 생활비를 전부 감당)
+      </Text>
+
+      {/* 단계 바 (L6 → L1 위에서 아래로) */}
+      <View style={{ marginBottom: 14 }}>
+        {[...LEVELS].reverse().map((lv) => {
+          const isCurrent = lv.idx === level.idx;
+          const isPast = lv.idx < level.idx;
+          const barWidth = 34 + lv.idx * 10; // % — 위로 갈수록 길게
+          return (
+            <View key={lv.idx} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+              <Text
+                style={{
+                  width: 22,
+                  fontSize: isCurrent ? 9.5 : 8.5,
+                  fontWeight: 700,
+                  color: isCurrent ? lv.fill : C.faint,
+                }}
+              >
+                L{lv.idx + 1}
+              </Text>
+
+              <View style={{ flex: 1, position: 'relative' }}>
+                <View
+                  style={{
+                    width: `${barWidth}%`,
+                    height: isCurrent ? 26 : 20,
+                    borderRadius: 9,
+                    backgroundColor: isCurrent ? lv.fill : lv.tint,
+                    borderWidth: isCurrent ? 1.6 : 1,
+                    borderColor: isCurrent ? lv.fill : C.borderSoft,
+                    justifyContent: 'center',
+                    paddingHorizontal: 9,
+                    opacity: isPast ? 0.55 : 1,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: isCurrent ? 9.5 : 8.5,
+                      fontWeight: isCurrent ? 700 : 500,
+                      color: isCurrent ? '#FFFFFF' : C.text,
+                    }}
+                  >
+                    {lv.ko}
+                  </Text>
+                </View>
+
+                {isCurrent && (
+                  <View style={{ position: 'absolute', right: 0, top: -2, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
+                    <Text style={{ fontFamily: 'Gaegu', fontSize: 9, color: C.terracotta }}>지금 여기</Text>
+                    <DFlag size={16} />
+                  </View>
+                )}
+              </View>
+
+              <Text style={{ width: 62, textAlign: 'right', fontSize: 7.5, color: isCurrent ? lv.fill : C.faint }}>
+                {lv.threshold}
+              </Text>
+            </View>
+          );
+        })}
       </View>
 
+      {/* 진단 요약 */}
       <View
         style={{
-          marginTop: 24,
-          padding: 16,
-          backgroundColor: C.surface,
-          borderTopWidth: 2,
-          borderTopColor: C.navy,
+          flexDirection: 'row',
+          gap: 10,
+          backgroundColor: level.tint,
+          borderRadius: 16,
+          borderWidth: 1.2,
+          borderColor: level.fill,
+          paddingVertical: 12,
+          paddingHorizontal: 14,
+          marginBottom: 12,
         }}
       >
-        <Text style={[styles.caption, { marginBottom: 12, color: C.navy }]}>
-          CONTACT · 코칭 신청 및 후속 시뮬레이션
-        </Text>
-
-        <View style={{ flexDirection: 'row', gap: 16 }}>
-          {qrCoaching && (
-            <View style={{ flex: 1, alignItems: 'center', padding: 12, backgroundColor: C.paper, borderWidth: 0.5, borderColor: C.borderLight }}>
-              <Image src={qrCoaching} style={{ width: 76, height: 76, marginBottom: 6 }} />
-              <Text style={{ fontSize: 9, color: C.navy, fontWeight: 600, letterSpacing: 1 }}>COACHING</Text>
-              <Text style={{ fontSize: 8, color: C.textMuted, marginTop: 2 }}>1:1 코칭 신청</Text>
-            </View>
-          )}
-          {qrNextGame && (
-            <View style={{ flex: 1, alignItems: 'center', padding: 12, backgroundColor: C.paper, borderWidth: 0.5, borderColor: C.borderLight }}>
-              <Image src={qrNextGame} style={{ width: 76, height: 76, marginBottom: 6 }} />
-              <Text style={{ fontSize: 9, color: C.navy, fontWeight: 600, letterSpacing: 1 }}>RE-SIMULATION</Text>
-              <Text style={{ fontSize: 8, color: C.textMuted, marginTop: 2 }}>재시뮬레이션 예약</Text>
-            </View>
-          )}
+        <View style={{ width: 44, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: 24, fontWeight: 700, color: level.fill }}>{level.idx + 1}</Text>
+          <Text style={{ fontSize: 7, color: C.muted }}>LEVEL</Text>
         </View>
-
-        <View
-          style={{
-            marginTop: 16,
-            paddingTop: 12,
-            borderTopWidth: 0.5,
-            borderTopColor: C.borderLight,
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Image src={LOGO_ASSOCIATION} style={{ width: 22, height: 22 }} />
-            <View>
-              <Text style={{ fontSize: 9, color: C.ink, fontWeight: 600 }}>국제캐쉬플로우강사협회</Text>
-              <Text style={{ fontSize: 7, color: C.textMuted, letterSpacing: 0.5 }}>FINANCE COACH ASSOCIATION</Text>
-            </View>
-          </View>
-          <Image src={LOGO_CLUBS_KOREA} style={{ width: 60, height: 40, objectFit: 'contain' }} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 11, fontWeight: 700, color: level.fill, marginBottom: 2 }}>
+            {level.ko} · {level.en}
+          </Text>
+          <Text style={{ fontSize: 9, color: C.inkSoft, lineHeight: 1.65 }}>
+            {financialLevel?.status || level.desc}
+          </Text>
+          <Text style={{ fontSize: 8.5, color: C.text, marginTop: 4 }}>
+            지금 P/E 비율 <Text style={{ fontWeight: 700 }}>{coverage.toFixed(2)}</Text> · {nextStepGuidance(level)}
+          </Text>
         </View>
-        <Text style={{ fontSize: 8, color: C.textMuted, marginTop: 8, textAlign: 'right' }}>
-          cashflow-coach.vercel.app
-        </Text>
       </View>
 
-      <View style={[styles.noteBox, { marginTop: 16 }]}>
-        <Text style={styles.noteText}>
-          "계획 없는 목표는 단지 소망일 뿐이다."
-        </Text>
-        <Text style={styles.noteSource}>— Antoine de Saint-Exupéry</Text>
+      {/* 지금 할 일 / 다음 관문 */}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={[S.card, { flex: 1.25, paddingVertical: 11 }]}>
+          <Text style={{ fontFamily: 'Gaegu', fontSize: 10, color: C.emerald, marginBottom: 4 }}>
+            이 단계에서 할 일
+          </Text>
+          {(guidance.length > 0 ? guidance.slice(0, 3) : [nextStepGuidance(level)]).map((g, i) => (
+            <View key={i} style={{ flexDirection: 'row', gap: 5, marginBottom: 3 }}>
+              <Text style={{ fontSize: 8, color: C.emerald }}>·</Text>
+              <Text style={{ flex: 1, fontSize: 8.5, color: C.text, lineHeight: 1.6 }}>
+                {String(g).replace(/\*\*/g, '')}
+              </Text>
+            </View>
+          ))}
+        </View>
+
+        <View style={[S.card, { flex: 1, paddingVertical: 11 }]}>
+          <Text style={{ fontFamily: 'Gaegu', fontSize: 10, color: C.gold, marginBottom: 4 }}>
+            다음 관문
+          </Text>
+          {kpi ? (
+            <View>
+              <Text style={{ fontSize: 8.5, color: C.text, lineHeight: 1.6 }}>현재: {kpi.current}</Text>
+              <Text style={{ fontSize: 8.5, color: C.terracotta, lineHeight: 1.6, marginTop: 2 }}>
+                목표: {kpi.target}
+              </Text>
+            </View>
+          ) : (
+            <Text style={{ fontSize: 8.5, color: C.text, lineHeight: 1.6 }}>
+              패시브 인컴을 한 칸 더 키우면 다음 단계가 열립니다.
+            </Text>
+          )}
+        </View>
       </View>
     </PageFrame>
   );
 };
 
-// ─────────────────────────────────────────────────────────────
+// ═════════════════════════════════════════════════════════════
+// 6. 챕터 (구간별)
+// ═════════════════════════════════════════════════════════════
+const ChapterPage = ({ phase, playerName, sectionNum, pageNum, total }) => (
+  <PageFrame label={`PHASE ${phase.num}`} pageNumber={pageNum} totalPages={total} playerName={playerName}>
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 19, fontWeight: 700, color: C.ink, letterSpacing: -0.3 }}>{phase.title}</Text>
+      </View>
+      <View style={{ alignItems: 'flex-end' }}>
+        <Chip color={C.emerald} bg={C.emeraldSoft} border={C.emeraldLine}>{phase.ageRange}</Chip>
+        <Text style={{ fontSize: 7.5, color: C.faint, marginTop: 3 }}>{phase.turnRange}</Text>
+      </View>
+    </View>
+    <View style={{ height: 3, width: 40, borderRadius: 2, backgroundColor: C.goldLine, marginBottom: 14 }} />
+
+    <Text style={{ fontSize: 12, fontWeight: 600, color: C.emerald, lineHeight: 1.6, marginBottom: 12 }}>
+      {phase.headline}
+    </Text>
+
+    {phase.epigraph && (
+      <View
+        style={{
+          flexDirection: 'row',
+          gap: 8,
+          backgroundColor: C.cardWarm,
+          borderRadius: 12,
+          borderWidth: 1,
+          borderStyle: 'dashed',
+          borderColor: C.goldLine,
+          paddingVertical: 10,
+          paddingHorizontal: 12,
+          marginBottom: 14,
+        }}
+      >
+        <DStar size={16} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 9.5, color: C.inkSoft, lineHeight: 1.7 }}>“{phase.epigraph.quote}”</Text>
+          <Text style={{ fontSize: 8, color: C.gold, marginTop: 2 }}>— {phase.epigraph.source}</Text>
+        </View>
+      </View>
+    )}
+
+    <Text style={{ fontFamily: 'Gaegu', fontSize: 10.5, color: C.terracotta, marginBottom: 4 }}>구간 이야기</Text>
+    <Text style={[S.body, { marginBottom: 14 }]}>{phase.narrative}</Text>
+
+    {phase.events && phase.events.length > 0 && (
+      <View style={{ marginBottom: 12 }}>
+        <Text style={{ fontFamily: 'Gaegu', fontSize: 10.5, color: C.terracotta, marginBottom: 6 }}>
+          이 구간의 주요 결정
+        </Text>
+        {phase.events.map((ev, i) => (
+          <View
+            key={i}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              gap: 8,
+              backgroundColor: C.card,
+              borderRadius: 10,
+              borderWidth: 1,
+              borderColor: C.borderSoft,
+              paddingVertical: 7,
+              paddingHorizontal: 10,
+              marginBottom: 5,
+            }}
+          >
+            <Chip color={C.emerald} bg={C.emeraldSoft} border={C.emeraldLine}>
+              T{String(ev.turn).padStart(2, '0')}
+            </Chip>
+            <Text style={{ flex: 1, fontSize: 9, color: C.text, lineHeight: 1.6 }}>{ev.text}</Text>
+          </View>
+        ))}
+      </View>
+    )}
+
+    {phase.insight && (
+      <View
+        style={{
+          backgroundColor: C.emeraldSoft,
+          borderRadius: 14,
+          borderWidth: 1,
+          borderColor: C.emeraldLine,
+          paddingVertical: 11,
+          paddingHorizontal: 13,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+          <DSprout size={18} />
+          <Text style={{ fontFamily: 'Gaegu', fontSize: 10.5, color: C.emerald }}>구간 통찰</Text>
+        </View>
+        <Text style={{ fontSize: 9.2, color: C.inkSoft, lineHeight: 1.75 }}>{phase.insight}</Text>
+      </View>
+    )}
+
+    {/* 구간 메모 — 남는 여백을 손글씨 메모로 채운다 */}
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        marginTop: 14,
+        paddingTop: 12,
+        borderTopWidth: 1,
+        borderTopColor: C.borderSoft,
+        borderStyle: 'dashed',
+      }}
+    >
+      <DStar size={18} />
+      <Text style={{ flex: 1, fontFamily: 'Gaegu', fontSize: 12, color: C.text, lineHeight: 1.5 }}>
+        한 줄 메모 — 이 구간에서 “그때 그 선택”을 다시 한다면?
+      </Text>
+      <DPathDots width={70} height={14} />
+    </View>
+  </PageFrame>
+);
+
+// ═════════════════════════════════════════════════════════════
+// 7. 페르소나 (2페이지 — 진단 / 해석)
+// ═════════════════════════════════════════════════════════════
+const renderRich = (text, size = 9.4) => {
+  if (!text) return null;
+  return String(text)
+    .split(/(\*\*[^*]+\*\*)/g)
+    .map((part, i) =>
+      part.startsWith('**') && part.endsWith('**') ? (
+        <Text key={i} style={{ fontSize: size, fontWeight: 700, color: C.ink }}>{part.slice(2, -2)}</Text>
+      ) : (
+        <Text key={i} style={{ fontSize: size, color: C.text }}>{part}</Text>
+      )
+    );
+};
+
+const clipText = (text, max = 600) => {
+  const t = String(text || '').replace(/\*\*/g, '').trim();
+  if (t.length <= max) return t;
+  // 문장이 끊기는 지점에서 자른다 (마지막 마침표/다./요. 기준)
+  const slice = t.slice(0, max);
+  const lastStop = Math.max(
+    slice.lastIndexOf('. '),
+    slice.lastIndexOf('다.'),
+    slice.lastIndexOf('요.'),
+    slice.lastIndexOf('\n')
+  );
+  const cut = lastStop > max * 0.55 ? slice.slice(0, lastStop + 1) : slice;
+  return `${cut.trim()}…`;
+};
+
+const PersonaEmptyPage = ({ playerName, pageNum, total }) => (
+  <PageFrame label="재무 페르소나" pageNumber={pageNum} totalPages={total} playerName={playerName}>
+    <SectionHead kicker="PERSONA" title="당신의 재무 페르소나" doodle={<DCompass size={26} />} />
+    <View style={S.cardDashed}>
+      <Text style={S.bodySoft}>
+        아직 페르소나를 진단할 만큼의 데이터가 모이지 않았습니다. 게임을 끝까지 진행한 뒤 다시 디브리핑을 열면
+        조금 더 정확한 진단을 받을 수 있습니다.
+      </Text>
+    </View>
+  </PageFrame>
+);
+
+const PersonaPage = ({ playerName, persona, pageNum, total }) => {
+  const { personaInfo, evidence = [], diagnosis } = persona;
+  const { name, nameEn, classification } = personaInfo;
+
+  return (
+    <PageFrame label="재무 페르소나 1/2" pageNumber={pageNum} totalPages={total} playerName={playerName}>
+      <SectionHead kicker="PERSONA" title="당신의 재무 페르소나" doodle={<DCompass size={26} />} />
+
+      {/* 이름 카드 */}
+      <View style={{ position: 'relative', marginBottom: 12 }}>
+        <Tape width={52} color={C.terracottaSoft} rotate={-4} style={{ top: -8, left: 30 }} />
+        <View
+          style={{
+            backgroundColor: C.card,
+            borderRadius: 18,
+            borderWidth: 1.4,
+            borderColor: C.terracottaLine,
+            paddingVertical: 14,
+            paddingHorizontal: 18,
+          }}
+        >
+          <Text style={{ fontSize: 7.5, color: C.faint, letterSpacing: 1.2, marginBottom: 2 }}>
+            {String(nameEn || '').toUpperCase()}
+          </Text>
+          <Text style={{ fontSize: 22, fontWeight: 700, color: C.ink, letterSpacing: -0.4 }}>{name}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5 }}>
+            <Chip color={C.terracotta} bg={C.terracottaSoft} border={C.terracottaLine}>
+              {classification}
+            </Chip>
+            <DCrown size={18} color={C.goldLine} accent={C.terracottaLine} />
+          </View>
+        </View>
+      </View>
+
+      {/* 진단 근거 */}
+      {evidence.length > 0 && (
+        <View style={[S.card, { backgroundColor: C.cardWarm, marginBottom: 10, paddingVertical: 11 }]}>
+          <Text style={{ fontFamily: 'Gaegu', fontSize: 10.5, color: C.gold, marginBottom: 5 }}>
+            진단 근거 · 게임 데이터에서
+          </Text>
+          {evidence.slice(0, 6).map((e, i) => (
+            <View key={i} style={{ flexDirection: 'row', gap: 6, marginBottom: 2 }}>
+              <Text style={{ fontSize: 8, color: C.gold }}>•</Text>
+              <Text style={{ flex: 1, fontSize: 8.8, color: C.text, lineHeight: 1.55 }}>{String(e).replace(/\*\*/g, '')}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {/* 진단 */}
+      <View
+        style={{
+          borderRadius: 14,
+          borderWidth: 1,
+          borderColor: C.borderSoft,
+          borderLeftWidth: 3,
+          borderLeftColor: C.emerald,
+          backgroundColor: C.card,
+          paddingVertical: 11,
+          paddingHorizontal: 13,
+        }}
+      >
+        <Text style={{ fontSize: 10, fontWeight: 700, color: C.emerald, marginBottom: 3 }}>이렇게 보였어요</Text>
+        <Text>{renderRich(clipText(diagnosis, 720), 9.2)}</Text>
+      </View>
+
+      <Text style={[S.tiny, { marginTop: 8 }]}>
+        * 페르소나는 절대적 평가가 아니라 지금의 위치를 비추는 거울입니다. 다음 페이지에서 이 페르소나를
+        어떻게 쓰면 좋을지 이어집니다.
+      </Text>
+    </PageFrame>
+  );
+};
+
+const PersonaInsightPage = ({ playerName, persona, pageNum, total }) => {
+  const { meaning, nextStep } = persona;
+
+  return (
+    <PageFrame label="재무 페르소나 2/2" pageNumber={pageNum} totalPages={total} playerName={playerName}>
+      <SectionHead kicker="PERSONA" title="그래서, 어떻게 쓸까" doodle={<DSprout size={26} />} />
+
+      {meaning && (
+        <View
+          style={{
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: C.borderSoft,
+            borderLeftWidth: 3,
+            borderLeftColor: C.terracotta,
+            backgroundColor: C.card,
+            paddingVertical: 11,
+            paddingHorizontal: 13,
+            marginBottom: 10,
+          }}
+        >
+          <Text style={{ fontSize: 10, fontWeight: 700, color: C.terracotta, marginBottom: 3 }}>이 페르소나의 의미</Text>
+          <Text>{renderRich(clipText(meaning, 640), 9.2)}</Text>
+        </View>
+      )}
+
+      {nextStep && (
+        <View
+          style={{
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: C.borderSoft,
+            borderLeftWidth: 3,
+            borderLeftColor: C.gold,
+            backgroundColor: C.card,
+            paddingVertical: 11,
+            paddingHorizontal: 13,
+          }}
+        >
+          <Text style={{ fontSize: 10, fontWeight: 700, color: C.gold, marginBottom: 3 }}>다음 판에서 시도해 볼 것</Text>
+          <Text>{renderRich(clipText(nextStep, 900), 9.2)}</Text>
+        </View>
+      )}
+
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          backgroundColor: C.emeraldSoft,
+          borderRadius: 14,
+          borderWidth: 1,
+          borderColor: C.emeraldLine,
+          paddingVertical: 11,
+          paddingHorizontal: 13,
+          marginTop: 14,
+        }}
+      >
+        <DSprout size={22} />
+        <Text style={{ flex: 1, fontSize: 9, color: C.inkSoft, lineHeight: 1.7 }}>
+          이 진단은 “당신은 이런 사람이다”가 아니라 “이번 판에서 당신은 이렇게 움직였다”는 기록입니다.
+          다음 판에서 한 가지만 바꿔도 페르소나는 달라집니다.
+        </Text>
+      </View>
+    </PageFrame>
+  );
+};
+
+// ═════════════════════════════════════════════════════════════
+// 8. 시나리오 비교
+// ═════════════════════════════════════════════════════════════
+const ScenarioPage = ({ playerName, comparison, sectionNum, pageNum, total }) => {
+  const best = comparison?.best || [];
+  const actual = comparison?.actual || [];
+  const worst = comparison?.worst || [];
+  const maxVal = Math.max(...best, ...actual, ...worst, 1);
+  const W = 480;
+  const H = 210;
+  const padX = 42;
+  const padY = 26;
+  const len = Math.max(actual.length - 1, 1);
+  const xStep = (W - padX * 2) / len;
+  const toY = (v) => H - padY - (v / maxVal) * (H - padY * 2);
+  const toX = (i) => padX + i * xStep;
+  const pts = (arr) => arr.map((v, i) => `${toX(i)},${toY(v)}`).join(' ');
+  const grid = [0, 0.25, 0.5, 0.75, 1];
+  const lastBest = best[best.length - 1] || 0;
+  const lastActual = actual[actual.length - 1] || 0;
+  const lastWorst = worst[worst.length - 1] || 0;
+
+  return (
+    <PageFrame label="시나리오 비교" pageNumber={pageNum} totalPages={total} playerName={playerName}>
+      <SectionHead kicker="WHAT IF" title="같은 카드, 다른 선택" doodle={<DDice size={26} />} />
+
+      <Text style={[S.bodySoft, { marginBottom: 12 }]}>
+        같은 순서로 카드가 왔다고 가정하고, 매수 기회를 모두 잡았을 때(최선)와 모두 흘려보냈을 때(최악)를
+        내 실제 흐름(실제)과 겹쳐 그렸습니다. 선 하나하나가 선택의 값입니다.
+      </Text>
+
+      <View style={[S.card, { paddingVertical: 10, paddingHorizontal: 10, marginBottom: 12 }]}>
+        <Svg viewBox={`0 0 ${W} ${H}`} width="100%" height={230}>
+          {/* 점선 그리드 */}
+          {grid.map((g, i) => (
+            <Line
+              key={i}
+              x1={padX}
+              y1={H - padY - g * (H - padY * 2)}
+              x2={W - padX}
+              y2={H - padY - g * (H - padY * 2)}
+              stroke={C.borderSoft}
+              strokeWidth={1}
+              strokeDasharray="3 4"
+            />
+          ))}
+          <Line x1={padX} y1={H - padY} x2={W - padX} y2={H - padY} stroke={C.dash} strokeWidth={1} />
+          <Line x1={padX} y1={padY - 6} x2={padX} y2={H - padY} stroke={C.dash} strokeWidth={1} />
+
+          <Polyline points={pts(worst)} fill="none" stroke={C.terracotta} strokeWidth={1.8} strokeDasharray="5 3" strokeLinecap="round" />
+          <Polyline points={pts(best)} fill="none" stroke={C.gold} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+          <Polyline points={pts(actual)} fill="none" stroke={C.emerald} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+
+          {actual.length > 0 && (
+            <Circle cx={toX(actual.length - 1)} cy={toY(lastActual)} r={4} fill={C.emerald} stroke={C.card} strokeWidth={2} />
+          )}
+
+          <Text x={padX} y={H - padY + 12} style={{ fontSize: 7.5, fill: C.faint }}>T-01</Text>
+          <Text x={W - padX} y={H - padY + 12} style={{ fontSize: 7.5, fill: C.faint }} textAnchor="end">
+            T-{String(actual.length || 0).padStart(2, '0')}
+          </Text>
+          <Text x={padX - 5} y={padY} style={{ fontSize: 7.5, fill: C.faint }} textAnchor="end">{fmtMoney(maxVal)}</Text>
+          <Text x={padX - 5} y={H - padY} style={{ fontSize: 7.5, fill: C.faint }} textAnchor="end">$0</Text>
+        </Svg>
+
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 14, marginTop: 4 }}>
+          {[
+            { c: C.emerald, t: `실제 ${fmtMoney(lastActual)}` },
+            { c: C.gold, t: `최선 ${fmtMoney(lastBest)}` },
+            { c: C.terracotta, t: `최악 ${fmtMoney(lastWorst)}` },
+          ].map((l, i) => (
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <View style={{ width: 12, height: 2.4, borderRadius: 2, backgroundColor: l.c }} />
+              <Text style={{ fontSize: 8, color: C.text }}>{l.t}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {/* 차이 박스 */}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: C.emeraldSoft,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: C.emeraldLine,
+            paddingVertical: 10,
+            paddingHorizontal: 12,
+          }}
+        >
+          <Text style={{ fontSize: 8.5, color: C.muted, marginBottom: 2 }}>최선과의 차이</Text>
+          <Text style={{ fontSize: 15, fontWeight: 700, color: C.emerald }}>
+            {fmtMoney(Math.max(0, lastBest - lastActual))}
+          </Text>
+          <Text style={{ fontSize: 7.5, color: C.text }}>같은 카드로 더 만들 수 있었던 자산</Text>
+        </View>
+
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: C.terracottaSoft,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: C.terracottaLine,
+            paddingVertical: 10,
+            paddingHorizontal: 12,
+          }}
+        >
+          <Text style={{ fontSize: 8.5, color: C.muted, marginBottom: 2 }}>최악과의 차이</Text>
+          <Text style={{ fontSize: 15, fontWeight: 700, color: C.terracotta }}>
+            {fmtMoney(Math.max(0, lastActual - lastWorst))}
+          </Text>
+          <Text style={{ fontSize: 7.5, color: C.text }}>흘려보내지 않아서 지킨 자산</Text>
+        </View>
+      </View>
+
+      {/* 선택이 갈린 지점 — 턴별 증가분의 차이가 큰 순서 */}
+      {(() => {
+        const n = Math.min(best.length, actual.length);
+        const marginal = [];
+        for (let i = 1; i < n; i++) {
+          const gapDelta = (best[i] - best[i - 1]) - (actual[i] - actual[i - 1]);
+          if (gapDelta > 0) marginal.push({ turn: i + 1, gapDelta });
+        }
+        const top = marginal.sort((a, b) => b.gapDelta - a.gapDelta).slice(0, 3);
+        if (top.length === 0) return null;
+        return (
+          <View style={{ marginTop: 12 }}>
+            <Text style={{ fontFamily: 'Gaegu', fontSize: 10.5, color: C.terracotta, marginBottom: 5 }}>
+              기회가 컸던 지점 — 최선과 실제가 가장 크게 벌어진 턴
+            </Text>
+            {top.map((g, k) => (
+              <View
+                key={k}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  backgroundColor: C.card,
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  borderColor: C.borderSoft,
+                  paddingVertical: 6,
+                  paddingHorizontal: 10,
+                  marginBottom: 4,
+                }}
+              >
+                <Chip color={C.gold} bg={C.goldSoft} border={C.goldLine}>
+                  T{String(g.turn).padStart(2, '0')}
+                </Chip>
+                <Text style={{ flex: 1, fontSize: 8.8, color: C.text }}>
+                  이 턴의 선택 차이
+                </Text>
+                <Text style={{ fontSize: 9.5, fontWeight: 700, color: C.gold }}>{fmtMoney(g.gapDelta)}</Text>
+              </View>
+            ))}
+          </View>
+        );
+      })()}
+
+      <View style={[S.cardDashed, { marginTop: 10 }]}>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <DStar size={16} />
+          <Text style={{ flex: 1, fontSize: 8.8, color: C.text, lineHeight: 1.7 }}>
+            “복리는 세상 8번째 불가사의다. 아는 사람은 벌고, 모르는 사람은 치른다.” — 이 곡선의 기울기는
+            결국 시간을 얼마나 내 편으로 만들었는지의 기록입니다.
+          </Text>
+        </View>
+      </View>
+    </PageFrame>
+  );
+};
+
+// ═════════════════════════════════════════════════════════════
+// 9. AI 코칭 (총평)
+// ═════════════════════════════════════════════════════════════
+const CoachingPage = ({ playerName, blocks, part, partCount, label, pageNum, total }) => (
+  <PageFrame
+    label={partCount > 1 ? `AI 코칭 ${part}/${partCount}` : 'AI 코칭'}
+    pageNumber={pageNum}
+    totalPages={total}
+    playerName={playerName}
+  >
+    {part === 1 && (
+      <>
+        <SectionHead kicker="COACHING NOTE" title="코치의 한마디" doodle={<DBook size={26} />} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 }}>
+          <Chip color={C.terracotta} bg={C.terracottaSoft} border={C.terracottaLine}>{label || 'AI 코칭 리포트'}</Chip>
+          <Text style={{ fontSize: 8, color: C.faint }}>게임 로그를 읽고 쓴 코칭 노트</Text>
+        </View>
+      </>
+    )}
+
+    {blocks.map((b, i) => {
+      if (b.type === 'h1' || b.type === 'h2') {
+        return (
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: i === 0 ? 0 : 8, marginBottom: 4 }}>
+            <View style={{ width: 4, height: 12, borderRadius: 2, backgroundColor: C.goldLine }} />
+            <Text style={{ fontSize: 11.5, fontWeight: 700, color: C.ink }}>{b.text}</Text>
+          </View>
+        );
+      }
+      if (b.type === 'quote') {
+        return (
+          <View
+            key={i}
+            style={{
+              backgroundColor: C.cardWarm,
+              borderRadius: 10,
+              borderLeftWidth: 2.5,
+              borderLeftColor: C.goldLine,
+              paddingVertical: 7,
+              paddingHorizontal: 10,
+              marginBottom: 5,
+            }}
+          >
+            <Text style={{ fontSize: 9, color: C.text, lineHeight: 1.7 }}>{b.text}</Text>
+          </View>
+        );
+      }
+      if (b.type === 'bullet') {
+        return (
+          <View key={i} style={{ flexDirection: 'row', gap: 5, marginBottom: 3, paddingLeft: 2 }}>
+            <Text style={{ fontSize: 8.5, color: C.emerald }}>•</Text>
+            <Text style={{ flex: 1, fontSize: 9.3, color: C.inkSoft, lineHeight: 1.75 }}>{b.text}</Text>
+          </View>
+        );
+      }
+      return (
+        <Text key={i} style={{ fontSize: 9.5, color: C.inkSoft, lineHeight: 1.85, marginBottom: 7 }}>
+          {b.text}
+        </Text>
+      );
+    })}
+
+    {part === partCount && (
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'flex-end',
+          justifyContent: 'space-between',
+          marginTop: 18,
+          paddingTop: 12,
+          borderTopWidth: 1,
+          borderTopColor: C.borderSoft,
+          borderStyle: 'dashed',
+        }}
+      >
+        <View>
+          <Text style={{ fontSize: 8, color: C.muted, marginBottom: 1 }}>이번 판의 기록을 함께 읽으며</Text>
+          <Text style={{ fontSize: 10.5, fontWeight: 600, color: C.ink }}>국제캐쉬플로우강사협회 코칭팀</Text>
+        </View>
+        <DSprout size={28} />
+      </View>
+    )}
+  </PageFrame>
+);
+
+// ═════════════════════════════════════════════════════════════
+// 10. 세 가지 원칙
+// ═════════════════════════════════════════════════════════════
+const PrinciplesPage = ({ playerName, sectionNum, pageNum, total }) => {
+  const principles = [
+    {
+      n: '1',
+      title: '기준점을 내 안에 두기',
+      en: 'Internal Standards',
+      body: '성공의 기준을 시장 지수나 옆 사람의 수익률이 아니라 “어제의 나보다 얼마나 탄탄해졌는가”에 둡니다. 기준이 흔들리면 좋은 선택도 흔들립니다.',
+      color: C.emerald,
+      tint: C.emeraldSoft,
+      icon: <DCompass size={26} />,
+    },
+    {
+      n: '2',
+      title: '시간의 주권 되찾기',
+      en: 'Sovereignty over Time',
+      body: '경제적 자유의 본질은 하기 싫은 일을 하지 않아도 되는 상태입니다. 통제할 수 있는 것 — 지출, 습관, 배움 — 에 먼저 집중합니다.',
+      color: C.terracotta,
+      tint: C.terracottaSoft,
+      icon: <DSun size={26} color={C.terracotta} />,
+    },
+    {
+      n: '3',
+      title: '자산보다 시스템',
+      en: 'System over Asset',
+      body: '보험·비상금·자동 저축 같은 재무 시스템이 단단하면 하락장에서도 버틸 여유가 생깁니다. 자산은 하나지만 시스템은 다시 세울 수 있습니다.',
+      color: C.gold,
+      tint: C.goldSoft,
+      icon: <DPiggy size={26} />,
+    },
+  ];
+
+  return (
+    <PageFrame label="세 가지 원칙" pageNumber={pageNum} totalPages={total} playerName={playerName}>
+      <SectionHead kicker="PRINCIPLES" title="시장에 흔들리지 않는 세 가지" doodle={<DStar size={24} />} />
+
+      <Text style={[S.bodySoft, { marginBottom: 12 }]}>
+        어느 단계에 있든 똑같이 적용되는 원칙입니다. 게임이 끝난 뒤 실제 돈을 다룰 때 꺼내 볼 기준이기도 합니다.
+      </Text>
+
+      {principles.map((p, i) => (
+        <View
+          key={i}
+          style={{
+            flexDirection: 'row',
+            gap: 12,
+            backgroundColor: C.card,
+            borderRadius: 16,
+            borderWidth: 1,
+            borderColor: C.border,
+            borderLeftWidth: 4,
+            borderLeftColor: p.color,
+            paddingVertical: 12,
+            paddingHorizontal: 14,
+            marginBottom: 10,
+          }}
+        >
+          {p.icon}
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 7.5, color: C.faint, letterSpacing: 1 }}>PRINCIPLE {p.n} · {p.en.toUpperCase()}</Text>
+            <Text style={{ fontSize: 12, fontWeight: 700, color: p.color, marginBottom: 3 }}>{p.title}</Text>
+            <Text style={{ fontSize: 9.2, color: C.text, lineHeight: 1.75 }}>{p.body}</Text>
+          </View>
+        </View>
+      ))}
+
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          backgroundColor: C.cardWarm,
+          borderRadius: 14,
+          borderWidth: 1,
+          borderStyle: 'dashed',
+          borderColor: C.goldLine,
+          paddingVertical: 12,
+          paddingHorizontal: 14,
+          marginTop: 6,
+        }}
+      >
+        <DStar size={20} />
+        <Text style={{ flex: 1, fontSize: 9, color: C.inkSoft, lineHeight: 1.7 }}>
+          세 가지 모두 “돈이 아니라 나를 바꾸는 일”입니다. 자산은 시장이 흔들면 값이 바뀌지만,
+          기준과 시스템은 한 번 세우면 내 편으로 남습니다.
+        </Text>
+      </View>
+
+      <View style={{ alignItems: 'center', marginTop: 14 }}>
+        <DPathDots width={180} height={18} />
+      </View>
+    </PageFrame>
+  );
+};
+
+// ═════════════════════════════════════════════════════════════
+// 11. 자기 진단 노트
+// ═════════════════════════════════════════════════════════════
+const WorkbookPage = ({ playerName, pageNum, total }) => {
+  const questions = [
+    '이번 판에서 가장 아까웠던 선택 하나와, 그때 망설인 이유는 무엇이었나요?',
+    '지금 내 통장에서 새고 있는 돈(구독·습관·충동지출)을 한 가지 꼽는다면?',
+    '다음 12개월 안에 실제로 해볼 수 있는 재무 행동 한 가지는 무엇인가요?',
+  ];
+
+  return (
+    <PageFrame label="자기 진단 노트" pageNumber={pageNum} totalPages={total} playerName={playerName}>
+      <SectionHead kicker="WORKBOOK" title="내 손으로 적어보기" doodle={<DPiggy size={26} />} />
+
+      <Text style={[S.bodySoft, { marginBottom: 14 }]}>
+        읽기만 하면 남지 않습니다. 아래 세 문항에 짧게라도 적어 두면 다음 판이 달라집니다.
+      </Text>
+
+      {questions.map((q, i) => (
+        <View key={i} style={{ marginBottom: 16 }}>
+          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 6 }}>
+            <Text style={{ fontFamily: 'Gaegu', fontSize: 12, color: C.terracotta, width: 26 }}>
+              Q{i + 1}
+            </Text>
+            <Text style={{ flex: 1, fontSize: 10, fontWeight: 600, color: C.ink, lineHeight: 1.6 }}>{q}</Text>
+          </View>
+          {[0, 1, 2].map((k) => (
+            <View
+              key={k}
+              style={{
+                marginLeft: 34,
+                height: 24,
+                borderBottomWidth: 0.9,
+                borderBottomColor: C.dash,
+                borderStyle: 'dashed',
+              }}
+            />
+          ))}
+        </View>
+      ))}
+
+      {/* 다음 판에 지킬 규칙 */}
+      <View
+        style={{
+          backgroundColor: C.cardWarm,
+          borderRadius: 14,
+          borderWidth: 1,
+          borderStyle: 'dashed',
+          borderColor: C.goldLine,
+          paddingVertical: 12,
+          paddingHorizontal: 14,
+          marginBottom: 12,
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+          <DFlag size={18} />
+          <Text style={{ fontFamily: 'Gaegu', fontSize: 11, color: C.gold }}>다음 판에 지킬 규칙 한 줄</Text>
+        </View>
+        {[0, 1].map((k) => (
+          <View
+            key={k}
+            style={{
+              height: 24,
+              borderBottomWidth: 0.9,
+              borderBottomColor: C.dash,
+              borderStyle: 'dashed',
+            }}
+          />
+        ))}
+      </View>
+
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <DSprout size={24} />
+        <Text style={{ fontSize: 8.8, color: C.muted, flex: 1 }}>
+          적은 답은 모임에서 나눌수록 또렷해집니다. 다음 모임에 이 노트를 들고 오세요.
+        </Text>
+      </View>
+    </PageFrame>
+  );
+};
+
+// ═════════════════════════════════════════════════════════════
+// 12. 마무리 · 다음 초대
+// ═════════════════════════════════════════════════════════════
+const ClosingPage = ({ playerName, qrCoaching, qrNextGame, pageNum, total }) => {
+  const actions = [
+    { n: '1', t: '다른 직업으로 한 판 더', b: '같은 사람이 다른 직업을 만나면 전혀 다른 선택을 합니다. 패턴이 보입니다.' },
+    { n: '2', t: '실제 비율 계산해 보기', b: '이번 달 패시브 인컴 ÷ 월 지출을 직접 계산해 6단계 중 어디인지 표시해 보세요.' },
+    { n: '3', t: '모임에서 함께 복기하기', b: '같은 판을 한 사람들과 나누면 혼자서는 보이지 않던 선택이 보입니다.' },
+  ];
+
+  return (
+    <PageFrame label="다음 초대" pageNumber={pageNum} totalPages={total} playerName={playerName}>
+      <SectionHead kicker="NEXT STEP" title="그래서, 다음에" doodle={<DFlag size={26} />} />
+
+      <Text style={[S.bodySoft, { marginBottom: 12 }]}>
+        이 리포트는 결론이 아니라 출발점입니다. 한 판의 기록이 다음 판의 기준이 될 때 게임은 비로소 내 것이 됩니다.
+      </Text>
+
+      {actions.map((a, i) => (
+        <View
+          key={i}
+          style={{
+            flexDirection: 'row',
+            gap: 10,
+            alignItems: 'flex-start',
+            backgroundColor: C.card,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: C.border,
+            paddingVertical: 10,
+            paddingHorizontal: 12,
+            marginBottom: 8,
+          }}
+        >
+          <View
+            style={{
+              width: 24,
+              height: 24,
+              borderRadius: 12,
+              backgroundColor: [C.emeraldSoft, C.goldSoft, C.terracottaSoft][i],
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text style={{ fontSize: 10, fontWeight: 700, color: [C.emerald, C.gold, C.terracotta][i] }}>{a.n}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 10.5, fontWeight: 700, color: C.ink, marginBottom: 1 }}>{a.t}</Text>
+            <Text style={{ fontSize: 9, color: C.text, lineHeight: 1.65 }}>{a.b}</Text>
+          </View>
+        </View>
+      ))}
+
+      {/* QR + 브랜드 */}
+      <View
+        style={{
+          marginTop: 12,
+          backgroundColor: C.cardWarm,
+          borderRadius: 16,
+          borderWidth: 1,
+          borderStyle: 'dashed',
+          borderColor: C.goldLine,
+          paddingVertical: 12,
+          paddingHorizontal: 14,
+        }}
+      >
+        <Text style={{ fontFamily: 'Gaegu', fontSize: 11, color: C.gold, marginBottom: 8 }}>
+          다음 판, 여기서 이어서
+        </Text>
+
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {[
+            { qr: qrCoaching, label: '코칭 신청', sub: '1:1 코칭' },
+            { qr: qrNextGame, label: '다시 플레이', sub: 'cashflow-coach' },
+          ].map((x, i) => (
+            <View
+              key={i}
+              style={{
+                flex: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                backgroundColor: C.card,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: C.borderSoft,
+                paddingVertical: 8,
+                paddingHorizontal: 10,
+              }}
+            >
+              {x.qr ? (
+                <Image src={x.qr} style={{ width: 46, height: 46 }} />
+              ) : (
+                <View style={{ width: 46, height: 46, borderRadius: 8, backgroundColor: C.paperDeep }} />
+              )}
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 9, fontWeight: 700, color: C.ink }}>{x.label}</Text>
+                <Text style={{ fontSize: 7.5, color: C.muted }}>{x.sub}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            marginTop: 10,
+            paddingTop: 8,
+            borderTopWidth: 0.8,
+            borderTopColor: C.borderSoft,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
+            <Image src={LOGO_ASSOCIATION} style={{ width: 18, height: 18, borderRadius: 9 }} />
+            <View>
+              <Text style={{ fontSize: 8.5, fontWeight: 600, color: C.ink }}>국제캐쉬플로우강사협회</Text>
+              <Text style={{ fontSize: 6.5, color: C.faint }}>CASHFLOW INSTRUCTOR ASSOCIATION</Text>
+            </View>
+          </View>
+          <Image src={LOGO_CLUBS_KOREA} style={{ width: 46, height: 30, objectFit: 'contain' }} />
+        </View>
+      </View>
+
+      <View style={{ alignItems: 'center', marginTop: 16 }}>
+        <DWave width={170} height={10} color={C.goldLine} />
+        <Text style={{ fontFamily: 'Gaegu', fontSize: 15, color: '#B85E43', marginTop: 6 }}>
+          오늘의 한 판이 내일의 기준이 되기를.
+        </Text>
+        <Text style={{ fontSize: 8, color: C.faint, marginTop: 2 }}>
+          캐쉬플로우 · 국제캐쉬플로우강사협회
+        </Text>
+      </View>
+
+      <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
+        {[
+          { d: <DSprout size={24} />, t: '기록' },
+          { d: <DCompass size={24} />, t: '방향' },
+          { d: <DPiggy size={24} />, t: '현금흐름' },
+          { d: <DCrown size={24} />, t: '자유' },
+        ].map((x, i) => (
+          <View
+            key={i}
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              backgroundColor: C.card,
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: C.borderSoft,
+              paddingVertical: 8,
+            }}
+          >
+            {x.d}
+            <Text style={{ fontFamily: 'Gaegu', fontSize: 9.5, color: C.muted, marginTop: 4 }}>{x.t}</Text>
+          </View>
+        ))}
+      </View>
+
+      <Text style={{ fontSize: 7.5, color: C.faint, textAlign: 'center', marginTop: 10, lineHeight: 1.6 }}>
+        이 리포트는 저장된 게임 로그를 바탕으로 자동 생성되었습니다. 다시 보고 싶다면 앱의 내 이력에서
+        언제든 열어볼 수 있습니다.
+      </Text>
+    </PageFrame>
+  );
+};
+
+// ═════════════════════════════════════════════════════════════
 // 메인 Document
-// ─────────────────────────────────────────────────────────────
+// ═════════════════════════════════════════════════════════════
 export const StorybookDocument = ({ data, qrCoaching, qrNextGame }) => {
   const {
     playerName = '플레이어',
     job = '직업',
     turnCount = 20,
-    date = new Date().toLocaleDateString('ko-KR'),
+    date = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }),
     metrics = { totalAsset: 0, monthlyCF: 0, passiveIncome: 0, expense: 3000, escaped: false },
     phases = [],
     comparison = { best: [], actual: [], worst: [] },
-    persona = null,  // 8 페르소나 진단 결과 (personaDiagnosis.js의 generatePersonaInsight() 출력)
-  } = data;
+    persona = null,
+    coaching = null,
+  } = data || {};
 
-  const level = diagnoseLevel(metrics.passiveIncome, metrics.expense, metrics.totalAsset);
-  const reportNo = `RPT-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(Math.random() * 9000 + 1000)}`;
+  const levelIdx = data?.financialLevel?.level
+    ? Math.max(1, Math.min(6, Number(data.financialLevel.level))) - 1
+    : diagnoseLevelIndex(metrics.passiveIncome, metrics.expense, metrics.totalAsset);
+  const level = LEVELS[levelIdx];
 
-  // 표지 + 서두 + 요약 + 6Levels + 챕터 N개 + 페르소나 + 시나리오 + 원칙 + 워크북 + 권고
-  const totalPages = 1 + 1 + 1 + 1 + phases.length + 1 + 1 + 1 + 1 + 1;
+  const reportNo = `CF-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(Math.random() * 9000) + 1000)}`;
 
-  let pn = 1;
-  let sn = 1;
+  const coachingBlocks = toCoachingBlocks(coaching?.text || '');
+  const coachingPages = coachingBlocks.length > 0 ? paginateBlocks(coachingBlocks) : [];
+
+  // 페이지 계산
+  const fixedBefore = 3;                       // 표지 + 인사말 + 요약
+  const lifeFlow = 1;
+  const chapterCount = phases.length;
+  const personaPages = persona && persona.personaInfo ? 2 : 1;
+  const fixedAfter = personaPages + 4;         // 페르소나 + 시나리오 + 원칙 + 노트 + 마무리
+  const totalPages = fixedBefore + lifeFlow + chapterCount + coachingPages.length + fixedAfter;
+
+  let pn = 0;
+  const next = () => ++pn;
 
   return (
-    <Document title={`${playerName}_캐쉬플로우_디브리핑_리포트`} author="국제캐쉬플로우강사협회">
+    <Document
+      title={`${playerName}_캐쉬플로우_디브리핑`}
+      author="국제캐쉬플로우강사협회"
+      subject="캐쉬플로우 시뮬레이션 디브리핑 리포트"
+      creator="cashflow-coach"
+    >
       <CoverPage
         playerName={playerName}
         job={job}
@@ -1412,39 +2159,62 @@ export const StorybookDocument = ({ data, qrCoaching, qrNextGame }) => {
         level={level}
         reportNo={reportNo}
       />
-      {(() => { pn++; return null; })()}
-      <ExecutiveLetterPage playerName={playerName} pageNum={++pn} total={totalPages} />
-      <ExecutiveSummaryPage playerName={playerName} metrics={metrics} level={level} pageNum={++pn} total={totalPages} />
-      {(() => { sn++; return null; })()}
-      <SixLevelsPage playerName={playerName} level={level} metrics={metrics} pageNum={++pn} total={totalPages} />
-      {phases.map((phase, i) => {
-        sn++;
-        return (
-          <ChapterPage
-            key={i}
-            phase={{ ...phase, num: i + 1 }}
-            playerName={playerName}
-            sectionNum={sn}
-            pageNum={++pn}
-            total={totalPages}
-          />
-        );
-      })}
-      {(() => { sn++; return null; })()}
-      <PersonaPage playerName={playerName} persona={persona} sectionNum={sn} pageNum={++pn} total={totalPages} />
-      {(() => { sn++; return null; })()}
-      <CrossroadsPage playerName={playerName} comparison={comparison} sectionNum={sn} pageNum={++pn} total={totalPages} />
-      {(() => { sn++; return null; })()}
-      <PrinciplesPage playerName={playerName} sectionNum={sn} pageNum={++pn} total={totalPages} />
-      {(() => { sn++; return null; })()}
-      <WorkbookPage playerName={playerName} sectionNum={sn} pageNum={++pn} total={totalPages} />
-      {(() => { sn++; return null; })()}
-      <RecommendationsPage
+      {(() => { next(); return null; })()}
+
+      <IntroPage playerName={playerName} pageNum={next()} total={totalPages} />
+      <SummaryPage
+        playerName={playerName}
+        metrics={metrics}
+        level={level}
+        turns={turnCount}
+        pageNum={next()}
+        total={totalPages}
+      />
+
+      <LifeFlowPage playerName={playerName} phases={phases} pageNum={next()} total={totalPages} />
+
+      {phases.map((phase, i) => (
+        <ChapterPage
+          key={`ch-${i}`}
+          phase={{ ...phase, num: i + 1 }}
+          playerName={playerName}
+          sectionNum={i + 4}
+          pageNum={next()}
+          total={totalPages}
+        />
+      ))}
+
+      {persona && persona.personaInfo ? (
+        <>
+          <PersonaPage playerName={playerName} persona={persona} pageNum={next()} total={totalPages} />
+          <PersonaInsightPage playerName={playerName} persona={persona} pageNum={next()} total={totalPages} />
+        </>
+      ) : (
+        <PersonaEmptyPage playerName={playerName} pageNum={next()} total={totalPages} />
+      )}
+
+      <ScenarioPage playerName={playerName} comparison={comparison} sectionNum={phases.length + 5} pageNum={next()} total={totalPages} />
+
+      {coachingPages.map((blocks, i) => (
+        <CoachingPage
+          key={`coach-${i}`}
+          playerName={playerName}
+          blocks={blocks}
+          part={i + 1}
+          partCount={coachingPages.length}
+          label={coaching?.label}
+          pageNum={next()}
+          total={totalPages}
+        />
+      ))}
+
+      <PrinciplesPage playerName={playerName} sectionNum={phases.length + 6} pageNum={next()} total={totalPages} />
+      <WorkbookPage playerName={playerName} pageNum={next()} total={totalPages} />
+      <ClosingPage
         playerName={playerName}
         qrCoaching={qrCoaching}
         qrNextGame={qrNextGame}
-        sectionNum={sn}
-        pageNum={++pn}
+        pageNum={next()}
         total={totalPages}
       />
     </Document>
@@ -1456,8 +2226,8 @@ export const StorybookDocument = ({ data, qrCoaching, qrNextGame }) => {
 // ─────────────────────────────────────────────────────────────
 export const downloadStorybookPDF = async (gameData, options = {}) => {
   const {
-    coachingUrl = 'https://cashflow-coach.vercel.app/coaching',
-    nextGameUrl = 'https://cashflow-coach.vercel.app/play',
+    coachingUrl = 'https://cashflow-coach.vercel.app',
+    nextGameUrl = 'https://cashflow-coach.vercel.app',
     filename,
   } = options;
 
@@ -1474,7 +2244,7 @@ export const downloadStorybookPDF = async (gameData, options = {}) => {
   const a = document.createElement('a');
   a.href = url;
   const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  a.download = filename || `Cashflow_Debriefing_Report_${gameData.playerName || 'player'}_${dateStr}.pdf`;
+  a.download = filename || `캐쉬플로우_디브리핑_${gameData.playerName || 'player'}_${dateStr}.pdf`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

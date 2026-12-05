@@ -1197,6 +1197,26 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
     // 🆕 "analysis" 티어 전용 처리 (총평 = 전 생애 자산 흐름 + 그래프 + 5가지 교훈)
     if (tier === "analysis") {
       const cachedAnalysis = currentGame.debriefData?.analysis;
+      // 🆕 무료 요약은 디브리핑 진입 시 자동으로 붙여 준다(추가 클릭 없음).
+      //     기존에 생성·저장된 무료 요약이 있으면 그것을 그대로 쓰고, 없으면 즉석 생성.
+      const savedFree = currentGame.debriefData?.feedback?.free?.text;
+      const freeSummary = savedFree || (() => {
+        try {
+          const rs = currentGame.gameResults || (currentGame.turnLog || []).map(t => ({
+            turn: t.turn,
+            cell: { type: t.cellType, label: t.cellType },
+            dealType: t.dealType,
+            card: t.card ? { ...t.card, _action: t.action, _shares: t.shares } : null,
+            decisionSec: t.decisionSec,
+            splitApplied: t.splitApplied,
+            dice: [0], total: 0, pos: 0,
+          }));
+          return generateFreeFeedback(rs, currentGame.turnCount || 0);
+        } catch (e) {
+          console.warn("[handleDebrief] 무료 자동 요약 생성 실패:", e?.message);
+          return "";
+        }
+      })();
       // 저장된 analysis가 있고 phases도 있으면 즉시 표시
       if (cachedAnalysis && cachedAnalysis.phases && cachedAnalysis.lessons) {
         console.log("[handleDebrief] 📋 총평 캐시된 analysis 재사용");
@@ -1209,6 +1229,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
           loading: false,
           error: null,
           savedReplay: true,
+          freeText: freeSummary,
         });
         return;
       }
@@ -1235,6 +1256,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
         loading: true,
         error: null,
         savedReplay: false,
+        freeText: freeSummary,
       });
 
       try {
@@ -1285,6 +1307,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
           loading: false,
           error: null,
           savedReplay: false,
+          freeText: freeSummary,
         });
 
         // Supabase에 저장 (재호출 방지)
@@ -1331,7 +1354,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
 
       // 유료(detail/premium)일 때만 financialLevel 보강
       // (무료는 차별화 차원에서 6 Levels 표시 안 함)
-      if (tier === "premium") {
+      if (tier === "premium" || tier === "detail") {
         const hasFL = cachedAnalysis && cachedAnalysis.financialLevel && cachedAnalysis.financialLevel.snapshot;
         if (!hasFL) {
           try {
@@ -1382,20 +1405,29 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
       return;
     }
 
-    // ─── 유료 티어 확인 팝업 (상세 $9, 프리미엄 $20) ───
-    // 🆕 티어 단순화: detail은 premium으로 통합되었으므로 들어오면 자동 변환
-    if (tier === "detail") tier = "premium";
-
-    if (tier === "premium") {
-      const tierInfo = {
-        name: "프리미엄 피드백",
-        price: "$15",
-        desc: " 페르소나 진단 + 4축 성향 분석 + 카드형 시각화\n\n최고 수준의 AI 분석(Opus)으로\n기요사키 철학 기반의 심층 코칭을 받을 수 있습니다.",
-        timeNote: " 생성 시간: 약 1~2분 (최고 모델 사용)",
-      };
+    // ─── 유료 티어 확인 팝업 (상세 $9·Sonnet, 프리미엄 $15·Opus) ───
+    if (tier === "detail" || tier === "premium") {
+      const tierInfo = tier === "detail"
+        ? {
+            name: "상세 피드백",
+            price: "$9",
+            model: "Sonnet",
+            chars: "2,000~2,500자",
+            desc: "전 턴 핵심 요약 + 최선/최악 선택 수치 비교\n+ 6 Levels 현재 단계 진단 + 현실 경제 연결",
+            timeNote: " 생성 시간: 약 1분",
+          }
+        : {
+            name: "프리미엄 피드백",
+            price: "$15",
+            model: "Opus",
+            chars: "5,000자",
+            desc: " 페르소나 진단 + 4축 성향 분석 + 카드형 시각화\n\n최고 수준의 AI 분석(Opus)으로\n기요사키 철학 기반의 심층 코칭을 받을 수 있습니다.",
+            timeNote: " 생성 시간: 약 1~2분 (최고 모델 사용)",
+          };
 
       const confirmed = window.confirm(
         ` ${tierInfo.name} (${tierInfo.price})\n\n${tierInfo.desc}\n\n` +
+        `Claude AI(${tierInfo.model}) · ${tierInfo.chars}\n` +
         `${tierInfo.timeNote}\n` +
         ` 생성 중 화면을 닫지 마세요.\n\n` +
         `한 번 생성되면 영구 저장되어 이후 재호출 없이 언제든 다시 보실 수 있습니다.\n\n` +
@@ -1461,8 +1493,8 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
           }
         }
       } else {
-        // 🆕 프리미엄(detail은 위에서 자동으로 premium으로 변환됨)
-        const numericTier = 2;
+        // 🆕 유료: 상세(1) = Sonnet · 2,000~2,500자 / 프리미엄(2) = Opus · 5,000자
+        const numericTier = tier === "detail" ? 1 : 2;
 
         // 🆕 localStorage에서 시작 나이 가져오기 (모달 입력값)
         let startAge = 20;
@@ -1657,12 +1689,12 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
     console.log("[MyHistoryTab] PDF 다운로드 임시 비활성화 — 사용자 안내 표시");
   };
 
-  // 티어 정의 (유료/무료 피드백)
+  // 티어 정의 (무료=자동 요약 / 상세=$9 Sonnet / 프리미엄=$15 Opus)
   const TIER_META = [
-    { key: "free", icon: "", label: "요약", price: "무료", color: "#2E7D63" },
+    { key: "free", icon: "", label: "무료(자동)", price: "무료", color: "#2E7D63" },
     { key: "analysis", icon: "", label: "총평", price: "무료", color: "#7C5AA6" },
     { key: "detail", icon: "", label: "상세", price: "$9", color: "#3A6EA5" },
-    { key: "premium", icon: "", label: "프리미엄", price: "$20", color: "#B87A14" },
+    { key: "premium", icon: "", label: "프리미엄", price: "$15", color: "#B87A14" },
   ];
 
   return (
@@ -2388,13 +2420,12 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
    디브리핑 결과 표시 모달
 ═══════════════════════════════════════════════════ */
 function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
-  const { game, tier, text, analysis, generatedAt, loading, error, savedReplay } = modal;
+  const { game, tier, text, analysis, generatedAt, loading, error, savedReplay, freeText } = modal;
 
   const TIER_LABEL = {
-    free: { icon: "", name: "요약 피드백", color: "#2E7D63" },
+    free: { icon: "", name: "무료 요약 (자동)", color: "#2E7D63" },
     analysis: { icon: "", name: "총평 분석", color: "#7C5AA6" },
-    // 🆕 detail 제거됨 (premium으로 통합) - 호환성 위해 detail이 와도 premium으로 표시
-    detail: { icon: "", name: "프리미엄 피드백 ($15)", color: "#B87A14" },
+    detail: { icon: "", name: "상세 피드백 ($9)", color: "#3A6EA5" },
     premium: { icon: "", name: "프리미엄 피드백 ($15)", color: "#B87A14" },
   };
   const meta = TIER_LABEL[tier] || TIER_LABEL.free;
@@ -3126,6 +3157,24 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
 
           {!loading && !error && (text || (tier === "analysis" && analysis)) && (
             <>
+              {/* 🆕 무료 요약(자동) — 총평 화면에서도 바로 보인다 */}
+              {tier === "analysis" && freeText && (
+                <div style={{
+                  marginBottom: 16, padding: "14px 16px", borderRadius: 12,
+                  background: "linear-gradient(160deg, #FFFDF7 0%, #F7F2E4 100%)",
+                  border: "1px solid #2E7D6330",
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                    <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 999, background: "#2E7D6318", color: "#2E7D63" }}>
+                      무료 (자동)
+                    </span>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-2)" }}>요약 피드백</span>
+                  </div>
+                  <div style={{ fontSize: 12.5, color: "var(--text-1b)", lineHeight: 1.8, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                    {freeText}
+                  </div>
+                </div>
+              )}
               {/* 풀 분석 (5단계 + Best/Worst 그래프 + 5가지 교훈 + 6 Levels + 3원칙) */}
               {analysis && (analysis.phases || analysis.lessons || analysis.financialLevel) && (
                 <div style={{ marginBottom: 20 }}>

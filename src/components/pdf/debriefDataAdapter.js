@@ -7,15 +7,12 @@
 import { diagnosePersona, generatePersonaInsight } from './personaDiagnosis';
 
 // ─────────────────────────────────────────────────────────────
-// Phase 정의 (5단계 인생 매핑, 1턴=2년) — 금융 전문 톤
+// Phase 설계도 (5개 구간) — 턴 수에 맞춰 구간·나이를 자동으로 나눈다
+// 1턴 = 40년/turnCount (20턴이면 2년, 24턴이면 약 1.7년)
 // ─────────────────────────────────────────────────────────────
-const PHASE_DEFINITIONS = [
+const PHASE_BLUEPRINTS = [
   {
     title: '기반 구축기 (Foundation)',
-    ageRange: '25-32세',
-    turnRange: 'T-01 ~ T-04',
-    turnStart: 1,
-    turnEnd: 4,
     headline: '자산 형성의 출발점 — 첫 의사결정의 누적 효과',
     epigraph: {
       quote: '복리(複利)의 효과는 시간의 함수다. 일찍 시작한 자가 가장 큰 보상을 받는다.',
@@ -24,10 +21,6 @@ const PHASE_DEFINITIONS = [
   },
   {
     title: '자산 확장기 (Expansion)',
-    ageRange: '33-40세',
-    turnRange: 'T-05 ~ T-08',
-    turnStart: 5,
-    turnEnd: 8,
     headline: '자산 운용 시스템의 본격적 가동',
     epigraph: {
       quote: '부자는 자산을 매수하고, 빈자는 부채를 자산으로 오인하여 매수한다.',
@@ -36,10 +29,6 @@ const PHASE_DEFINITIONS = [
   },
   {
     title: '변곡점 (Inflection Point)',
-    ageRange: '41-48세',
-    turnRange: 'T-09 ~ T-12',
-    turnStart: 9,
-    turnEnd: 12,
     headline: '시장 변동성 하의 의사결정 — 위기와 기회의 분기점',
     epigraph: {
       quote: '다른 사람이 두려워할 때 욕심을 내고, 다른 사람이 욕심을 낼 때 두려워하라.',
@@ -48,10 +37,6 @@ const PHASE_DEFINITIONS = [
   },
   {
     title: '가속 구간 (Compounding)',
-    ageRange: '49-56세',
-    turnRange: 'T-13 ~ T-16',
-    turnStart: 13,
-    turnEnd: 16,
     headline: '복리 효과의 가시화 — 누적 자산의 비선형 성장',
     epigraph: {
       quote: '시간은 우수한 사업의 친구이고, 평범한 사업의 적이다.',
@@ -60,10 +45,6 @@ const PHASE_DEFINITIONS = [
   },
   {
     title: '탈출 임박 (Pre-Exit)',
-    ageRange: '57-65세',
-    turnRange: 'T-17 ~ T-20',
-    turnStart: 17,
-    turnEnd: 20,
     headline: '쥐경주 탈출 임계 구간 — Fast Track 진입 준비',
     epigraph: {
       quote: '진정한 부는 더 이상 돈을 벌 필요가 없을 때 측정된다.',
@@ -71,6 +52,24 @@ const PHASE_DEFINITIONS = [
     },
   },
 ];
+
+const buildPhaseDefinitions = (turnCount = 20, startAge = 20) => {
+  const total = Math.max(5, Number(turnCount) || 20);
+  const yearsPerTurn = 40 / total;
+  return PHASE_BLUEPRINTS.map((bp, i) => {
+    const turnStart = Math.floor((total * i) / 5) + 1;
+    const turnEnd = Math.floor((total * (i + 1)) / 5);
+    const ageStart = Math.round(startAge + (turnStart - 1) * yearsPerTurn);
+    const ageEnd = Math.round(startAge + turnEnd * yearsPerTurn);
+    return {
+      ...bp,
+      turnStart,
+      turnEnd,
+      turnRange: `T-${String(turnStart).padStart(2, '0')} ~ T-${String(turnEnd).padStart(2, '0')}`,
+      ageRange: `${ageStart}-${ageEnd}세`,
+    };
+  });
+};
 
 // ─────────────────────────────────────────────────────────────
 // turnLog → phase 이벤트 변환
@@ -154,7 +153,7 @@ export const adaptGameToStorybook = (game) => {
     escaped: !!game.escaped,
   };
 
-  const phases = PHASE_DEFINITIONS.map((def) => ({
+  const phases = buildPhaseDefinitions(turnCount).map((def) => ({
     title: def.title,
     ageRange: def.ageRange,
     turnRange: def.turnRange,
@@ -205,6 +204,10 @@ export const adaptGameToStorybook = (game) => {
     phases,
     comparison,
     persona,  // 8 페르소나 진단 결과 (null 허용)
+    // 🆕 AI 코칭(총평) 텍스트 — 있으면 리포트에 한두 페이지로 들어간다
+    coaching: game.coaching || null,
+    // 🆕 6 Levels 진단값(앱에서 계산한 값) — 있으면 그대로 사용
+    financialLevel: game.financialLevel || null,
   };
 };
 
@@ -219,6 +222,13 @@ const buildNarrative = (phaseDef, turnLog, playerName) => {
 
   const firstEvent = events[0];
   const lastEvent = events[events.length - 1];
+
+  // 주요 결정이 하나뿐인 구간 — 같은 사건을 두 번 언급하지 않는다
+  if (events.length === 1) {
+    return `${phaseDef.ageRange} 구간의 중심은 ${firstEvent.turn}턴째 ${firstEvent.text}였어요. ` +
+      `이 한 번의 결정이 다음 구간에 들어설 때의 자산 위치를 만들었습니다. ` +
+      `게임에서 한 턴은 현실의 몇 년에 해당해요. 지금 내린 결정이 시간을 지나며 어떻게 쌓이는지, 다음 구간에서 확인하실 수 있을 거예요.`;
+  }
 
   return `${phaseDef.ageRange} 구간은 ${firstEvent.turn}턴째 ${firstEvent.text}로 시작하셨어요. ` +
     `이 구간 동안 총 ${events.length}번의 주요 결정이 있었고, 마지막 ${lastEvent.turn}턴째의 ${lastEvent.text}가 다음 구간 진입 시점의 자산 위치를 만들었네요. ` +

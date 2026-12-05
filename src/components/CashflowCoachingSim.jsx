@@ -9386,6 +9386,11 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       };
       console.log("[InlineDebrief] 6 Levels 진단:", fullAnalysis.financialLevel.level, fullAnalysis.financialLevel.levelName);
 
+      // 🆕 무료(자동) 요약 — 디브리핑 진입과 동시에 생성·표시 (추가 클릭 없음)
+      const freeSummary = generateFreeFeedback(results, turns);
+      setFeedbackCache(prev => ({ ...prev, free: freeSummary }));
+      setActiveTier(0);
+
       setAnalysis(fullAnalysis);
 
       // 🆕 저장된 게임 키가 있으면 그 게임에 analysis 추가 저장
@@ -9410,6 +9415,10 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
               analysisAt: new Date().toISOString(),
               feedback: {
                 ...(payload.debriefData?.feedback || {}),
+                // 🆕 무료 요약은 자동 생성되어 바로 저장된다
+                free: payload.debriefData?.feedback?.free?.text
+                  ? payload.debriefData.feedback.free
+                  : { text: freeSummary, generatedAt: new Date().toISOString() },
                 analysis: { text: "", generatedAt: new Date().toISOString() },
               },
             };
@@ -9448,28 +9457,31 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
     }
   };
 
-  // 🆕 티어별 피드백 생성 핸들러
+  // 🆕 티어별 피드백 생성 핸들러 (0 = 무료·자동, 1 = 상세·Sonnet, 2 = 프리미엄·Opus)
+  const tierMeta = (t) => ({
+    0: { cacheKey: "free", name: "무료 요약", price: "무료", model: "자동", chars: "500자", time: "즉시" },
+    1: { cacheKey: "detail", name: "상세 피드백", price: "$9", model: "Sonnet", chars: "2,000~2,500자", time: "약 1분" },
+    2: { cacheKey: "premium", name: "프리미엄 피드백", price: "$15", model: "Opus", chars: "5,000자", time: "2~3분" },
+  }[t] || { cacheKey: "free", name: "무료 요약", price: "무료", model: "자동", chars: "500자", time: "즉시" });
+
   const handleGenerateFeedback = async (tier) => {
     if (feedbackLoading !== null) return;
 
+    const meta = tierMeta(tier);
+
     // 캐시에 있으면 바로 표시
-    const cacheKey = tier === 0 ? "free" : "premium";
-    if (feedbackCache[cacheKey]) {
+    if (feedbackCache[meta.cacheKey]) {
       setActiveTier(tier);
       return;
     }
 
-    const tierName = tier === 0 ? "요약" : "프리미엄";
-    const tierPrice = tier === 0 ? "무료" : "$15";
-    const tierTime = tier === 0 ? "30초" : "2~3분";
-
     if (tier !== 0) {
       const confirmed = window.confirm(
-        ` ${tierName} 피드백 (${tierPrice})\n\n` +
-        `Claude AI(${"Opus"})가 ${"5,000자"} 분량의 ` +
-        `전문 코칭 리포트를 생성합니다.\n\n` +
-        `${" 페르소나 진단 자동 통합\n"}` +
-        ` 생성 시간: 약 ${tierTime}\n\n` +
+        ` ${meta.name} (${meta.price})\n\n` +
+        `Claude AI(${meta.model})가 ${meta.chars} 분량의 ` +
+        (tier === 1 ? "상세 코칭 리포트" : "프로 코칭 리포트") + `를 생성합니다.\n\n` +
+        (tier === 2 ? ` 페르소나 진단 자동 통합\n` : "") +
+        ` 생성 시간: ${meta.time}\n\n` +
         `진행하시겠습니까?`
       );
       if (!confirmed) return;
@@ -9498,7 +9510,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       }
 
       // 캐시 저장
-      setFeedbackCache(prev => ({ ...prev, [cacheKey]: feedbackText }));
+      setFeedbackCache(prev => ({ ...prev, [meta.cacheKey]: feedbackText }));
       setActiveTier(tier);
 
       // 🛡️ 4중 영구 저장 (localStorage + 박제 키 + IndexedDB + Supabase)
@@ -9514,13 +9526,13 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
             };
             // debriefData (티어별 누적)
             const dd = payload.debriefData || { feedback: { free: null, detail: null, premium: null } };
-            dd.feedback = { ...dd.feedback, [cacheKey]: { text: feedbackText, generatedAt: new Date().toISOString() } };
+            dd.feedback = { ...dd.feedback, [meta.cacheKey]: { text: feedbackText, generatedAt: new Date().toISOString() } };
             const newPayload = JSON.stringify({ ...payload, debrief: updatedDebrief, debriefData: dd });
 
             try { localStorage.setItem(gameKey, newPayload); } catch {}
-            try { localStorage.setItem(`debrief-永:${gameKey}:${cacheKey}`, JSON.stringify({ gameKey, tier: cacheKey, text: feedbackText, generatedAt: new Date().toISOString() })); } catch {}
+            try { localStorage.setItem(`debrief-永:${gameKey}:${meta.cacheKey}`, JSON.stringify({ gameKey, tier: meta.cacheKey, text: feedbackText, generatedAt: new Date().toISOString() })); } catch {}
             try { await window.storage.set(gameKey, newPayload); } catch {}
-            console.log(`[InlineDebrief] ✅ ${cacheKey} 피드백 저장 완료`);
+            console.log(`[InlineDebrief] ✅ ${meta.cacheKey} 피드백 저장 완료`);
           }
         } catch (saveErr) {
           console.warn(`[InlineDebrief] 피드백 저장 실패 (화면 표시는 계속):`, saveErr.message);
@@ -9541,7 +9553,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       alert("먼저 피드백을 생성해주세요.");
       return;
     }
-    const cacheKey = activeTier === 0 ? "free" : "premium";
+    const cacheKey = tierMeta(activeTier).cacheKey;
     const text = feedbackCache[cacheKey];
     if (!text) {
       alert("표시할 피드백이 없습니다.");
@@ -9591,8 +9603,8 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       }
       if (!window.Kakao.isInitialized()) window.Kakao.init(kakaoKey);
 
-      const tierLabel = activeTier === 0 ? "요약 피드백" : "프리미엄 피드백";
-      const tierIcon = activeTier === 0 ? "" : "";
+      const tierLabel = activeTier === 0 ? "무료 요약" : activeTier === 1 ? "상세 피드백" : "프리미엄 피드백";
+      const tierIcon = activeTier === 0 ? "" : activeTier === 1 ? "" : "";
       const job = gameSnapshot?.job || "캐쉬플로우";
       const snippet = text.length > 200 ? text.substring(0, 200) + "..." : text;
 
@@ -9623,7 +9635,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
 
   // 분석 결과가 있으면 AnalysisReport 렌더링
   if (analysis) {
-    const cacheKey = activeTier === 0 ? "free" : activeTier === 2 ? "premium" : null;
+    const cacheKey = activeTier === null ? null : tierMeta(activeTier).cacheKey;
     const activeFeedbackText = cacheKey ? feedbackCache[cacheKey] : null;
 
     return (
@@ -9658,18 +9670,19 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
              AI 코칭 피드백 받기
           </div>
           <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 12 }}>
-            원하는 단계의 피드백을 선택하세요. 한 번 생성하면 영구 저장됩니다.
+            무료 요약은 자동으로 만들어져 있습니다. 상세·프리미엄은 필요할 때만 생성합니다.
           </div>
 
           <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
             {[
-              { tier: 0, label: "요약", price: "무료", icon: "", color: "#2E7D63", key: "free" },
-              // 🆕 상세 피드백 제거 (프리미엄으로 통합)
-              { tier: 2, label: "프리미엄", price: "$15", icon: "", color: "#B87A14", key: "premium" },
+              { tier: 0, label: "무료 (자동)", price: "무료", icon: "", color: "#2E7D63" },
+              { tier: 1, label: "상세", price: "$9", icon: "", color: "#3A6EA5" },
+              { tier: 2, label: "프리미엄", price: "$15", icon: "", color: "#B87A14" },
             ].map(t => {
+              const m = tierMeta(t.tier);
               const isLoading = feedbackLoading === t.tier;
               const isActive = activeTier === t.tier;
-              const hasCache = !!feedbackCache[t.key];
+              const hasCache = !!feedbackCache[m.cacheKey];
               return (
                 <button
                   key={t.tier}
@@ -9714,7 +9727,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
               marginBottom: 12,
             }}>
               <div style={{ fontSize: 10, color: "var(--text-3)", marginBottom: 8, textAlign: "right" }}>
-                {activeTier === 0 ? " 요약 피드백" : " 프리미엄 피드백"}
+                {activeTier === 0 ? " 무료 요약 (자동 생성)" : activeTier === 1 ? " 상세 피드백 (Sonnet · 2,000~2,500자)" : " 프리미엄 피드백 (Opus · 5,000자)"}
               </div>
               {(() => {
                 // 🆕 프리미엄(2) 일 때만 PersonaCard 분리 렌더 + 본문 카드화
@@ -9775,7 +9788,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
                 personaName: gameSnapshot?.personaName || null,
               }}
               kakaoTemplate={{
-                title: `${activeTier === 0 ? "" : ""} ${activeTier === 0 ? "요약 피드백" : "프리미엄 피드백"} - ${gameSnapshot?.job || "캐쉬플로우"}`,
+                title: `${activeTier === 0 ? "" : ""} ${activeTier === 0 ? "무료 요약" : activeTier === 1 ? "상세 피드백" : "프리미엄 피드백"} - ${gameSnapshot?.job || "캐쉬플로우"}`,
                 description: ` ${new Date().toLocaleDateString("ko-KR")} · ${version} · ${turns}턴`,
               }}
             />
@@ -10704,13 +10717,34 @@ const SYSTEM_PROMPT = `캐쉬플로우 보드게임 전문 코칭 딜러(13년/5
 - 자산 보유 판단은 오직 [구매] 태그가 있는 기회 카드(SMALL DEAL/BIG DEAL/Capital Gain/CashFlow Deal)로만 한다.`;
 
 // ── 유료 피드백 생성 공통 함수 (API 호출 중복 제거) ──
-// tier 1 = $9 Sonnet 2000자, tier 2 = $20 Opus 5000자
-// 🆕 티어 단순화 (2025): 1번(상세) 제거됨, 프리미엄으로 통합
-// FEEDBACK_DETAIL[1]은 폴백 안전장치로 유지 (혹시 호출되면 프리미엄 가이드 사용)
+// 티어 구조 (2026-12 복원): 0 = 무료(자동·요약) / 1 = 상세($9·Sonnet·2,000~2,500자) / 2 = 프리미엄($15·Opus·5,000자)
+//   - 상세(1)는 2025년에 잠시 프리미엄으로 통합됐다가 이번에 정식 복원.
+//   - 모델: 상세 = MODEL_SONNET, 프리미엄 = MODEL_OPUS
 const FEEDBACK_DETAIL = {
+  1: "2,000~2,500자. 아래 4개 블록으로 구성하세요.\n" +
+    "① 전 턴 핵심 요약 — 24턴(또는 진행된 턴)의 결정을 3~4개 묶음으로 정리하면서, 어떤 선택이 월 현금흐름을 바꿨는지 짚어주세요.\n" +
+    "② 최선의 선택 vs 최악의 선택 — 같은 카드에서 다른 선택을 했다면 결과가 얼마나 달라졌는지 실제 수치($)로 비교하세요.\n" +
+    "③ 6 Levels of Wealth 현재 단계 진단 — 지금 몇 단계인지, 그 단계에서 해야 할 행동 1~2가지를 구체적으로.\n" +
+    "④ 현실 경제 연결 — 이번 게임의 선택 패턴이 실제 월급·지출·투자에서 어떻게 반복되는지 한 문단.\n" +
+    "페르소나 풀 스토리텔링, 4축 성향 분석, '이 모임에 다시 와야 하는 이유' 4단락은 넣지 마세요(프리미엄 전용). 담백하고 구체적인 코치 말투의 한국어로 작성하세요.",
   2: "5000자. 전턴분석+현실매핑+최상의 선택/최악의 선택 비교(수치)+전략제안+마인드셋. 스토리텔링. 모임가치를 진심으로. 당신의 최고 수준의 한국어 스토리텔링으로 작성하세요.",
 };
-const FEEDBACK_MAX_TOKENS = { 2: 6000 };
+const FEEDBACK_MAX_TOKENS = { 1: 3000, 2: 6000 };
+
+// 상세(tier 1) 전용 코칭 프레임워크 — 프리미엄의 페르소나·모임 권유 없이 4블록만
+const DETAIL_COACHING_FRAMEWORK = `
+═══════════════════════════════════════════════════
+ 상세 코칭 리포트 구성 (반드시 지킬 것)
+═══════════════════════════════════════════════════
+1) 전 턴 핵심 요약: 3~4개 묶음으로 결정 흐름을 정리
+2) 최선/최악 선택 수치 비교: 월 현금흐름($) 기준으로 차이를 명시
+3) 6 Levels of Wealth 현재 단계 진단: 단계 + 할 일 1~2가지
+4) 현실 경제 연결: 게임 패턴이 실제 생활에서 반복되는 지점
+
+분량: 2,000~2,500자. 페르소나 진단·4축 성향·모임 권유 4단락은 쓰지 말 것(프리미엄 전용).
+약어(CF, P/E)는 첫 등장 시 풀어서 설명하세요.
+═══════════════════════════════════════════════════
+`;
 
 // 🆕 페르소나 진단 import (프리미엄 피드백 전용)
 // personaDiagnosis.js의 diagnoseAndGenerate를 직접 호출하기 위한 동적 import 헬퍼
@@ -10999,17 +11033,17 @@ ${persona.nextStep || "(권장 행동 미확보)"}
 }
 
 export async function generatePaidFeedback({ tier, version, turns, simText, extraContext = "", gameSnapshot = null, turnLog = null, startAge = 20 }) {
-  // 🆕 티어 단순화: 유료는 무조건 프리미엄(2)으로 처리
-  // 혹시 tier=1로 호출돼도 안전하게 프리미엄으로 폴백
-  if (tier === 1) tier = 2;
-  const model = MODEL_OPUS;  // 모든 유료는 Opus
-  const detail = FEEDBACK_DETAIL[2];
-  const maxTokens = FEEDBACK_MAX_TOKENS[2];
+  // 🆕 3티어: 1 = 상세(Sonnet·3,000토큰), 2 = 프리미엄(Opus·6,000토큰). 그 밖의 값은 프리미엄으로 처리.
+  const paidTier = Number(tier) === 1 ? 1 : 2;
+  const isPremium = paidTier === 2;
+  const model = isPremium ? MODEL_OPUS : MODEL_SONNET;
+  const detail = FEEDBACK_DETAIL[paidTier];
+  const maxTokens = FEEDBACK_MAX_TOKENS[paidTier];
 
   // 🆕 프리미엄(tier=2)일 때만 페르소나 진단 실행 → 프롬프트에 추가
   let personaContext = "";
   let personaForCard = null; // buildHardcodedPersonaCard용 traits 보존
-  if (tier === 2 && turnLog && Array.isArray(turnLog) && turnLog.length > 0) {
+  if (isPremium && turnLog && Array.isArray(turnLog) && turnLog.length > 0) {
     console.log(`[generatePaidFeedback] 🎭 페르소나 진단 시작 (turnLog ${turnLog.length}개)`);
     const persona = await tryDiagnosePersona(gameSnapshot, turnLog);
     if (persona) {
@@ -11112,7 +11146,7 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
-  console.log(`[generatePaidFeedback] API 호출 시작 — tier=${tier}, model=${model}, simText 길이=${(simText || "").length} (timeout ${TIMEOUT_MS/1000}초)`);
+  console.log(`[generatePaidFeedback] API 호출 시작 — tier=${paidTier}, model=${model}, simText 길이=${(simText || "").length} (timeout ${TIMEOUT_MS/1000}초)`);
 
   let response;
   try {
@@ -11126,7 +11160,7 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
         system: SYSTEM_PROMPT.replace("20세시작", `${startAge}세시작`),
         messages: [{
           role: "user",
-          content: `캐쉬플로우${version} ${turns}턴 디브리핑 총평.\n 사용자 실제 시작 나이: ${startAge}세 (모든 나이 매핑은 ${startAge}세부터 시작. 게임 끝 = ${startAge + 40}세).\n${simText}\n${extraContext}\n${personaContext}\n\n${PAID_COACHING_FRAMEWORK}\n\n${detail}`,
+          content: `캐쉬플로우${version} ${turns}턴 디브리핑 총평.\n 사용자 실제 시작 나이: ${startAge}세 (모든 나이 매핑은 ${startAge}세부터 시작. 게임 끝 = ${startAge + 40}세).\n${simText}\n${extraContext}\n${isPremium ? personaContext : ""}\n\n${isPremium ? PAID_COACHING_FRAMEWORK : DETAIL_COACHING_FRAMEWORK}\n\n${detail}`,
         }],
       }),
     });
@@ -11152,7 +11186,7 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
   // 🆕 하드코딩 안전장치: 프리미엄(tier=2)에서 페르소나 진단이 있는데
   //    LLM 응답에 페르소나 명시 섹션이 없으면 자동으로 prepend.
   //    LLM이 잘 통합했다면 그대로 두고, 누락됐을 때만 보강하는 방어 로직.
-  if (tier === 2 && personaContext) {
+  if (isPremium && personaContext) {
     // LLM이 이미 페르소나 섹션을 만들었는지 확인 (헤더 또는 페르소나 이름 인용)
     const hasPersonaSection =
       /## 🎭|## 페르소나|🎭 당신의 재무 페르소나|🎭 당신의 페르소나/.test(llmText);
@@ -12501,14 +12535,12 @@ function humanizeMetricTerms(text) {
 }
 
 // 디브리핑 티어 정의 — 모듈 스코프 상수 (매 렌더마다 재생성되지 않도록)
-// 🆕 티어 구조 단순화 (2025): 3개 → 2개 (무료 + 프리미엄)
-// - 상세($9) 제거, 프리미엄으로 통합 (가격 $20→$15로 인하)
-// - tier 인덱스는 호환성 유지: [0]=요약 무료, [1]=비활성(null), [2]=프리미엄
-//   (이전 데이터의 feedbackTier=2가 그대로 작동하도록)
+// 🆕 3티어 (2026-12 복원): [0] 무료(자동·요약) / [1] 상세($9·Sonnet) / [2] 프리미엄($15·Opus)
+// - 인덱스 = feedbackTier 값과 1:1 대응 (이전 데이터의 feedbackTier 0·1·2가 그대로 작동)
 const TIERS = [
-  { label: "요약 피드백", chars: "500자", price: "무료", color: "#2E7D63", sub: "게임 결과 요약 + 핵심 인사이트", model: "" },
-  null,  // [1] 상세 피드백 제거됨 (프리미엄으로 통합)
-  { label: "프리미엄 피드백", chars: "5,000자", price: "$15", color: "#B87A14", sub: " 페르소나 카드 + 4축 성향 분석 + 전문 코칭 리포트 + 맞춤 전략", model: "Opus" },
+  { key: "free", label: "무료 요약 (자동)", chars: "500자", price: "무료", color: "#2E7D63", sub: "디브리핑 진입과 동시에 자동 생성 — 게임 결과 요약 + 핵심 인사이트", model: "자동" },
+  { key: "detail", label: "상세 피드백", chars: "2,000~2,500자", price: "$9", color: "#3A6EA5", sub: "전 턴 핵심 요약 + 최선/최악 선택 수치 비교 + 6 Levels 현재 단계 진단 + 현실 경제 연결", model: "Sonnet" },
+  { key: "premium", label: "프리미엄 피드백", chars: "5,000자", price: "$15", color: "#B87A14", sub: "페르소나 카드 + 4축 성향 분석 + 전문 코칭 리포트 + 맞춤 전략", model: "Opus" },
 ];
 
 // ═══════════════════════════════════════════════════
@@ -14000,8 +14032,20 @@ RULES:
             console.log("[디브리핑] 6 Levels 진단:", parsed.financialLevel.level, parsed.financialLevel.levelName);
 
             setAnalysis(parsed);
-            setMode("analysis-done");
-            saveReport(parsed, "", null);
+
+            // 🆕 무료 요약은 총평이 나오는 순간 자동 생성·표시 (추가 클릭 없음)
+            let autoFree = "";
+            try {
+              autoFree = generateFreeFeedback(results, turns);
+              setFreeText(autoFree);
+              setFeedbackCache(prev => ({ ...prev, 0: autoFree }));
+              setTier(0);
+              setMode("feedback");
+            } catch (freeErr) {
+              console.warn("[디브리핑] 무료 자동 요약 생성 실패:", freeErr?.message);
+              setMode("analysis-done");
+            }
+            saveReport(parsed, autoFree, autoFree ? 0 : null);
           } else {
             setError("분석 구조가 올바르지 않습니다. 재시도해주세요.");
             setMode(null);
@@ -14731,12 +14775,24 @@ RULES:
               }}
             />
 
-            {tier === 0 && TIERS[2] && (
+            {tier === 0 && TIERS[1] && TIERS[2] && (
               <div style={{ marginTop: 12, padding: "12px 16px", borderRadius: 10, textAlign: "center", background: TIERS[2].color + "10", border: `1px solid ${TIERS[2].color}30` }}>
                 <p style={{ fontSize: 11, color: "var(--text-3)", margin: "0 0 6px" }}>더 깊은 분석이 필요하시다면</p>
-                <button onClick={() => { setMode("analysis-done"); setTier(null); setPaidText(""); setFreeText(""); setError(""); setPendingTier(2); }} style={{ padding: "8px 20px", borderRadius: 8, border: "none", background: TIERS[2].color, color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
-                  {TIERS[2].label} ({TIERS[2].price})
-                </button>
+                <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                  {[1, 2].map((i) => (
+                    <button
+                      key={i}
+                      onClick={() => { setMode("analysis-done"); setTier(null); setPaidText(""); setFreeText(""); setError(""); setPendingTier(i); }}
+                      style={{
+                        padding: "8px 16px", borderRadius: 8, border: "none",
+                        background: TIERS[i].color, color: "#fff",
+                        fontSize: 12, fontWeight: 700, cursor: "pointer",
+                      }}
+                    >
+                      {TIERS[i].label.replace(/\s*피드백$/, "")} ({TIERS[i].price})
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
           </>

@@ -506,7 +506,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
           <div style={{ fontSize: 11, color: "var(--text-3)", lineHeight: 1.8 }}>
              무료: {stats.byTier.free || 0}건
             <span style={{ marginLeft: 8 }}><Doodle name="memo" size={13} /> 상세($9): {stats.byTier.detailed || 0}건</span>
-            <span style={{ marginLeft: 8 }}><Doodle name="gem" size={13} /> 프리미엄($20): {stats.byTier.premium || 0}건</span>
+            <span style={{ marginLeft: 8 }}><Doodle name="gem" size={13} /> 프리미엄($15): {stats.byTier.premium || 0}건</span>
           </div>
           <div style={{
             marginTop: 8,
@@ -2295,7 +2295,7 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
           {[
             { key: "free", icon: "", label: "요약", price: "무료", color: "#2E7D63" },
             { key: "detail", icon: "", label: "상세", price: "$9", color: "#3A6EA5" },
-            { key: "premium", icon: "", label: "프리미엄", price: "$20", color: "#B87A14" },
+            { key: "premium", icon: "", label: "프리미엄", price: "$15", color: "#B87A14" },
           ].map(t => {
             const done = !!fb[t.key]?.text;
             const loading = debriefRunning === t.key;
@@ -2337,7 +2337,7 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
         {confirmTier && (
           <div style={{ padding: 14, borderRadius: 8, background: "#BC841B10", border: "1px solid #BC841B40", marginBottom: 10 }}>
             <div style={{ fontSize: 12, fontWeight: 700, color: "#8C6412", marginBottom: 6 }}>
-               {confirmTier === "detail" ? "상세 ($9)" : "프리미엄 ($20)"} 디브리핑 진행 확인
+               {confirmTier === "detail" ? "상세 ($9 · Sonnet)" : "프리미엄 ($15 · Opus)"} 디브리핑 진행 확인
             </div>
             <div style={{ fontSize: 10, color: "var(--text-3)", marginBottom: 10, lineHeight: 1.6 }}>
               Admin이 <strong style={{ color: "var(--text-1)" }}>{member.name}</strong>님의 게임에 대해 디브리핑을 진행합니다.<br/>
@@ -2375,7 +2375,7 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
               <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-1)" }}>
                 {debriefResult.tier === "free" && " 요약 피드백"}
                 {debriefResult.tier === "detail" && " 상세 피드백 ($9)"}
-                {debriefResult.tier === "premium" && " 프리미엄 피드백 ($20)"}
+                {debriefResult.tier === "premium" && " 프리미엄 피드백 ($15)"}
                 {debriefResult.savedReplay && <span style={{ fontSize: 9, marginLeft: 6, color: "var(--text-2)" }}>(저장본)</span>}
                 {!debriefResult.savedReplay && <span style={{ fontSize: 9, marginLeft: 6, color: "#3F7C61" }}><Doodle name="check" size={9} /> 방금 생성</span>}
               </div>
@@ -2437,7 +2437,7 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
             {fb.premium?.text && (
               <details style={{ padding: 10, borderRadius: 6, background: "var(--surface)", border: "1px solid var(--border)" }}>
                 <summary style={{ fontSize: 10, fontWeight: 600, color: "#B87A14", cursor: "pointer" }}>
-                   프리미엄 피드백 ($20) · {fb.premium.generatedAt ? new Date(fb.premium.generatedAt).toLocaleDateString("ko-KR") : ""}
+                   프리미엄 피드백 ($15) · {fb.premium.generatedAt ? new Date(fb.premium.generatedAt).toLocaleDateString("ko-KR") : ""}
                   {fb.premium.adminGenerated && <span style={{ color: "#BC841B", marginLeft: 4 }}><Doodle name="crown" size={13} /> Admin 생성</span>}
                 </summary>
                 <div style={{ marginTop: 8, fontSize: 11, color: "var(--text-1b)", whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{fb.premium.text}</div>
