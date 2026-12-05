@@ -34,7 +34,8 @@ const py = (a) => PAD.top + (1 - Math.max(0, Math.min(100, a)) / 100) * PLOT_H;
 function ArrowHead({ from, to, color = INK.ink }) {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
-  const len = Math.hypot(dx, dy) || 1;
+  const len = Math.hypot(dx, dy);
+  if (len < 3) return null; // 같은 자리의 연속 기록 — 화살표 생략
   const ux = dx / len;
   const uy = dy / len;
   const tip = { x: to.x - ux * 10, y: to.y - uy * 10 };
@@ -54,7 +55,22 @@ function ArrowHead({ from, to, color = INK.ink }) {
 }
 
 export function PersonaQuadrantChart({ points = [], height = 300 }) {
-  const pts = Array.isArray(points) ? points : [];
+  const raw = Array.isArray(points) ? points : [];
+  // 같은 점수(A·S 동일)가 겹치면 보이지 않으므로, 겹친 만큼 조금씩 비켜 그린다.
+  const placed = [];
+  const clamp = (v) => Math.max(2, Math.min(98, v));
+  const pts = raw.map((p) => {
+    let s = clamp(p.S);
+    let a = clamp(p.A);
+    let shift = 0;
+    while (placed.some((q) => Math.abs(q.S - s) < 3.5 && Math.abs(q.A - a) < 3.5)) {
+      shift += 1;
+      s = clamp(p.S + 3.2 * shift);
+      a = clamp(p.A + 3.2 * shift);
+    }
+    placed.push({ S: s, A: a });
+    return { ...p, _S: s, _A: a };
+  });
   const midX = px(50);
   const midY = py(50);
 
@@ -138,8 +154,8 @@ export function PersonaQuadrantChart({ points = [], height = 300 }) {
       {/* 궤적 선 + 화살표 */}
       {pts.slice(1).map((p, i) => {
         const prev = pts[i];
-        const from = { x: px(prev.S), y: py(prev.A) };
-        const to = { x: px(p.S), y: py(p.A) };
+        const from = { x: px(prev._S), y: py(prev._A) };
+        const to = { x: px(p._S), y: py(p._A) };
         return (
           <g key={`seg-${i}`}>
             <line
@@ -154,8 +170,8 @@ export function PersonaQuadrantChart({ points = [], height = 300 }) {
 
       {/* 점 */}
       {pts.map((p, i) => {
-        const cx = px(p.S);
-        const cy = py(p.A);
+        const cx = px(p._S);
+        const cy = py(p._A);
         const r = 4.6 + (Math.min(100, Math.max(0, p.activityScore || 0)) / 100) * 3.4;
         const isLast = i === pts.length - 1;
         return (
