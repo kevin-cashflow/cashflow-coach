@@ -1261,8 +1261,9 @@ const rollDie = () => Math.floor(Math.random() * 6) + 1;
 
 // ── API 모델 상수 (한 곳에서 관리) ──
 // 주의: Anthropic API는 버전 접미사가 붙은 정식 ID만 허용함
-const MODEL_SONNET = "claude-sonnet-4-5";
-const MODEL_OPUS = "claude-opus-4-5";
+// 2026-12-05: Sonnet 4.5 은퇴(2026-11-30) → 권장 대체 모델로 교체
+const MODEL_SONNET = "claude-sonnet-5-5";
+const MODEL_OPUS = "claude-opus-5-5";
 
 // ── 캐싱된 정규식 (매 렌더마다 재컴파일 방지) ──
 const RE_STOCK = /주식|테슬라|디즈니|머크|모더나|애플|MRNA|AAPL/i;

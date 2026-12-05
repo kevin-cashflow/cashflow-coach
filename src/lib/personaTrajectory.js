@@ -104,7 +104,25 @@ export function computeTrajectory(games = [], opts = {}) {
 
   list.sort((a, b) => gameTimestamp(a) - gameTimestamp(b));
 
-  const withCurrent = [...list];
+  // 같은 플레이가 자동 저장 + "게임 저장"으로 두 번 기록되는 경우가 있다.
+  // 턴 로그 지문이 같으면 한 판으로 보고 최신 기록만 남긴다 (궤적에 점이 겹쳐 보이지 않게).
+  const fingerprint = (g) => {
+    const tl = g.turnLog || [];
+    return [
+      g.job || g.jobData?.name || "",
+      tl.length,
+      g.cash ?? "",
+      g.totalCF ?? "",
+      JSON.stringify(tl.map((t) => [t.turn, t.cellType, t.action, t._assetName || t.card?.sub, t._buyCost, t.dice, t.boardPos])),
+    ].join("|");
+  };
+  const byFp = new Map();
+  for (const g of list) {
+    byFp.set(fingerprint(g), g); // 뒤(최신)가 덮어쓴다
+  }
+  const deduped = Array.from(byFp.values()).sort((a, b) => gameTimestamp(a) - gameTimestamp(b));
+
+  const withCurrent = [...deduped];
   if (currentGame) {
     const hasCurrent = currentGame.key && seen.has(currentGame.key);
     if (!hasCurrent) withCurrent.push({ ...currentGame, __isCurrent: true });

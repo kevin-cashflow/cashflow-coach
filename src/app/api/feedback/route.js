@@ -13,7 +13,14 @@ import { createClient } from "@supabase/supabase-js";
  */
 
 // ─── 허용 모델 (프런트엔드 MODEL_SONNET / MODEL_OPUS와 일치) ───
+// 2026-12-05: claude-sonnet-4-5는 2026-11-30부로 은퇴(404). 권장 대체 모델로 교체.
+//   Sonnet 4.5 → claude-sonnet-5-5 / Opus 4.5 → claude-opus-5-5
 const ALLOWED_MODELS = new Set([
+  "claude-sonnet-5-5",
+  "claude-sonnet-5",
+  "claude-opus-5-5",
+  "claude-opus-5",
+  // 구 모델 — 이미 은퇴했지만 예전 클라이언트가 보내면 404 사유가 그대로 전달되도록 남겨 둔다
   "claude-sonnet-4-5",
   "claude-sonnet-4-5-20250929",
   "claude-opus-4-5",
