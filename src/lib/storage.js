@@ -114,10 +114,27 @@ async function getCurrentUserId() {
 
   _authInflight = (async () => {
     try {
-      // 1차: 현재 세션 (콜드 스타트 대응 - 동적 타임아웃)
+      // 1차: 로컬 세션 (getSession) — 네트워크 없이 즉답, 만료 시 내부에서 자동 refresh.
+      //     예전에는 매번 getUser()(네트워크)를 기다려, 느린 네트워크에서 저장·조회가
+      //     15초씩 멈추고 auth 락과 경합했다.
+      const sessionResult = await withTimeout(
+        supabase.auth.getSession(),
+        null,
+        "auth.getSession"
+      ).catch(() => null);
+
+      const sessionUser = sessionResult?.data?.session?.user;
+      if (sessionUser?.id) {
+        _cachedUserId = sessionUser.id;
+        _cachedAt = Date.now();
+        return sessionUser.id;
+      }
+
+      // 2차: 세션이 없으면 서버 사용자 확인 (세션 복구 겸)
+      console.warn("[storage] 세션 없음, 복구 시도 중...");
       const userResult = await withTimeout(
         supabase.auth.getUser(),
-        null,  // null = getCurrentTimeout() 사용
+        null,
         "auth.getUser"
       ).catch(() => null);
 
@@ -128,8 +145,6 @@ async function getCurrentUserId() {
         return user.id;
       }
 
-      // 2차: 세션 복구 (콜드 스타트 대응)
-      console.warn("[storage] 세션 없음, 복구 시도 중...");
       const refreshResult = await withTimeout(
         supabase.auth.refreshSession(),
         null,

@@ -6810,8 +6810,12 @@ export default function CoachingSimulator() {
       }
     })();
 
+    // ⚠️ onAuthStateChange 콜백은 supabase-js가 auth 락을 잡은 채로 호출한다.
+    //    콜백 안에서 supabase 호출(isAdmin 등)을 await하면 그 호출이 같은 락을 기다려
+    //    "Lock was not released within 5000ms"와 함께 저장/조회가 수십 초 멈춘다.
+    //    → 콜백에서는 상태만 반영하고, admin 확인은 authUser 변화 effect에서 한다.
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+      (event, session) => {
         if (!mounted) return;
         // 재설정 메일 링크로 돌아온 경우 → 새 비밀번호 모달
         if (event === "PASSWORD_RECOVERY") {
@@ -6821,16 +6825,7 @@ export default function CoachingSimulator() {
         const user = session?.user || null;
         if (user) authRefreshedRef.current = true;
         setAuthUser(user);
-        if (user) {
-          try {
-            const admin = await isAdmin(user.id);
-            if (mounted) setUserIsAdmin(admin);
-          } catch (e) {
-            console.warn("admin 체크 실패:", e);
-          }
-        } else {
-          setUserIsAdmin(false);
-        }
+        if (!user) setUserIsAdmin(false);
       }
     );
 
@@ -6840,6 +6835,19 @@ export default function CoachingSimulator() {
       subscription?.unsubscribe?.();
     };
   }, []);
+
+  // 관리자 여부 확인 — auth 콜백 밖에서 (락 경합 방지)
+  useEffect(() => {
+    let cancelled = false;
+    if (!authUser?.id) {
+      setUserIsAdmin(false);
+      return () => { cancelled = true; };
+    }
+    isAdmin(authUser.id)
+      .then((v) => { if (!cancelled) setUserIsAdmin(v); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [authUser]);
 
   // 로그아웃 핸들러
   // 2026-12-05 재작성

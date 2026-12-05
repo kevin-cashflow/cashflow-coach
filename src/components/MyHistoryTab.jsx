@@ -387,24 +387,8 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
         throw new Error("storage가 준비되지 않았습니다.");
       }
 
-      // 🆕 Supabase 세션 refresh 시도 (Auth session missing 대응)
-      // 세션 만료 상태면 window.storage.list가 빈 결과 반환 → 세션 먼저 갱신
-      try {
-        const sb = typeof window !== "undefined" ? supabase : null;
-        if (sb && sb.auth?.refreshSession) {
-          console.log("[MyHistoryTab] 🔄 Supabase 세션 refresh 시도...");
-          await Promise.race([
-            sb.auth.refreshSession(),
-            new Promise((_, rej) => setTimeout(() => rej(new Error("refresh timeout")), 3000)),
-          ]).then(
-            () => console.log("[MyHistoryTab] ✅ 세션 refresh 완료"),
-            (e) => console.warn("[MyHistoryTab] 세션 refresh 실패 (무시):", e.message)
-          );
-        }
-      } catch (e) {
-        console.warn("[MyHistoryTab] 세션 refresh 시도 중 예외 (무시):", e.message);
-      }
-
+      // 🔧 2026-12-05: 목록을 열 때마다 refreshSession을 기다리던 3초 지연 제거.
+      //    storage 계층이 getSession(로컬)으로 userId를 얻고, 만료 시 스스로 갱신한다.
       console.log("[MyHistoryTab] 로드 시작...");
       const gameMap = new Map();
 
