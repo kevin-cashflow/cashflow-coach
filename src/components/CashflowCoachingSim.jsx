@@ -2635,6 +2635,11 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           fields.push({ label: "배당금", value: dividendMatch[1] });
         }
         if (card.cf) fields.push({ label: "현금흐름", value: String(card.cf) });
+        // 옵션 카드 (202덱 모더나·애플 Call/Put) — 옵션가·행사가
+        const optPrice = desc.match(/옵션가\s*주당\s*(\$[0-9,]+)/);
+        if (optPrice) fields.push({ label: "옵션가", value: optPrice[1] });
+        const strike = desc.match(/주당\s*(\$[0-9,]+)에\s*(구매|팔)/);
+        if (strike) fields.push({ label: strike[2] === "구매" ? "행사가(매수)" : "행사가(매도)", value: strike[1] });
         // 거래 조건 (옵션·공매도·누구나 매도 등 카드별 제한)
         if (/공매도/.test(desc)) fields.push({ label: "거래 조건", value: "공매도 의무매수" });
         else if (/풋\s*옵션|콜옵션|콜 옵션|풋 옵션/.test(desc)) fields.push({ label: "거래 조건", value: "옵션 보유자" });
