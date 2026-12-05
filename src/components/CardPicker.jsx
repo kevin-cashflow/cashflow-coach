@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Doodle } from "./Drawings";
+import { storyOnlyText } from "@/lib/cardMeta";
 
 /**
  * CardPicker.jsx — 실제 캐쉬플로우 보드게임 카드 모양의 선택 UI
@@ -62,7 +63,8 @@ export function cardPalette(kind) {
    ──────────────────────────────────────────────────────────── */
 export function CashflowCard({ card, kind = "deal1", fields = [], selected = false, disabled = false, badge, footnote }) {
   const p = cardPalette(kind);
-  const desc = card?.desc || "";
+  // 본문은 스토리 설명만 — 시장 거래가·배당금·ROI 문구는 점선 아래 정보칸(fields)으로 내린다.
+  const desc = storyOnlyText(card);
   const rawSub = card?.sub || card?.title || "";
   // 두다드 카드는 sub에 설명이 잘려 들어있는 경우가 많다 → 제목/본문을 나눈다
   const looksLikeDesc = !!rawSub && (rawSub.length > 26 || (desc && desc.startsWith(rawSub.slice(0, 8))));

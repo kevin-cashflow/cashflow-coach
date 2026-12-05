@@ -19,6 +19,7 @@ import {
 } from "./eternalStorage";
 // 🆕 진행 중 자동 저장 게임 조회 (CashflowCoachingSim과 동일한 모듈)
 import { loadGameSession } from "@/lib/gameSession";
+import { DEBRIEF_START_AGE } from "@/lib/debriefAge";
 import { supabase } from "@/lib/supabase";
 import { computeTrajectory, summarizeTrajectory } from "@/lib/personaTrajectory";
 import { dedupeGameRecords } from "@/lib/gameDedupe";
@@ -1478,6 +1479,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               version: currentGame.version,
               turns: currentGame.turnCount || 0,
               results,
+              startAge: DEBRIEF_START_AGE,
             });
             console.log("[handleDebrief] runFullAnalysis 성공 - phases:", fullAnalysis?.phases?.length, "lessons:", fullAnalysis?.lessons?.length);
             // 무료 분기에서는 6단계 진단을 하지 않음 (유료 차별화)
@@ -1490,15 +1492,8 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
         // 🆕 유료: 상세(1) = Sonnet · 2,000~2,500자 / 프리미엄(2) = Opus · 5,000자
         const numericTier = tier === "detail" ? 1 : 2;
 
-        // 🆕 localStorage에서 시작 나이 가져오기 (모달 입력값)
-        let startAge = 20;
-        try {
-          const saved = window.localStorage.getItem("cashflow:userStartAge");
-          if (saved) {
-            const num = parseInt(saved);
-            if (!isNaN(num) && num >= 10 && num <= 80) startAge = num;
-          }
-        } catch (e) { /* ignore */ }
+        // 디브리핑 나이는 모두 25세에서 시작 (2026-12-06 고정)
+        const startAge = DEBRIEF_START_AGE;
 
         // 🆕 닉네임 추출 (게임 → user_metadata → 폴백)
         let playerName = currentGame.playerName;

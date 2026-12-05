@@ -5,6 +5,7 @@
 // DebriefStorybookPDF.jsx가 기대하는 형식으로 매핑한다.
 
 import { diagnosePersona, generatePersonaInsight } from './personaDiagnosis';
+import { DEBRIEF_START_AGE } from '@/lib/debriefAge';
 
 // 턴 로그 항목의 설명 텍스트 — 저장 방식마다 필드명이 달라 한곳에서 꺼낸다
 const eventText = (e) => (e && (e.text || e.summary || e.description || `${e.cardType || ''} ${e.cardName || ''}`.trim())) || '';
@@ -57,7 +58,7 @@ const PHASE_BLUEPRINTS = [
   },
 ];
 
-const buildPhaseDefinitions = (turnCount = 20, startAge = 20) => {
+const buildPhaseDefinitions = (turnCount = 20, startAge = DEBRIEF_START_AGE) => {
   const total = Math.max(5, Number(turnCount) || 20);
   const yearsPerTurn = 40 / total;
   return PHASE_BLUEPRINTS.map((bp, i) => {

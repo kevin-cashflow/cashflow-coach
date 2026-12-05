@@ -1,5 +1,7 @@
 "use client";
 
+import { DEBRIEF_START_AGE, DEBRIEF_YEARS_PER_TURN } from "@/lib/debriefAge";
+
 /**
  * 🎯 기본 디브리핑 자료 생성 (API 호출 없음, 순수 JS)
  * 
@@ -19,19 +21,20 @@ const formatDollar = (n) => {
 };
 
 const turnToAge = (turn) => {
-  // 1턴 = 2년, 20세부터 시작 → 턴 1 = 20-22세
-  const startAge = 20 + (turn - 1) * 2;
-  const endAge = startAge + 2;
+  // 1턴 = 2년, 25세부터 시작 → 턴 1 = 25-27세 (2026-12-06 고정)
+  const startAge = DEBRIEF_START_AGE + (turn - 1) * DEBRIEF_YEARS_PER_TURN;
+  const endAge = startAge + DEBRIEF_YEARS_PER_TURN;
   return { startAge, endAge };
 };
 
 // 턴을 4개 생애구간으로 나눔
 const getLifePhase = (turn) => {
   const { startAge } = turnToAge(turn);
-  if (startAge < 30) return { key: "youth", name: "사회 초년생", range: "20~30세" };
-  if (startAge < 40) return { key: "build", name: "자산 형성기", range: "30~40세" };
-  if (startAge < 50) return { key: "transition", name: "성장과 전환", range: "40~50세" };
-  return { key: "harvest", name: "수확과 정리", range: "50~60세" };
+  const b = DEBRIEF_START_AGE;
+  if (startAge < b + 10) return { key: "youth", name: "사회 초년생", range: `${b}~${b + 10}세` };
+  if (startAge < b + 20) return { key: "build", name: "자산 형성기", range: `${b + 10}~${b + 20}세` };
+  if (startAge < b + 30) return { key: "transition", name: "성장과 전환", range: `${b + 20}~${b + 30}세` };
+  return { key: "harvest", name: "수확과 정리", range: `${b + 30}~${b + 40}세` };
 };
 
 // 턴의 주요 의사결정 요약 (한 줄)
@@ -94,10 +97,10 @@ export function generateLifeStory(game) {
 
   // 생애 단계별 그룹화
   const phases = {
-    youth: { name: "사회 초년생", range: "20~30세", turns: [], turnRange: "" },
-    build: { name: "자산 형성기", range: "30~40세", turns: [], turnRange: "" },
-    transition: { name: "성장과 전환", range: "40~50세", turns: [], turnRange: "" },
-    harvest: { name: "수확과 정리", range: "50~60세", turns: [], turnRange: "" },
+    youth: { name: "사회 초년생", range: `${DEBRIEF_START_AGE}~${DEBRIEF_START_AGE + 10}세`, turns: [], turnRange: "" },
+    build: { name: "자산 형성기", range: `${DEBRIEF_START_AGE + 10}~${DEBRIEF_START_AGE + 20}세`, turns: [], turnRange: "" },
+    transition: { name: "성장과 전환", range: `${DEBRIEF_START_AGE + 20}~${DEBRIEF_START_AGE + 30}세`, turns: [], turnRange: "" },
+    harvest: { name: "수확과 정리", range: `${DEBRIEF_START_AGE + 30}~${DEBRIEF_START_AGE + 40}세`, turns: [], turnRange: "" },
   };
 
   for (const t of turnLog) {
@@ -125,10 +128,11 @@ export function generateLifeStory(game) {
     output += `${p.turnRange}\n\n`;
 
     if (p.turns.length === 0) {
-      const { startAge, endAge } = key === "youth" ? { startAge: 20, endAge: 30 }
-        : key === "build" ? { startAge: 30, endAge: 40 }
-        : key === "transition" ? { startAge: 40, endAge: 50 }
-        : { startAge: 50, endAge: 60 };
+      const b = DEBRIEF_START_AGE;
+      const { startAge, endAge } = key === "youth" ? { startAge: b, endAge: b + 10 }
+        : key === "build" ? { startAge: b + 10, endAge: b + 20 }
+        : key === "transition" ? { startAge: b + 20, endAge: b + 30 }
+        : { startAge: b + 30, endAge: b + 40 };
       output += `이 시기 데이터 없음\n\n`;
       output += `**${startAge}세부터 ${endAge}세까지, 당신의 게임판에는 아무 일도 일어나지 않았습니다. `;
       output += `인생의 ${endAge - startAge}년을 백지로 남긴 셈입니다. 이 시기는 수확의 시간이어야 했습니다. `;

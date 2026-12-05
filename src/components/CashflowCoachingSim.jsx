@@ -14,6 +14,9 @@ import DebriefUnlockModal from "./DebriefUnlockModal";
 import TierBadge, { TierProgressCard } from "./TierBadge";
 import TierUpModal from "./TierUpModal";
 import { calculateTier, checkTierUp, getTierByCount } from "@/lib/tier";
+import { stockMetaFromText, storyOnlyText } from "@/lib/cardMeta";
+import { startDebriefJob, useDebriefJob, subscribeDebriefJobs, listDebriefJobs } from "@/lib/debriefJobs";
+import { DEBRIEF_START_AGE } from "@/lib/debriefAge";
 import MyHistoryTab from "./MyHistoryTab";
 import RankingTab from "./RankingTab";
 import AdminPanel from "./AdminPanel";
@@ -2626,7 +2629,15 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
         if (card.price && /^\s*\$/.test(String(card.price))) {
           fields.push({ label: "주당 가격", value: String(card.price) });
         }
-        // 시장 거래가·배당금은 정보칸에 넣지 않는다 — 카드 본문(desc)에만 표시
+        // 시장 거래가·배당금 — 본문에서는 걷어내고 점선 아래 정보칸에만 둔다.
+        // (본문은 스토리 설명만: storyOnlyText 참조)
+        // 무상증자/감자 카드는 본문의 특수 안내 문장(예: "여전히 배당금 없음")을 그대로 두므로
+        // 정보칸에 같은 값을 또 넣지 않는다.
+        if (!isSplitCard(card)) {
+          const stockMeta = stockMetaFromText(desc);
+          if (stockMeta.market) fields.push({ label: "시장 거래가", value: stockMeta.market });
+          if (stockMeta.dividend) fields.push({ label: "배당금", value: stockMeta.dividend });
+        }
         if (card.cf) fields.push({ label: "현금흐름", value: String(card.cf) });
         // 옵션 카드 (202덱 모더나·애플 Call/Put) — 옵션가·행사가
         const optPrice = desc.match(/옵션가\s*주당\s*(\$[0-9,]+)/);
@@ -3672,6 +3683,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
   const [sessionRestored, setSessionRestored] = useState(false);
   const [showRestorePrompt, setShowRestorePrompt] = useState(false);
   const [pendingRestoreData, setPendingRestoreData] = useState(null);
+  // 디브리핑 분석까지 끝난 판 — 이때부터는 진행 중 세션을 다시 만들지 않는다
+  const [debriefDone, setDebriefDone] = useState(false);
 
   // 게임 시작 시 복구 체크 (job 선택 전) - 로컬 우선, 즉시
   useEffect(() => {
@@ -3683,7 +3696,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     try {
       const local = loadLocalGameSession(authUser?.id);
 
-      if (local && local.game_state && local.game_state.turnLog && local.game_state.turnLog.length > 0) {
+      // 직업만 고른 상태(턴 0)도 복구 대상 — 턴 수로만 판단하지 않는다
+      const localState = local?.game_state;
+      if (local && localState && (localState.job || (localState.turnLog || []).length > 0)) {
         const owner = local.user_id || null;
         if (owner && authUser?.id && owner !== authUser.id) {
           console.log("[복구] 다른 사용자의 진행 게임 → 무시");
@@ -3708,7 +3723,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       
       try {
         const saved = await loadGameSession(authUser.id);
-        if (saved && saved.game_state && saved.game_state.turnLog && saved.game_state.turnLog.length > 0) {
+        if (saved && saved.game_state && (saved.game_state.job || (saved.game_state.turnLog || []).length > 0)) {
           console.log("[복구] Supabase에서 진행 중 게임 발견:", saved.game_state.turnLog.length + "턴");
           setPendingRestoreData(saved);
           setShowRestorePrompt(true);
@@ -3771,10 +3786,13 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
   // 게임 상태 변경 시 자동 저장 (turnLog 변경을 트리거로)
   useEffect(() => {
-    // job이 없거나 턴이 하나도 없으면 저장 안 함
-    if (!job || turnLog.length === 0) return;
-    // 게임이 완료됐으면 저장 안 함 (세션 삭제는 별도에서)
+    // 직업을 고른 순간부터 저장한다 (턴 0 포함).
+    // "직업만 고르고 나갔다 들어와도 이어서" 할 수 있어야 하기 때문.
+    if (!job) return;
+    // 게임이 완료됐으면 저장 안 함 (세션 삭제는 디브리핑 완료 시점에서)
     if (gameEnded) return;
+    // 디브리핑까지 끝난 판은 더 이상 "진행 중"이 아니다
+    if (debriefDone) return;
     
     const gameStateToSave = {
       version,
@@ -3808,7 +3826,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
         turnCount: turnLog.length,
       }
     );
-  }, [turnLog, job, isContestMode, authUser]); // turnLog 변경 시마다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turnLog, job, isContestMode, authUser, currentTurn, boardPos, playSessionId, debriefDone]); // 턴·보드 위치 변경마다
 
   // 🆕 (2025-05) 백그라운드 동기화 워커 시작 + 턴 변경 시 큐에 자동 추가
   // 사용자가 "저장" 버튼을 안 눌러도 매 턴마다 큐에 들어가서 자동 동기화됨
@@ -3879,24 +3898,28 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
   // 페이지 떠날 때 강제 저장 + 미동기화 큐 경고
   useEffect(() => {
+    // 이탈 시 저장할 현재 상태 (턴 0 = 직업만 고른 상태도 저장)
+    const saveNow = () => {
+      if (!job || gameEnded) return;
+      const gameStateToSave = {
+        version, job, turnLog, currentTurn, boardPos, cash, totalCF,
+        bankLoan, loanInterest, assets, babies, playSessionId,
+        timerOn, startTime, charityTurns, downsizeRestTurns, gameEnded,
+      };
+      // 로컬은 동기 저장 → 새로고침·브라우저 종료에도 남는다
+      try {
+        saveGameSession(
+          authUser?.id,
+          playSessionId || `play-${Date.now()}`,
+          gameStateToSave,
+          { isContest: isContestMode, job, turnCount: turnLog.length }
+        );
+      } catch {}
+    };
+
     const handleBeforeUnload = (e) => {
-      if (job && turnLog.length > 0 && !gameEnded) {
-        const gameStateToSave = {
-          version, job, turnLog, currentTurn, boardPos, cash, totalCF,
-          bankLoan, loanInterest, assets, babies, playSessionId,
-          timerOn, startTime, charityTurns, downsizeRestTurns, gameEnded,
-        };
-        // 로컬은 동기 저장, Supabase는 디바운스(이탈 시 모듈 리스너가 flush)
-        try {
-          saveGameSession(
-            authUser?.id,
-            playSessionId || `play-${Date.now()}`,
-            gameStateToSave,
-            { isContest: isContestMode, job, turnCount: turnLog.length }
-          );
-        } catch {}
-      }
-      
+      saveNow();
+
       // 🆕 미동기화 큐 있으면 사용자에게 경고
       // (백그라운드 워커가 처리 중이라 잠시 기다리면 안전)
       try {
@@ -3909,9 +3932,21 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
         }
       } catch {}
     };
-    
+
+    // pagehide는 iOS 사파리·앱 전환에서 beforeunload보다 확실히 불린다
+    const handlePageHide = () => saveNow();
+    const handleVisibility = () => {
+      if (document.visibilityState === "hidden") saveNow();
+    };
+
     window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("pagehide", handlePageHide);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("pagehide", handlePageHide);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
   }, [job, turnLog, gameEnded, authUser, isContestMode, version, currentTurn, boardPos, cash, totalCF, bankLoan, loanInterest, assets, babies, playSessionId, timerOn, startTime, charityTurns, downsizeRestTurns]);
 
   // ═══════════════════════════════════════════════════
@@ -3957,7 +3992,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 <span style={{ color: "var(--text-3)" }}>직업:</span> {state.job || "미선택"}
               </div>
               <div style={{ fontSize: 12, color: "var(--text-2)" }}>
-                <span style={{ color: "var(--text-3)" }}>진행 턴:</span> {state.turnLog?.length || 0}턴
+                <span style={{ color: "var(--text-3)" }}>진행 턴:</span> {(state.turnLog?.length || 0) > 0 ? `${state.turnLog.length}턴` : "0턴 (직업 선택 직후)"}
               </div>
               <div style={{ fontSize: 12, color: "var(--text-2)" }}>
                 <span style={{ color: "var(--text-3)" }}>현재 현금:</span> ${state.cash?.toLocaleString() || 0}
@@ -6195,7 +6230,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         {extraBuySelectedCard && (
                           <div style={{ marginTop: 8, padding: 8, borderRadius: 6, background: "var(--surface-2)" }}>
                             <p style={{ fontSize: 10, color: "var(--text-3)", margin: "0 0 6px", lineHeight: 1.5 }}>
-                              {extraBuySelectedCard.desc}
+                              {storyOnlyText(extraBuySelectedCard)}
                             </p>
                             <p style={{ fontSize: 9, color: "var(--text-2)", margin: "0 0 8px" }}>
                               카드 기본값: 착수금 ${fmtNum(extractDown(extraBuySelectedCard))} / CF {extraBuySelectedCard.cf || "$0"}/월
@@ -6539,6 +6574,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           gameKey={savedGameKey}
           turnLog={turnLog}
           ownerId={authUser?.id || null}
+          playSessionId={playSessionId}
+          onReviewPrompt={onReviewPrompt}
+          // 🆕 디브리핑 분석 완료 = 진행 중 세션 정리 시점 (그 전까지는 이어하기 유지)
+          onAnalysisSaved={() => { setDebriefDone(true); try { deleteGameSession(authUser?.id); } catch (_) {} }}
           results={(() => {
             // turnLog → results 변환 (MyHistoryTab.handleDebrief와 동일 로직)
             return turnLog.map(t => ({
@@ -6725,13 +6764,14 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 // 사용자에겐 "실패"라는 단어 대신 "동기화 중" 메시지
                 console.log("[게임 저장] localOnly - 백그라운드 동기화 큐에 등록됨");
                 // 별도 alert 없이 정상 진행 (백그라운드 워커가 5초마다 재시도)
-                try { await deleteGameSession(authUser?.id); } catch (_) {}
+                // 🆕 진행 중 세션은 여기서 지우지 않는다 — 디브리핑이 끝나야 정리한다
+                //    (저장 후 디브리핑 전에 나가도 이어서 할 수 있게)
                 setGameSaved(true);
                 return;
               }
 
               // 완전 성공
-              try { await deleteGameSession(authUser?.id); } catch (_) {}
+              // 🆕 진행 중 세션은 디브리핑 분석이 저장된 뒤에 정리한다
               if (result.key) setSavedGameKey(result.key);
               setGameSaved(true); // 디브리핑 버튼 활성화
               alert(" 게임이 저장되었습니다.");
@@ -6801,6 +6841,19 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               <div style={{ fontSize: 10, color: "var(--text-2)" }}>
                 소중한 의견은 서비스 개선에 반영됩니다.
               </div>
+              {/* 🆕 후기를 쓰고 나면 디브리핑으로 바로 돌아갈 수 있게 */}
+              {gameSaved && (
+                <button
+                  onClick={() => {
+                    try { document.getElementById("cf-debrief")?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch {}
+                  }}
+                  style={{
+                    marginTop: 10, padding: "10px 18px", borderRadius: 999, border: "none",
+                    background: "linear-gradient(135deg, #2E7D63, #3A6EA5)", color: "#fff",
+                    fontSize: 12.5, fontWeight: 800, cursor: "pointer",
+                  }}
+                >디브리핑 결과로 돌아가기 →</button>
+              )}
             </>
           ) : (
             <>
@@ -6870,12 +6923,8 @@ function PaidReportButtons({ game, onUpdated }) {
   const run = async (tier) => {
     setBusy(tier);
     try {
-      let startAge = 20;
-      try {
-        const saved = window.localStorage.getItem("cashflow:userStartAge");
-        const num = parseInt(saved);
-        if (!isNaN(num) && num >= 10 && num <= 80) startAge = num;
-      } catch (e) { /* ignore */ }
+      // 디브리핑 나이는 모두 25세에서 시작 (고정)
+      const startAge = DEBRIEF_START_AGE;
 
       const fb = await generatePaidFeedback({
         tier,
@@ -7659,6 +7708,16 @@ export default function CoachingSimulator() {
          세션 유지가 불안정해서 1~2시간 진행한 게임이 사라지는 경우가 있음 */}
       <InAppBrowserWarning />
 
+      {/* ═══ 디브리핑 분석 완료 알림 (다른 화면에 있어도 보임) ═══ */}
+      <DebriefJobBanner
+        onOpen={() => {
+          setAppMode("play");
+          setTimeout(() => {
+            try { document.getElementById("cf-debrief")?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch {}
+          }, 120);
+        }}
+      />
+
       {/* ═══ 게이트 비밀번호 팝업 (Phase B) ═══ */}
       {gateDialog && (
         <GatePasswordDialog
@@ -8319,7 +8378,7 @@ export default function CoachingSimulator() {
                           </span>
                         )}
                         <p style={{ fontSize: 13, lineHeight: 1.6, color: cc.text, margin: "6px 0 0", opacity: 0.9 }}>
-                          {r.card.desc}
+                          {storyOnlyText(r.card)}
                         </p>
                         {isExpanded && (r.card.cf || r.card.roi || r.card.down || r.card.condition) && (
                           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
@@ -8431,7 +8490,7 @@ export default function CoachingSimulator() {
 export function buildPromptText(results, version, turns) {
   const yearPerTurn = Math.round(40 / turns * 10) / 10;
   return results.filter(r => !r.isOtherMarket).map(r => {
-    const a = 20 + (r.turn - 1) * Math.floor(40 / turns);
+    const a = DEBRIEF_START_AGE + (r.turn - 1) * Math.floor(40 / turns);
     const t = r.cell?.type;
     if (t === "PAYDAY" || t === "PAYDAY_PASS") return `T${r.turn}(${a}세) 월급`;
     if (t === "CHARITY") return `T${r.turn}(${a}세) 기부→주사위2개×3턴`;
@@ -8488,7 +8547,7 @@ function buildCompactSummary(analysis) {
   return `[분석요약]${ph}\n[교훈]${ls}\n[질문]${analysis.finalQuestion}`;
 }
 
-export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) => {
+export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = DEBRIEF_START_AGE) => {
   // 🆕 디버그: 입력 데이터 검사
   if (typeof window !== "undefined") {
     console.log("[computeBestWorstPaths] 📊 입력:", {
@@ -8967,7 +9026,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
   // 경로가 없으면 기본값 (시작점 추가)
   const addStartPoint = (path) => {
     if (path.length === 0 || path[0].turn > 1) {
-      path.unshift({ turn: 1, age: 20, cf: 0, asset: 0, note: "출발 (20세)" });
+      path.unshift({ turn: 1, age: startAge, cf: 0, asset: 0, note: `출발 (${startAge}세)` });
     }
     return path;
   };
@@ -9105,7 +9164,7 @@ export function feedbackAuthError(status) {
 // 사용처:
 // - DebriefSection.runAnalysis() 내부 (기존)
 // - MyHistoryTab.handleDebrief() 외부 (신규)
-export async function runFullAnalysis({ simText, version, turns, results, startAge = 20 }) {
+export async function runFullAnalysis({ simText, version, turns, results, startAge = DEBRIEF_START_AGE }) {
   if (!simText || !version || !turns || !results) {
     throw new Error("runFullAnalysis: 필수 인자 누락");
   }
@@ -9465,21 +9524,21 @@ ${simText}
 Return EXACTLY this JSON:
 {
   "phases": [
-${turns <= 8 ? `    {"title": "출발과 탐색", "age": "20~30세", "turns": "T1~T${Math.ceil(turns*0.3)}", "cards": "what happened", "verdict": "insight"},
-    {"title": "선택의 갈림길", "age": "30~40세", "turns": "T${Math.ceil(turns*0.3)+1}~T${Math.ceil(turns*0.6)}", "cards": "what happened", "verdict": "insight"},
-    {"title": "결과와 교훈", "age": "40~60세", "turns": "T${Math.ceil(turns*0.6)+1}~T${turns}", "cards": "what happened and what was missed", "verdict": "insight about unexplored opportunities"}`
-  : turns <= 12 ? `    {"title": "사회 초년생", "age": "20~30세", "turns": "T1~T${Math.ceil(turns*0.25)}", "cards": "summary", "verdict": "insight"},
-    {"title": "자산 형성기", "age": "30~38세", "turns": "T${Math.ceil(turns*0.25)+1}~T${Math.ceil(turns*0.5)}", "cards": "summary", "verdict": "insight"},
-    {"title": "성장과 전환", "age": "38~46세", "turns": "T${Math.ceil(turns*0.5)+1}~T${Math.ceil(turns*0.75)}", "cards": "summary", "verdict": "insight"},
-    {"title": "수확과 정리", "age": "46~60세", "turns": "T${Math.ceil(turns*0.75)+1}~T${turns}", "cards": "summary", "verdict": "insight"}`
-  : `    {"title": "사회 초년생", "age": "20~28세", "turns": "T1~T${Math.ceil(turns*0.2)}", "cards": "summary", "verdict": "insight"},
-    {"title": "자산 형성기", "age": "28~36세", "turns": "T${Math.ceil(turns*0.2)+1}~T${Math.ceil(turns*0.4)}", "cards": "summary", "verdict": "insight"},
-    {"title": "성장과 위기", "age": "36~44세", "turns": "T${Math.ceil(turns*0.4)+1}~T${Math.ceil(turns*0.6)}", "cards": "summary", "verdict": "insight"},
-    {"title": "성숙과 전환", "age": "44~52세", "turns": "T${Math.ceil(turns*0.6)+1}~T${Math.ceil(turns*0.8)}", "cards": "summary", "verdict": "insight"},
-    {"title": "수확과 정리", "age": "52~60세", "turns": "T${Math.ceil(turns*0.8)+1}~T${turns}", "cards": "summary", "verdict": "insight"}`}
+${turns <= 8 ? `    {"title": "출발과 탐색", "age": "${startAge}~${startAge+10}세", "turns": "T1~T${Math.ceil(turns*0.3)}", "cards": "what happened", "verdict": "insight"},
+    {"title": "선택의 갈림길", "age": "${startAge+10}~${startAge+20}세", "turns": "T${Math.ceil(turns*0.3)+1}~T${Math.ceil(turns*0.6)}", "cards": "what happened", "verdict": "insight"},
+    {"title": "결과와 교훈", "age": "${startAge+20}~${startAge+40}세", "turns": "T${Math.ceil(turns*0.6)+1}~T${turns}", "cards": "what happened and what was missed", "verdict": "insight about unexplored opportunities"}`
+  : turns <= 12 ? `    {"title": "사회 초년생", "age": "${startAge}~${startAge+10}세", "turns": "T1~T${Math.ceil(turns*0.25)}", "cards": "summary", "verdict": "insight"},
+    {"title": "자산 형성기", "age": "${startAge+10}~${startAge+18}세", "turns": "T${Math.ceil(turns*0.25)+1}~T${Math.ceil(turns*0.5)}", "cards": "summary", "verdict": "insight"},
+    {"title": "성장과 전환", "age": "${startAge+18}~${startAge+26}세", "turns": "T${Math.ceil(turns*0.5)+1}~T${Math.ceil(turns*0.75)}", "cards": "summary", "verdict": "insight"},
+    {"title": "수확과 정리", "age": "${startAge+26}~${startAge+40}세", "turns": "T${Math.ceil(turns*0.75)+1}~T${turns}", "cards": "summary", "verdict": "insight"}`
+  : `    {"title": "사회 초년생", "age": "${startAge}~${startAge+8}세", "turns": "T1~T${Math.ceil(turns*0.2)}", "cards": "summary", "verdict": "insight"},
+    {"title": "자산 형성기", "age": "${startAge+8}~${startAge+16}세", "turns": "T${Math.ceil(turns*0.2)+1}~T${Math.ceil(turns*0.4)}", "cards": "summary", "verdict": "insight"},
+    {"title": "성장과 위기", "age": "${startAge+16}~${startAge+24}세", "turns": "T${Math.ceil(turns*0.4)+1}~T${Math.ceil(turns*0.6)}", "cards": "summary", "verdict": "insight"},
+    {"title": "성숙과 전환", "age": "${startAge+24}~${startAge+32}세", "turns": "T${Math.ceil(turns*0.6)+1}~T${Math.ceil(turns*0.8)}", "cards": "summary", "verdict": "insight"},
+    {"title": "수확과 정리", "age": "${startAge+32}~${startAge+40}세", "turns": "T${Math.ceil(turns*0.8)+1}~T${turns}", "cards": "summary", "verdict": "insight"}`}
   ],
-  "bestPath": [{"turn":1,"age":20,"cf":0,"asset":0,"note":"최선"}],
-  "worstPath": [{"turn":1,"age":20,"cf":0,"asset":0,"note":"최악"}],
+  "bestPath": [{"turn":1,"age":${startAge},"cf":0,"asset":0,"note":"최선"}],
+  "worstPath": [{"turn":1,"age":${startAge},"cf":0,"asset":0,"note":"최악"}],
   "lessons": ["lesson1", "lesson2", "lesson3", "lesson4", "lesson5"],
   "finalQuestion": "debriefing question",
   "timeAnalysis": {
@@ -9593,16 +9652,74 @@ RULES:
 
 
 // ═══════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════
+// 🔔 DebriefJobBanner: 분석이 끝나면 어느 화면에서든 알려 준다
+// ═══════════════════════════════════════════════════
+function DebriefJobBanner({ onOpen }) {
+  const [, tick] = useState(0);
+  const [dismissed, setDismissed] = useState({});
+
+  useEffect(() => subscribeDebriefJobs(() => tick(v => v + 1)), []);
+
+  const finished = listDebriefJobs()
+    .filter(j => j.status === "done" && j.finishedAt && !dismissed[j.key])
+    // 10분 지난 알림은 띄우지 않는다
+    .filter(j => Date.now() - j.finishedAt < 10 * 60 * 1000);
+
+  if (finished.length === 0) return null;
+  const job = finished[finished.length - 1];
+
+  return (
+    <div style={{
+      position: "fixed", left: 12, right: 12, bottom: 16, zIndex: 9500,
+      maxWidth: 520, margin: "0 auto",
+      padding: "12px 14px", borderRadius: 14,
+      background: "linear-gradient(135deg, #2E7D63, #3A6EA5)", color: "#fff",
+      boxShadow: "0 14px 30px -12px rgba(0,0,0,0.45)",
+      display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap",
+    }}>
+      <div style={{ flex: "1 1 160px", fontSize: 12, fontWeight: 800, lineHeight: 1.5 }}>
+         디브리핑 분석이 완료됐어요!
+        <div style={{ fontSize: 10, fontWeight: 500, opacity: 0.85, marginTop: 2 }}>
+          결과를 바로 볼 수 있습니다
+        </div>
+      </div>
+      <button
+        onClick={() => { setDismissed(d => ({ ...d, [job.key]: true })); onOpen?.(job.key); }}
+        style={{
+          padding: "8px 14px", borderRadius: 999, border: "none",
+          background: "#fff", color: "#2E7D63", fontSize: 11.5, fontWeight: 900, cursor: "pointer",
+        }}
+      >결과 보기 →</button>
+      <button
+        onClick={() => setDismissed(d => ({ ...d, [job.key]: true }))}
+        aria-label="닫기"
+        style={{
+          padding: "8px 10px", borderRadius: 999, border: "1px solid #ffffff55",
+          background: "transparent", color: "#fff", fontSize: 11, fontWeight: 700, cursor: "pointer",
+        }}
+      >닫기</button>
+    </div>
+  );
+}
+
 // 🎯 InlineDebriefSection: 플레이 모드 인라인 디브리핑 (저장 후)
 // ═══════════════════════════════════════════════════
 // - "📋 총평" 무료 분석 1회 진행 (runFullAnalysis)
 // - 결과는 savedGameKey의 Supabase에 analysis로 저장
 // - 프로필에서 재호출 없이 다시 볼 수 있도록
 // - 🆕 분석 후 무료 요약/상세(4,900원)/프리미엄(9,900원) 피드백 + 카카오 공유 추가
-function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, turnLog = null, ownerId = null }) {
+function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, turnLog = null, ownerId = null, onAnalysisSaved = null, onReviewPrompt = null, playSessionId = null }) {
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState(null);
   const [error, setError] = useState("");
+
+  // 🧠 분석은 컴포넌트 밖(모듈 작업 레지스트리)에서 돌아간다.
+  //    → 후기를 쓰러 다른 화면으로 가거나 탭을 바꿔도 분석은 계속되고,
+  //      돌아오면 진행 중/완료 상태가 그대로 이어진다.
+  const debriefJob = useDebriefJob(gameKey);
+  const jobRunning = debriefJob?.status === "running";
+  const jobDone = debriefJob?.status === "done" && !!debriefJob.analysis;
 
   // 🆕 티어별 피드백 상태
   // { free: "...", detail: "...", premium: "..." } 형태로 캐시
@@ -9612,10 +9729,24 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
   const [feedbackError, setFeedbackError] = useState("");
   const [kakaoLoading, setKakaoLoading] = useState(false);
 
-  // 🆕 시작 나이 (사용자 실제 나이) - localStorage에서 불러오기
-  // 디브리핑 시작 시 모달로 입력받음. 모든 분석/표시에 반영.
-  const [startAge, setStartAge] = useState(20);
-  const [showAgeModal, setShowAgeModal] = useState(false);
+  // 🆕 시작 나이 — 모든 디브리핑은 25세에서 동일하게 시작 (고정)
+  // (예전 localStorage 입력값/모달은 사용하지 않는다)
+  const [startAge] = useState(DEBRIEF_START_AGE);
+
+  // 다른 화면에 있다가 돌아온 경우: 이미 끝난 분석 결과를 그대로 표시
+  useEffect(() => {
+    if (!jobDone || analysis) return;
+    try {
+      setAnalysis(debriefJob.analysis);
+      setFeedbackCache(prev => ({ ...prev, free: generateFreeFeedback(results, turns) }));
+      setActiveTier(0);
+    } catch (e) { /* ignore */ }
+  }, [jobDone, analysis, debriefJob, results, turns]);
+
+  // 분석이 오류로 끝났으면 화면에 알린다
+  useEffect(() => {
+    if (debriefJob?.status === "error" && debriefJob.error) setError(debriefJob.error);
+  }, [debriefJob?.status, debriefJob?.error]);
 
   // 🆕 이번 판의 사분면 위치 — 지난 판(로컬 백업)과 이어서 그린다
   const debriefTrajectory = useMemo(() => {
@@ -9646,23 +9777,11 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
     [debriefTrajectory]
   );
 
-  // 컴포넌트 마운트 시 localStorage에서 startAge 복원
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const saved = window.localStorage.getItem("cashflow:userStartAge");
-      if (saved) {
-        const num = parseInt(saved);
-        if (!isNaN(num) && num >= 10 && num <= 80) {
-          setStartAge(num);
-        }
-      }
-    } catch (e) { /* ignore */ }
-  }, []);
+  // 컴포넌트 마운트 시 시작 나이는 항상 25세 고정 (별도 복원 없음)
 
-  // 🆕 모달에서 나이 확인 후 호출되는 실제 분석 함수
-  // (window.confirm 제거 → StartAgeModal로 대체됨)
-  const performAnalysis = async (effectiveStartAge) => {
+  // 🧩 실제 분석 작업 (모듈 레지스트리에서 실행)
+  // 모달에서 나이 확인 후 호출되는 실제 분석 함수
+  const runAnalysisNow = async (effectiveStartAge) => {
     if (loading) return;
     if (!results || results.length === 0) {
       setError("턴 기록이 없어 분석을 생성할 수 없습니다.");
@@ -9777,12 +9896,30 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       } else {
         console.warn("[InlineDebrief] gameKey 또는 window.storage 없음 — 저장 skip");
       }
+
+      // 🆕 디브리핑 완료 = 진행 중 세션 정리 시점
+      try { onAnalysisSaved?.(); } catch (e) { /* ignore */ }
+
+      return fullAnalysis;
     } catch (err) {
       console.error("[InlineDebrief] 총평 실패:", err);
       setError(err.message || "분석 생성 중 오류가 발생했습니다.");
+      throw err;
     } finally {
       setLoading(false);
     }
+  };
+
+  // 🧩 공개 진입점 — 모듈 작업 레지스트리로 실행한다.
+  //    (화면을 벗어나도 분석이 계속되도록 컴포넌트 수명과 분리)
+  const performAnalysis = (effectiveStartAge = DEBRIEF_START_AGE) => {
+    if (!results || results.length === 0) {
+      setError("턴 기록이 없어 분석을 생성할 수 없습니다.");
+      return;
+    }
+    const key = gameKey || `inline-debrief:${playSessionId || "current"}`;
+    setError("");
+    startDebriefJob(key, () => runAnalysisNow(effectiveStartAge)).catch(() => {});
   };
 
   // 🆕 티어별 피드백 생성 핸들러 (0 = 무료·자동, 1 = 상세·Sonnet, 2 = 프리미엄·Opus)
@@ -9980,7 +10117,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
     const activeFeedbackText = cacheKey ? feedbackCache[cacheKey] : null;
 
     return (
-      <div style={{ marginTop: 20 }}>
+      <div id="cf-debrief" style={{ marginTop: 20 }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: "#7C5AA6", marginBottom: 8 }}>
            디브리핑 분석 — 완료 
         </div>
@@ -10154,7 +10291,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
   }
 
   return (
-    <div style={{
+    <div id="cf-debrief" style={{
       marginTop: 16,
       padding: "22px 20px 20px",
       borderRadius: 22,
@@ -10185,42 +10322,56 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       )}
 
       <button
-        onClick={() => setShowAgeModal(true)}
-        disabled={loading}
+        onClick={() => performAnalysis(DEBRIEF_START_AGE)}
+        disabled={loading || jobRunning}
         className="cf-cta"
         style={{
           width: "100%", padding: "13px 20px", borderRadius: 14,
-          fontSize: 13.5, fontWeight: 800, cursor: loading ? "not-allowed" : "pointer",
+          fontSize: 13.5, fontWeight: 800, cursor: (loading || jobRunning) ? "not-allowed" : "pointer",
         }}
       >
-        {loading ? " 분석 중... (약 1~2분)" : " 디브리핑 분석 시작"}
+        {(loading || jobRunning) ? " 분석 중... (약 1~2분)" : (error ? " 다시 분석하기" : " 디브리핑 분석 시작")}
       </button>
+
+      {/* 🆕 분석을 기다리는 동안 — 후기 쓰러 가기 + 돌아오기 */}
+      {(loading || jobRunning) && (
+        <div style={{
+          marginTop: 12, padding: "12px 14px", borderRadius: 12,
+          background: "#3A6EA510", border: "1px dashed #3A6EA555", textAlign: "left",
+        }}>
+          <div style={{ fontSize: 11.5, color: "#2F5F8F", fontWeight: 800, marginBottom: 4 }}>
+             분석은 백그라운드에서 계속 돌아갑니다
+          </div>
+          <div style={{ fontSize: 10.5, color: "var(--text-3)", lineHeight: 1.6, marginBottom: 8 }}>
+            기다리는 동안 후기를 남겨 주세요. 다른 화면으로 가셔도 분석은 멈추지 않고,
+            끝나면 알려 드립니다.
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {onReviewPrompt && (
+              <button
+                onClick={() => onReviewPrompt(playSessionId)}
+                style={{
+                  padding: "8px 12px", borderRadius: 999, border: "none",
+                  background: "linear-gradient(135deg, #B87A14, #C0392B)", color: "#fff",
+                  fontSize: 11, fontWeight: 800, cursor: "pointer",
+                }}
+              >✍ 기다리는 동안 후기 남기기</button>
+            )}
+            <a
+              href="#cf-debrief"
+              style={{
+                padding: "8px 12px", borderRadius: 999, border: "1px solid #3A6EA555",
+                background: "var(--surface)", color: "#2F5F8F",
+                fontSize: 11, fontWeight: 700, textDecoration: "none",
+              }}
+            >디브리핑 화면에 머물기</a>
+          </div>
+        </div>
+      )}
 
       <div style={{ fontSize: 9, color: "var(--text-3b)", marginTop: 10 }}>
          무료 · 한 번 생성되면 영구 저장되어 프로필에서 다시 볼 수 있습니다
       </div>
-
-      {/* 시작 나이 입력 모달 */}
-      {showAgeModal && (
-        <StartAgeModal
-          initialAge={startAge}
-          onConfirm={(age) => {
-            setStartAge(age);
-            try {
-              window.localStorage.setItem("cashflow:userStartAge", String(age));
-            } catch (e) { /* ignore */ }
-            setShowAgeModal(false);
-            performAnalysis(age);  // 입력한 나이로 분석 시작
-          }}
-          onSkip={() => {
-            // 건너뛰기: 기본 20세로 분석 시작
-            setStartAge(20);
-            setShowAgeModal(false);
-            performAnalysis(20);
-          }}
-          onCancel={() => setShowAgeModal(false)}
-        />
-      )}
     </div>
   );
 }
@@ -10231,7 +10382,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
 // ═══════════════════════════════════════════════════
 // 사용처: DebriefSection 내부 + MyHistoryTab의 모달
 // 🆕 gameSnapshot 추가: financialLevel.snapshot이 없을 때 즉석 계산용 (이전 버전 호환)
-export function AnalysisReport({ analysis: analysisRaw, turns, startAge = 20, gameSnapshot = null }) {
+export function AnalysisReport({ analysis: analysisRaw, turns, startAge = DEBRIEF_START_AGE, gameSnapshot = null }) {
 const [bestWorstTab, setBestWorstTab] = useState("cf");
 const phaseColors = ["#2E7D63","#3A6EA5","#6B5AA6","#B87A14","#C0392B"];
 if (!analysisRaw) return null;
@@ -11063,7 +11214,7 @@ export function generateFreeFeedback(results, turns) {
   return text;
 }
 
-const SYSTEM_PROMPT = `캐쉬플로우 보드게임 전문 코칭 딜러(13년/5000회+). 기요사키 철학 기반. 스토리텔링으로 총평 작성. 40년 인생 매핑(1턴=2년,20세시작). 현실 경제이벤트 연결. 희망적·따뜻한 톤. 모임 참석 가치를 자연스럽게 전달. 마크다운 없이 순수 텍스트. 한국어.
+const SYSTEM_PROMPT = `캐쉬플로우 보드게임 전문 코칭 딜러(13년/5000회+). 기요사키 철학 기반. 스토리텔링으로 총평 작성. 40년 인생 매핑(1턴=2년,25세시작). 현실 경제이벤트 연결. 희망적·따뜻한 톤. 모임 참석 가치를 자연스럽게 전달. 마크다운 없이 순수 텍스트. 한국어.
 
 [중요 해석 규칙]
 - 무상증자/감자 카드([이벤트] 태그)는 보유 주식에만 적용되는 이벤트 카드일 뿐, 카드 등장 자체가 자산 보유를 의미하지 않는다.
@@ -11387,7 +11538,7 @@ ${persona.nextStep || "(권장 행동 미확보)"}
 `;
 }
 
-export async function generatePaidFeedback({ tier, version, turns, simText, extraContext = "", gameSnapshot = null, turnLog = null, startAge = 20 }) {
+export async function generatePaidFeedback({ tier, version, turns, simText, extraContext = "", gameSnapshot = null, turnLog = null, startAge = DEBRIEF_START_AGE }) {
   // 🆕 3티어: 1 = 상세(Sonnet·3,000토큰), 2 = 프리미엄(Opus·6,000토큰). 그 밖의 값은 프리미엄으로 처리.
   const paidTier = Number(tier) === 1 ? 1 : 2;
   const isPremium = paidTier === 2;
@@ -11511,8 +11662,8 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
       signal: controller.signal,
       body: JSON.stringify({
         model, max_tokens: maxTokens,
-        // 🆕 startAge 동적 반영 - SYSTEM_PROMPT의 "20세시작"을 사용자 실제 나이로 교체
-        system: SYSTEM_PROMPT.replace("20세시작", `${startAge}세시작`),
+        // 🆕 startAge 동적 반영 - SYSTEM_PROMPT의 "25세시작"을 실제 시작 나이로 교체
+        system: SYSTEM_PROMPT.replace("25세시작", `${startAge}세시작`),
         messages: [{
           role: "user",
           content: `캐쉬플로우${version} ${turns}턴 디브리핑 총평.\n 사용자 실제 시작 나이: ${startAge}세 (모든 나이 매핑은 ${startAge}세부터 시작. 게임 끝 = ${startAge + 40}세).\n${simText}\n${extraContext}\n${isPremium ? personaContext : ""}\n\n${isPremium ? PAID_COACHING_FRAMEWORK : DETAIL_COACHING_FRAMEWORK}\n\n${detail}`,
@@ -12906,7 +13057,7 @@ const TIERS = [
 // - 필수 입력: 안 넣으면 권유 메시지 → 건너뛰기로 20세 시작 가능
 // - localStorage에 저장: 다음 디브리핑부터 자동 반영
 // - 게임 자체에는 영향 없음, 디브리핑 표시만 변경
-function StartAgeModal({ initialAge = 20, onConfirm, onSkip, onCancel }) {
+function StartAgeModal({ initialAge = DEBRIEF_START_AGE, onConfirm, onSkip, onCancel }) {
   const [ageInput, setAgeInput] = useState(initialAge === 20 ? "" : String(initialAge));
   const [error, setError] = useState("");
   const inputRef = useRef(null);
@@ -13100,24 +13251,8 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
   const debRef = useRef(null);
   const abortRef = useRef(null);
 
-  // 🆕 시작 나이 (사용자 실제 나이) - localStorage에서 불러오기
-  // 디브리핑 시작 시 모달로 입력받음. 모든 디브리핑 분석/표시에 반영.
-  const [startAge, setStartAge] = useState(20);
-  const [showAgeModal, setShowAgeModal] = useState(false);
-
-  // 컴포넌트 마운트 시 localStorage에서 startAge 복원
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const saved = window.localStorage.getItem("cashflow:userStartAge");
-      if (saved) {
-        const num = parseInt(saved);
-        if (!isNaN(num) && num >= 10 && num <= 80) {
-          setStartAge(num);
-        }
-      }
-    } catch (e) { /* ignore */ }
-  }, []);
+  // 🆕 시작 나이 — 2026-12-06 지시: 디브리핑은 모두 25세에서 동일하게 시작 (고정)
+  const [startAge] = useState(DEBRIEF_START_AGE);
 
   // ── 피드백 캐시: 같은 게임 세션에서 티어별로 한 번만 API 호출 ──
   // { 0: "무료 텍스트", 1: "상세 텍스트", 2: "프리미엄 텍스트" }
@@ -13388,11 +13523,11 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
   // ⚪ 중립 (교육적 평가 불필요):
   //   - BABY (선택 영역 아님)
   //   - PAYDAY (자동)
-  const computeBestWorstPaths = (turnLogData, totalTurns) => {
+  const computeBestWorstPaths = (turnLogData, totalTurns, startAge = DEBRIEF_START_AGE) => {
     if (!turnLogData || turnLogData.length === 0) {
       return {
-        bestPath: [{ turn: 1, age: 20, cf: 0, asset: 0, note: "기록 없음" }],
-        worstPath: [{ turn: 1, age: 20, cf: 0, asset: 0, note: "기록 없음" }],
+        bestPath: [{ turn: 1, age: startAge, cf: 0, asset: 0, note: "기록 없음" }],
+        worstPath: [{ turn: 1, age: startAge, cf: 0, asset: 0, note: "기록 없음" }],
       };
     }
 
@@ -13854,7 +13989,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
     // 경로가 없으면 기본값 (시작점 추가)
     const addStartPoint = (path) => {
       if (path.length === 0 || path[0].turn > 1) {
-        path.unshift({ turn: 1, age: 20, cf: 0, asset: 0, note: "출발 (20세)" });
+        path.unshift({ turn: 1, age: startAge, cf: 0, asset: 0, note: `출발 (${startAge}세)` });
       }
       return path;
     };
@@ -13882,14 +14017,14 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
     if (bestPath.length <= 2 && worstPath.length <= 2 && bestCF === 0 && worstCF === 0 && bestAsset === 0 && worstAsset === 0) {
       return {
         bestPath: [
-          { turn: 1, age: 20, cf: 0, asset: 0, note: "출발 (20세)" },
+          { turn: 1, age: startAge, cf: 0, asset: 0, note: `출발 (${startAge}세)` },
           { turn: Math.floor(totalTurns / 3), age: ageAtTurn(Math.floor(totalTurns / 3)), cf: 100, asset: 5000, note: "저축 + 첫 자산 매수" },
           { turn: Math.floor(totalTurns / 2), age: ageAtTurn(Math.floor(totalTurns / 2)), cf: 300, asset: 15000, note: "현금흐름 자산 확장" },
           { turn: Math.floor(totalTurns * 2 / 3), age: ageAtTurn(Math.floor(totalTurns * 2 / 3)), cf: 600, asset: 35000, note: "사업체 매수 (B사분면)" },
           { turn: totalTurns, age: ageAtTurn(totalTurns), cf: 1000, asset: 60000, note: "다양한 행동이 있었다면" },
         ],
         worstPath: [
-          { turn: 1, age: 20, cf: 0, asset: 0, note: "출발 (20세)" },
+          { turn: 1, age: startAge, cf: 0, asset: 0, note: `출발 (${startAge}세)` },
           { turn: Math.floor(totalTurns / 3), age: ageAtTurn(Math.floor(totalTurns / 3)), cf: 0, asset: 0, note: "저축도 투자도 없음" },
           { turn: Math.floor(totalTurns / 2), age: ageAtTurn(Math.floor(totalTurns / 2)), cf: 0, asset: 0, note: "기회 계속 패스" },
           { turn: totalTurns, age: ageAtTurn(totalTurns), cf: 0, asset: 0, note: "행동 없이 시간만 흘렀다면" },
@@ -14287,21 +14422,21 @@ ${simText}
 Return EXACTLY this JSON:
 {
   "phases": [
-${turns <= 8 ? `    {"title": "출발과 탐색", "age": "20~30세", "turns": "T1~T${Math.ceil(turns*0.3)}", "cards": "what happened", "verdict": "insight"},
-    {"title": "선택의 갈림길", "age": "30~40세", "turns": "T${Math.ceil(turns*0.3)+1}~T${Math.ceil(turns*0.6)}", "cards": "what happened", "verdict": "insight"},
-    {"title": "결과와 교훈", "age": "40~60세", "turns": "T${Math.ceil(turns*0.6)+1}~T${turns}", "cards": "what happened and what was missed", "verdict": "insight about unexplored opportunities"}`
-  : turns <= 12 ? `    {"title": "사회 초년생", "age": "20~30세", "turns": "T1~T${Math.ceil(turns*0.25)}", "cards": "summary", "verdict": "insight"},
-    {"title": "자산 형성기", "age": "30~38세", "turns": "T${Math.ceil(turns*0.25)+1}~T${Math.ceil(turns*0.5)}", "cards": "summary", "verdict": "insight"},
-    {"title": "성장과 전환", "age": "38~46세", "turns": "T${Math.ceil(turns*0.5)+1}~T${Math.ceil(turns*0.75)}", "cards": "summary", "verdict": "insight"},
-    {"title": "수확과 정리", "age": "46~60세", "turns": "T${Math.ceil(turns*0.75)+1}~T${turns}", "cards": "summary", "verdict": "insight"}`
-  : `    {"title": "사회 초년생", "age": "20~28세", "turns": "T1~T${Math.ceil(turns*0.2)}", "cards": "summary", "verdict": "insight"},
-    {"title": "자산 형성기", "age": "28~36세", "turns": "T${Math.ceil(turns*0.2)+1}~T${Math.ceil(turns*0.4)}", "cards": "summary", "verdict": "insight"},
-    {"title": "성장과 위기", "age": "36~44세", "turns": "T${Math.ceil(turns*0.4)+1}~T${Math.ceil(turns*0.6)}", "cards": "summary", "verdict": "insight"},
-    {"title": "성숙과 전환", "age": "44~52세", "turns": "T${Math.ceil(turns*0.6)+1}~T${Math.ceil(turns*0.8)}", "cards": "summary", "verdict": "insight"},
-    {"title": "수확과 정리", "age": "52~60세", "turns": "T${Math.ceil(turns*0.8)+1}~T${turns}", "cards": "summary", "verdict": "insight"}`}
+${turns <= 8 ? `    {"title": "출발과 탐색", "age": "${startAge}~${startAge+10}세", "turns": "T1~T${Math.ceil(turns*0.3)}", "cards": "what happened", "verdict": "insight"},
+    {"title": "선택의 갈림길", "age": "${startAge+10}~${startAge+20}세", "turns": "T${Math.ceil(turns*0.3)+1}~T${Math.ceil(turns*0.6)}", "cards": "what happened", "verdict": "insight"},
+    {"title": "결과와 교훈", "age": "${startAge+20}~${startAge+40}세", "turns": "T${Math.ceil(turns*0.6)+1}~T${turns}", "cards": "what happened and what was missed", "verdict": "insight about unexplored opportunities"}`
+  : turns <= 12 ? `    {"title": "사회 초년생", "age": "${startAge}~${startAge+10}세", "turns": "T1~T${Math.ceil(turns*0.25)}", "cards": "summary", "verdict": "insight"},
+    {"title": "자산 형성기", "age": "${startAge+10}~${startAge+18}세", "turns": "T${Math.ceil(turns*0.25)+1}~T${Math.ceil(turns*0.5)}", "cards": "summary", "verdict": "insight"},
+    {"title": "성장과 전환", "age": "${startAge+18}~${startAge+26}세", "turns": "T${Math.ceil(turns*0.5)+1}~T${Math.ceil(turns*0.75)}", "cards": "summary", "verdict": "insight"},
+    {"title": "수확과 정리", "age": "${startAge+26}~${startAge+40}세", "turns": "T${Math.ceil(turns*0.75)+1}~T${turns}", "cards": "summary", "verdict": "insight"}`
+  : `    {"title": "사회 초년생", "age": "${startAge}~${startAge+8}세", "turns": "T1~T${Math.ceil(turns*0.2)}", "cards": "summary", "verdict": "insight"},
+    {"title": "자산 형성기", "age": "${startAge+8}~${startAge+16}세", "turns": "T${Math.ceil(turns*0.2)+1}~T${Math.ceil(turns*0.4)}", "cards": "summary", "verdict": "insight"},
+    {"title": "성장과 위기", "age": "${startAge+16}~${startAge+24}세", "turns": "T${Math.ceil(turns*0.4)+1}~T${Math.ceil(turns*0.6)}", "cards": "summary", "verdict": "insight"},
+    {"title": "성숙과 전환", "age": "${startAge+24}~${startAge+32}세", "turns": "T${Math.ceil(turns*0.6)+1}~T${Math.ceil(turns*0.8)}", "cards": "summary", "verdict": "insight"},
+    {"title": "수확과 정리", "age": "${startAge+32}~${startAge+40}세", "turns": "T${Math.ceil(turns*0.8)+1}~T${turns}", "cards": "summary", "verdict": "insight"}`}
   ],
-  "bestPath": [{"turn":1,"age":20,"cf":0,"asset":0,"note":"최선"}],
-  "worstPath": [{"turn":1,"age":20,"cf":0,"asset":0,"note":"최악"}],
+  "bestPath": [{"turn":1,"age":${startAge},"cf":0,"asset":0,"note":"최선"}],
+  "worstPath": [{"turn":1,"age":${startAge},"cf":0,"asset":0,"note":"최악"}],
   "lessons": ["lesson1", "lesson2", "lesson3", "lesson4", "lesson5"],
   "finalQuestion": "debriefing question",
   "timeAnalysis": {
@@ -14619,7 +14754,7 @@ RULES:
     return (
       <div ref={debRef} style={{ marginTop: 24 }}>
         <button
-          onClick={() => setShowAgeModal(true)}
+          onClick={() => runAnalysis()}
           style={{
             width: "100%", padding: 18, borderRadius: 14, border: "none", cursor: "pointer",
             background: "linear-gradient(135deg, #B87A14, #C0392B)", color: "#fff",
@@ -14628,28 +14763,9 @@ RULES:
         >
            디브리핑 분석 시작
         </button>
-
-        {/* 시작 나이 입력 모달 */}
-        {showAgeModal && (
-          <StartAgeModal
-            initialAge={startAge}
-            onConfirm={(age) => {
-              setStartAge(age);
-              try {
-                window.localStorage.setItem("cashflow:userStartAge", String(age));
-              } catch (e) { /* ignore */ }
-              setShowAgeModal(false);
-              runAnalysis();
-            }}
-            onSkip={() => {
-              // 건너뛰기: 기본 20세 유지하고 분석 시작
-              setStartAge(20);
-              setShowAgeModal(false);
-              runAnalysis();
-            }}
-            onCancel={() => setShowAgeModal(false)}
-          />
-        )}
+        <div style={{ fontSize: 10.5, color: "var(--text-3)", marginTop: 8 }}>
+          모든 디브리핑은 25세에서 출발하는 것으로 동일하게 계산됩니다
+        </div>
       </div>
     );
   }
