@@ -2340,6 +2340,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
       {debriefModal && (
         <DebriefResultModal
           modal={debriefModal}
+          trajectoryPoints={trajectoryPoints}
           onClose={() => setDebriefModal(null)}
         />
       )}
@@ -2358,7 +2359,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
 /* ═══════════════════════════════════════════════════
    디브리핑 결과 표시 모달
 ═══════════════════════════════════════════════════ */
-function DebriefResultModal({ modal, onClose }) {
+function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
   const { game, tier, text, analysis, generatedAt, loading, error, savedReplay } = modal;
 
   const TIER_LABEL = {
@@ -3052,6 +3053,20 @@ function DebriefResultModal({ modal, onClose }) {
             }}
           > 닫기</button>
         </div>
+
+        {/* 🆕 성향 궤적 — 이 화면에서도 지난 판과의 위치를 바로 본다 */}
+        {!loading && !error && trajectoryPoints.length > 0 && (
+          <div style={{ marginBottom: 12 }}>
+            <PersonaTrajectoryCard
+              points={trajectoryPoints}
+              summary={summarizeTrajectory(trajectoryPoints)}
+              title="성향 궤적"
+              subtitle="지난 판들과 이어서 그린 위치 · X축 안정성 · Y축 성취도"
+              compact
+              embedded
+            />
+          </div>
+        )}
 
         {/* 본문 */}
         <div style={{ flex: 1, overflowY: "auto", minHeight: 100 }}>
