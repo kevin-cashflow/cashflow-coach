@@ -387,10 +387,10 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
 
   const tierLabel = (tier) => {
     const labels = {
-      free: { icon: "💬", color: "#86efac" },
-      detailed: { icon: "📝", color: "#93c5fd" },
-      premium: { icon: "💎", color: "#c4b5fd" },
-      analysis: { icon: "📊", color: "#fbbf24" },
+      free: { icon: "💬", color: "#3F7C61" },
+      detailed: { icon: "📝", color: "#4A76A0" },
+      premium: { icon: "💎", color: "#7E6FB0" },
+      analysis: { icon: "📊", color: "#BC841B" },
     };
     return labels[tier] || labels.analysis;
   };
@@ -399,14 +399,14 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
     return (
       <div style={{ maxWidth: 560, margin: "0 auto", padding: "40px 16px", textAlign: "center" }}>
         <div style={{ fontSize: 32, marginBottom: 12 }}>🔒</div>
-        <div style={{ fontSize: 14, color: "#a1a1aa" }}>관리자 권한이 필요합니다.</div>
+        <div style={{ fontSize: 14, color: "var(--text-3)" }}>관리자 권한이 필요합니다.</div>
       </div>
     );
   }
 
   if (loading) {
     return (
-      <div style={{ maxWidth: 560, margin: "0 auto", padding: "40px 16px", textAlign: "center", color: "#71717a", fontSize: 13 }}>
+      <div style={{ maxWidth: 560, margin: "0 auto", padding: "40px 16px", textAlign: "center", color: "var(--text-2)", fontSize: 13 }}>
         관리자 데이터 불러오는 중...
       </div>
     );
@@ -416,10 +416,10 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
     <div style={{ maxWidth: 560, margin: "0 auto", padding: "20px 16px" }}>
       {/* 헤더 */}
       <div style={{ marginBottom: 20 }}>
-        <div style={{ fontSize: 10, fontWeight: 800, color: "#f59e0b", letterSpacing: 2, marginBottom: 4 }}>
+        <div style={{ fontSize: 10, fontWeight: 800, color: "#B87A14", letterSpacing: 2, marginBottom: 4 }}>
           🔑 ADMIN PANEL
         </div>
-        <h2 style={{ fontSize: 20, fontWeight: 900, color: "#fafafa", margin: 0 }}>
+        <h2 style={{ fontSize: 20, fontWeight: 900, color: "var(--text-1)", margin: 0 }}>
           ⚙️ 관리자 대시보드
         </h2>
       </div>
@@ -429,9 +429,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
         <div style={{
           padding: 10,
           borderRadius: 8,
-          background: "#14532d30",
-          border: "1px solid #16a34a50",
-          color: "#86efac",
+          background: "#2E6F5E30",
+          border: "1px solid #27695150",
+          color: "#3F7C61",
           fontSize: 12,
           marginBottom: 14,
         }}>
@@ -442,9 +442,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
         <div style={{
           padding: 10,
           borderRadius: 8,
-          background: "#7f1d1d30",
-          border: "1px solid #dc262650",
-          color: "#fca5a5",
+          background: "#9E443630",
+          border: "1px solid #AD342750",
+          color: "#B4574A",
           fontSize: 12,
           marginBottom: 14,
         }}>
@@ -458,33 +458,33 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
           marginBottom: 16,
           padding: 14,
           borderRadius: 12,
-          background: "#111118",
-          border: "1px solid #27272a",
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
         }}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: "#fafafa", marginBottom: 10 }}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: "var(--text-1)", marginBottom: 10 }}>
             📊 현황 요약
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-            <div style={{ padding: 10, background: "#18181b", borderRadius: 6 }}>
-              <div style={{ fontSize: 10, color: "#71717a" }}>총 회원</div>
-              <div style={{ fontSize: 18, fontWeight: 800, color: "#93c5fd" }}>{stats.totalUsers}명</div>
-              <div style={{ fontSize: 9, color: "#52525b" }}>활성 {stats.activeUsers}명</div>
+            <div style={{ padding: 10, background: "var(--surface-2)", borderRadius: 6 }}>
+              <div style={{ fontSize: 10, color: "var(--text-2)" }}>총 회원</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "#4A76A0" }}>{stats.totalUsers}명</div>
+              <div style={{ fontSize: 9, color: "var(--text-3b)" }}>활성 {stats.activeUsers}명</div>
             </div>
-            <div style={{ padding: 10, background: "#18181b", borderRadius: 6 }}>
-              <div style={{ fontSize: 10, color: "#71717a" }}>총 게임</div>
-              <div style={{ fontSize: 18, fontWeight: 800, color: "#86efac" }}>{stats.totalGames}건</div>
-              <div style={{ fontSize: 9, color: "#52525b" }}>대회 {stats.contestGames}건</div>
+            <div style={{ padding: 10, background: "var(--surface-2)", borderRadius: 6 }}>
+              <div style={{ fontSize: 10, color: "var(--text-2)" }}>총 게임</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "#3F7C61" }}>{stats.totalGames}건</div>
+              <div style={{ fontSize: 9, color: "var(--text-3b)" }}>대회 {stats.contestGames}건</div>
             </div>
-            <div style={{ padding: 10, background: "#18181b", borderRadius: 6 }}>
-              <div style={{ fontSize: 10, color: "#71717a" }}>디브리핑 총계</div>
-              <div style={{ fontSize: 18, fontWeight: 800, color: "#fde68a" }}>{stats.totalDebriefs}건</div>
+            <div style={{ padding: 10, background: "var(--surface-2)", borderRadius: 6 }}>
+              <div style={{ fontSize: 10, color: "var(--text-2)" }}>디브리핑 총계</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "#8C6412" }}>{stats.totalDebriefs}건</div>
             </div>
-            <div style={{ padding: 10, background: "#18181b", borderRadius: 6 }}>
-              <div style={{ fontSize: 10, color: "#71717a" }}>추정 토큰 비용</div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: "#fca5a5" }}>
+            <div style={{ padding: 10, background: "var(--surface-2)", borderRadius: 6 }}>
+              <div style={{ fontSize: 10, color: "var(--text-2)" }}>추정 토큰 비용</div>
+              <div style={{ fontSize: 16, fontWeight: 800, color: "#B4574A" }}>
                 ${stats.estimatedCostUsd.toFixed(2)}
               </div>
-              <div style={{ fontSize: 9, color: "#52525b" }}>≈ {stats.estimatedCostKrw.toLocaleString()}원</div>
+              <div style={{ fontSize: 9, color: "var(--text-3b)" }}>≈ {stats.estimatedCostKrw.toLocaleString()}원</div>
             </div>
           </div>
         </div>
@@ -499,10 +499,10 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
           background: "linear-gradient(135deg, #0f172a, #1e293b)",
           border: "1px solid #334155",
         }}>
-          <div style={{ fontSize: 12, fontWeight: 800, color: "#fafafa", marginBottom: 8 }}>
+          <div style={{ fontSize: 12, fontWeight: 800, color: "var(--text-1)", marginBottom: 8 }}>
             💰 수익 추정
           </div>
-          <div style={{ fontSize: 11, color: "#a1a1aa", lineHeight: 1.8 }}>
+          <div style={{ fontSize: 11, color: "var(--text-3)", lineHeight: 1.8 }}>
             💬 무료: {stats.byTier.free || 0}건
             <span style={{ marginLeft: 8 }}>📝 상세($9): {stats.byTier.detailed || 0}건</span>
             <span style={{ marginLeft: 8 }}>💎 프리미엄($20): {stats.byTier.premium || 0}건</span>
@@ -513,15 +513,15 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
             background: "#0f172a",
             borderRadius: 6,
             fontSize: 13,
-            color: "#fde68a",
+            color: "#8C6412",
             textAlign: "center",
           }}>
             예상 수익: <strong>${stats.totalRevenueUsd}</strong>
-            <span style={{ fontSize: 11, color: "#a1a1aa", marginLeft: 8 }}>
+            <span style={{ fontSize: 11, color: "var(--text-3)", marginLeft: 8 }}>
               ≈ {stats.totalRevenueKrw.toLocaleString()}원
             </span>
           </div>
-          <div style={{ fontSize: 9, color: "#71717a", marginTop: 6, textAlign: "center" }}>
+          <div style={{ fontSize: 9, color: "var(--text-2)", marginTop: 6, textAlign: "center" }}>
             ※ 실제 결제 시스템 미도입 상태의 예상치 (Toss Payments 연동 예정)
           </div>
         </div>
@@ -533,11 +533,11 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
           marginBottom: 14,
           padding: 14,
           borderRadius: 12,
-          background: "#111118",
-          border: "1px solid #27272a",
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
         }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <div style={{ fontSize: 13, fontWeight: 800, color: "#fafafa" }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)" }}>
               🏆 대회 설정
             </div>
             <button
@@ -546,7 +546,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                 padding: "4px 10px",
                 borderRadius: 6,
                 border: "none",
-                background: config.contest_enabled ? "#16a34a" : "#52525b",
+                background: config.contest_enabled ? "#276951" : "var(--text-3b)",
                 color: "#fff",
                 fontSize: 10,
                 fontWeight: 700,
@@ -558,14 +558,14 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            <span style={{ fontSize: 11, color: "#a1a1aa", minWidth: 70 }}>비밀번호:</span>
+            <span style={{ fontSize: 11, color: "var(--text-3)", minWidth: 70 }}>비밀번호:</span>
             <code style={{ 
               flex: 1,
               padding: "4px 8px", 
-              background: "#0a0a0f", 
+              background: "var(--bg)", 
               borderRadius: 4,
               fontSize: 11, 
-              color: "#fde68a",
+              color: "#8C6412",
               fontFamily: "monospace",
             }}>
               {showPw.contest ? config.contest_password : "••••••••••"}
@@ -575,9 +575,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
               style={{
                 padding: "4px 8px",
                 borderRadius: 4,
-                border: "1px solid #27272a",
+                border: "1px solid var(--border)",
                 background: "transparent",
-                color: "#a1a1aa",
+                color: "var(--text-3)",
                 fontSize: 10,
                 cursor: "pointer",
               }}
@@ -590,7 +590,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                 padding: "4px 10px",
                 borderRadius: 4,
                 border: "none",
-                background: "#3b82f6",
+                background: "#3A6EA5",
                 color: "#fff",
                 fontSize: 10,
                 fontWeight: 700,
@@ -602,7 +602,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
           </div>
           
           {editingPw === "contest" && (
-            <div style={{ marginTop: 8, padding: 10, background: "#18181b", borderRadius: 6 }}>
+            <div style={{ marginTop: 8, padding: 10, background: "var(--surface-2)", borderRadius: 6 }}>
               <input
                 type="text"
                 value={newPw}
@@ -613,17 +613,17 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                   width: "100%",
                   padding: "8px 10px",
                   borderRadius: 6,
-                  border: "1px solid #27272a",
-                  background: "#0a0a0f",
-                  color: "#fafafa",
+                  border: "1px solid var(--border)",
+                  background: "var(--bg)",
+                  color: "var(--text-1)",
                   fontSize: 12,
                   marginBottom: 6,
                   boxSizing: "border-box",
                 }}
               />
               <div style={{ display: "flex", gap: 6 }}>
-                <button onClick={() => { setEditingPw(null); setNewPw(""); }} style={{ flex: 1, padding: 8, borderRadius: 4, border: "1px solid #27272a", background: "transparent", color: "#a1a1aa", fontSize: 11, cursor: "pointer" }}>취소</button>
-                <button onClick={() => savePassword("contest")} style={{ flex: 2, padding: 8, borderRadius: 4, border: "none", background: "#16a34a", color: "#fff", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>저장</button>
+                <button onClick={() => { setEditingPw(null); setNewPw(""); }} style={{ flex: 1, padding: 8, borderRadius: 4, border: "1px solid var(--border)", background: "transparent", color: "var(--text-3)", fontSize: 11, cursor: "pointer" }}>취소</button>
+                <button onClick={() => savePassword("contest")} style={{ flex: 2, padding: 8, borderRadius: 4, border: "none", background: "#276951", color: "#fff", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>저장</button>
               </div>
             </div>
           )}
@@ -636,11 +636,11 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
           marginBottom: 14,
           padding: 14,
           borderRadius: 12,
-          background: "#111118",
-          border: "1px solid #27272a",
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
         }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <div style={{ fontSize: 13, fontWeight: 800, color: "#fafafa" }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)" }}>
               📊 디브리핑 게이트
             </div>
             <button
@@ -649,7 +649,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                 padding: "4px 10px",
                 borderRadius: 6,
                 border: "none",
-                background: config.debrief_gate_enabled ? "#16a34a" : "#52525b",
+                background: config.debrief_gate_enabled ? "#276951" : "var(--text-3b)",
                 color: "#fff",
                 fontSize: 10,
                 fontWeight: 700,
@@ -661,14 +661,14 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            <span style={{ fontSize: 11, color: "#a1a1aa", minWidth: 70 }}>비밀번호:</span>
+            <span style={{ fontSize: 11, color: "var(--text-3)", minWidth: 70 }}>비밀번호:</span>
             <code style={{
               flex: 1,
               padding: "4px 8px", 
-              background: "#0a0a0f", 
+              background: "var(--bg)", 
               borderRadius: 4,
               fontSize: 11, 
-              color: "#fde68a",
+              color: "#8C6412",
               fontFamily: "monospace",
             }}>
               {showPw.debrief ? config.debrief_password : "••••••••••"}
@@ -678,9 +678,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
               style={{
                 padding: "4px 8px",
                 borderRadius: 4,
-                border: "1px solid #27272a",
+                border: "1px solid var(--border)",
                 background: "transparent",
-                color: "#a1a1aa",
+                color: "var(--text-3)",
                 fontSize: 10,
                 cursor: "pointer",
               }}
@@ -693,7 +693,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                 padding: "4px 10px",
                 borderRadius: 4,
                 border: "none",
-                background: "#f59e0b",
+                background: "#B87A14",
                 color: "#000",
                 fontSize: 10,
                 fontWeight: 700,
@@ -705,7 +705,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
           </div>
           
           {editingPw === "debrief" && (
-            <div style={{ marginTop: 8, padding: 10, background: "#18181b", borderRadius: 6 }}>
+            <div style={{ marginTop: 8, padding: 10, background: "var(--surface-2)", borderRadius: 6 }}>
               <input
                 type="text"
                 value={newPw}
@@ -716,17 +716,17 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                   width: "100%",
                   padding: "8px 10px",
                   borderRadius: 6,
-                  border: "1px solid #27272a",
-                  background: "#0a0a0f",
-                  color: "#fafafa",
+                  border: "1px solid var(--border)",
+                  background: "var(--bg)",
+                  color: "var(--text-1)",
                   fontSize: 12,
                   marginBottom: 6,
                   boxSizing: "border-box",
                 }}
               />
               <div style={{ display: "flex", gap: 6 }}>
-                <button onClick={() => { setEditingPw(null); setNewPw(""); }} style={{ flex: 1, padding: 8, borderRadius: 4, border: "1px solid #27272a", background: "transparent", color: "#a1a1aa", fontSize: 11, cursor: "pointer" }}>취소</button>
-                <button onClick={() => savePassword("debrief")} style={{ flex: 2, padding: 8, borderRadius: 4, border: "none", background: "#16a34a", color: "#fff", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>저장</button>
+                <button onClick={() => { setEditingPw(null); setNewPw(""); }} style={{ flex: 1, padding: 8, borderRadius: 4, border: "1px solid var(--border)", background: "transparent", color: "var(--text-3)", fontSize: 11, cursor: "pointer" }}>취소</button>
+                <button onClick={() => savePassword("debrief")} style={{ flex: 2, padding: 8, borderRadius: 4, border: "none", background: "#276951", color: "#fff", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>저장</button>
               </div>
             </div>
           )}
@@ -738,10 +738,10 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
         marginBottom: 14,
         padding: 14,
         borderRadius: 12,
-        background: "#111118",
-        border: "1px solid #27272a",
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
       }}>
-        <div style={{ fontSize: 13, fontWeight: 800, color: "#fafafa", marginBottom: 10 }}>
+        <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)", marginBottom: 10 }}>
           🏅 랭킹 관리
         </div>
         <div style={{ display: "flex", gap: 6 }}>
@@ -751,9 +751,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
               flex: 1,
               padding: "10px",
               borderRadius: 6,
-              border: "1px solid #27272a",
-              background: "#18181b",
-              color: "#86efac",
+              border: "1px solid var(--border)",
+              background: "var(--surface-2)",
+              color: "#3F7C61",
               fontSize: 11,
               fontWeight: 700,
               cursor: "pointer",
@@ -767,9 +767,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
               flex: 1,
               padding: "10px",
               borderRadius: 6,
-              border: "1px solid #27272a",
-              background: "#18181b",
-              color: "#fca5a5",
+              border: "1px solid var(--border)",
+              background: "var(--surface-2)",
+              color: "#B4574A",
               fontSize: 11,
               fontWeight: 700,
               cursor: "pointer",
@@ -778,7 +778,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
             🔄 대회 랭킹 리셋
           </button>
         </div>
-        <div style={{ fontSize: 10, color: "#71717a", marginTop: 8, textAlign: "center" }}>
+        <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 8, textAlign: "center" }}>
           ⚠️ 리셋 시 게임 기록은 보존되고 랭킹 집계에서만 제외됩니다
         </div>
       </div>
@@ -788,15 +788,15 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
         marginBottom: 14,
         padding: 14,
         borderRadius: 12,
-        background: "linear-gradient(135deg, #111118, #18181b)",
+        background: "linear-gradient(135deg, var(--surface), var(--surface-2))",
         border: "1px solid #FFD70040",
       }}>
-        <div style={{ fontSize: 13, fontWeight: 800, color: "#fde68a", marginBottom: 10 }}>
+        <div style={{ fontSize: 13, fontWeight: 800, color: "#8C6412", marginBottom: 10 }}>
           🎓 코칭딜러 코드 발급
         </div>
 
         {/* 발급 폼 */}
-        <div style={{ marginBottom: 14, padding: 12, background: "#0a0a0f", borderRadius: 8 }}>
+        <div style={{ marginBottom: 14, padding: 12, background: "var(--bg)", borderRadius: 8 }}>
           <input
             type="email"
             value={issueEmail}
@@ -806,9 +806,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
               width: "100%",
               padding: "8px 10px",
               borderRadius: 6,
-              border: "1px solid #27272a",
-              background: "#111118",
-              color: "#fafafa",
+              border: "1px solid var(--border)",
+              background: "var(--surface)",
+              color: "var(--text-1)",
               fontSize: 12,
               marginBottom: 8,
               boxSizing: "border-box",
@@ -822,9 +822,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                 flex: 1,
                 padding: "8px",
                 borderRadius: 6,
-                border: `1px solid ${issueCredential === "master" ? "#FFD700" : "#27272a"}`,
+                border: `1px solid ${issueCredential === "master" ? "#FFD700" : "var(--border)"}`,
                 background: issueCredential === "master" ? "#B8860B30" : "transparent",
-                color: issueCredential === "master" ? "#FFD700" : "#71717a",
+                color: issueCredential === "master" ? "#FFD700" : "var(--text-2)",
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: "pointer",
@@ -838,9 +838,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                 flex: 1,
                 padding: "8px",
                 borderRadius: 6,
-                border: `1px solid ${issueCredential === "dealer" ? "#3b82f6" : "#27272a"}`,
-                background: issueCredential === "dealer" ? "#1e3a8a30" : "transparent",
-                color: issueCredential === "dealer" ? "#60a5fa" : "#71717a",
+                border: `1px solid ${issueCredential === "dealer" ? "#3A6EA5" : "var(--border)"}`,
+                background: issueCredential === "dealer" ? "#2F5F8F30" : "transparent",
+                color: issueCredential === "dealer" ? "#4C7EB2" : "var(--text-2)",
                 fontSize: 11,
                 fontWeight: 700,
                 cursor: "pointer",
@@ -858,7 +858,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
               padding: 10,
               borderRadius: 6,
               border: "none",
-              background: issueLoading ? "#52525b" : "linear-gradient(135deg, #eab308, #f59e0b)",
+              background: issueLoading ? "var(--text-3b)" : "linear-gradient(135deg, #A87C0C, #B87A14)",
               color: "#000",
               fontSize: 12,
               fontWeight: 800,
@@ -873,7 +873,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
         {/* 발급된 코드 목록 */}
         {codes.length > 0 && (
           <div>
-            <div style={{ fontSize: 11, color: "#a1a1aa", marginBottom: 8 }}>
+            <div style={{ fontSize: 11, color: "var(--text-3)", marginBottom: 8 }}>
               📋 발급된 코드 ({codes.length}건)
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 300, overflowY: "auto" }}>
@@ -883,10 +883,10 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                 const isExpired = c.expires_at && new Date(c.expires_at) < new Date();
                 const status = isCancelled ? "cancelled" : isUsed ? "used" : isExpired ? "expired" : "active";
                 const statusColor = {
-                  cancelled: "#71717a",
-                  used: "#86efac",
-                  expired: "#fb923c",
-                  active: "#fde68a",
+                  cancelled: "var(--text-2)",
+                  used: "#3F7C61",
+                  expired: "#C4703A",
+                  active: "#8C6412",
                 };
                 const statusIcon = {
                   cancelled: "🚫",
@@ -902,7 +902,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                 return (
                   <div key={c.id} style={{
                     padding: "8px 10px",
-                    background: "#18181b",
+                    background: "var(--surface-2)",
                     borderRadius: 6,
                     border: `1px solid ${statusColor[status]}30`,
                   }}>
@@ -921,8 +921,8 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                         fontSize: 9,
                         padding: "1px 6px",
                         borderRadius: 4,
-                        background: c.credential === "master" ? "#B8860B30" : "#1e3a8a30",
-                        color: c.credential === "master" ? "#FFD700" : "#60a5fa",
+                        background: c.credential === "master" ? "#B8860B30" : "#2F5F8F30",
+                        color: c.credential === "master" ? "#FFD700" : "#4C7EB2",
                         fontWeight: 700,
                       }}>
                         {c.credential === "master" ? "🎓 마스터 강사" : "🎯 코칭딜러"}
@@ -934,9 +934,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                             style={{
                               padding: "2px 8px",
                               borderRadius: 4,
-                              border: "1px solid #27272a",
+                              border: "1px solid var(--border)",
                               background: "transparent",
-                              color: "#a1a1aa",
+                              color: "var(--text-3)",
                               fontSize: 9,
                               cursor: "pointer",
                             }}
@@ -948,9 +948,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                             style={{
                               padding: "2px 8px",
                               borderRadius: 4,
-                              border: "1px solid #dc262650",
+                              border: "1px solid #AD342750",
                               background: "transparent",
-                              color: "#fca5a5",
+                              color: "#B4574A",
                               fontSize: 9,
                               cursor: "pointer",
                             }}
@@ -960,16 +960,16 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                         </div>
                       )}
                     </div>
-                    <div style={{ fontSize: 10, color: "#71717a" }}>
+                    <div style={{ fontSize: 10, color: "var(--text-2)" }}>
                       {c.target_email}
                       {daysLeft !== null && (
-                        <span style={{ marginLeft: 8, color: daysLeft < 7 ? "#fb923c" : "#71717a" }}>
+                        <span style={{ marginLeft: 8, color: daysLeft < 7 ? "#C4703A" : "var(--text-2)" }}>
                           · ⏰ {daysLeft}일 남음
                         </span>
                       )}
-                      {isUsed && <span style={{ marginLeft: 8, color: "#86efac" }}>· 사용됨 ({formatDate(c.used_at)})</span>}
+                      {isUsed && <span style={{ marginLeft: 8, color: "#3F7C61" }}>· 사용됨 ({formatDate(c.used_at)})</span>}
                       {isCancelled && <span style={{ marginLeft: 8 }}>· 취소됨</span>}
-                      {isExpired && !isUsed && !isCancelled && <span style={{ marginLeft: 8, color: "#fb923c" }}>· 만료</span>}
+                      {isExpired && !isUsed && !isCancelled && <span style={{ marginLeft: 8, color: "#C4703A" }}>· 만료</span>}
                     </div>
                   </div>
                 );
@@ -984,10 +984,10 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
         <div style={{
           padding: 14,
           borderRadius: 12,
-          background: "#111118",
-          border: "1px solid #27272a",
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
         }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: "#fafafa", marginBottom: 10 }}>
+          <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)", marginBottom: 10 }}>
             📋 최근 디브리핑 로그 (20건)
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 300, overflowY: "auto" }}>
@@ -996,15 +996,15 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
               return (
                 <div key={d.id} style={{
                   padding: "6px 10px",
-                  background: "#18181b",
+                  background: "var(--surface-2)",
                   borderRadius: 4,
                   display: "flex",
                   alignItems: "center",
                   gap: 8,
                   fontSize: 11,
                 }}>
-                  <span style={{ color: "#71717a", minWidth: 60 }}>{formatDate(d.created_at)}</span>
-                  <span style={{ flex: 1, color: "#d4d4d8", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <span style={{ color: "var(--text-2)", minWidth: 60 }}>{formatDate(d.created_at)}</span>
+                  <span style={{ flex: 1, color: "var(--text-body)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {d.display_name}
                   </span>
                   <span style={{ color: t.color, fontWeight: 700 }}>
@@ -1023,8 +1023,8 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
           marginTop: 14,
           padding: 16,
           borderRadius: 12,
-          background: "#111118",
-          border: "1px solid #27272a",
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
         }}>
           <div style={{
             display: "flex",
@@ -1032,7 +1032,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
             justifyContent: "space-between",
             marginBottom: 12,
           }}>
-            <div style={{ fontSize: 13, fontWeight: 800, color: "#fafafa" }}>
+            <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)" }}>
               📋 회원 관리 ({filterMembers(members, memberSearch, memberTypeFilter).length}명 / 총 {members.length}명)
             </div>
             <button
@@ -1040,9 +1040,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
               style={{
                 padding: "4px 10px",
                 borderRadius: 4,
-                border: "1px solid #10b98140",
-                background: "#10b98120",
-                color: "#86efac",
+                border: "1px solid #2E7D6340",
+                background: "#2E7D6320",
+                color: "#3F7C61",
                 fontSize: 11,
                 cursor: "pointer",
               }}
@@ -1062,9 +1062,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                 flex: "1 1 200px",
                 padding: "6px 10px",
                 borderRadius: 6,
-                border: "1px solid #27272a",
-                background: "#0a0a0f",
-                color: "#fafafa",
+                border: "1px solid var(--border)",
+                background: "var(--bg)",
+                color: "var(--text-1)",
                 fontSize: 12,
                 outline: "none",
               }}
@@ -1075,9 +1075,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
               style={{
                 padding: "6px 10px",
                 borderRadius: 6,
-                border: "1px solid #27272a",
-                background: "#0a0a0f",
-                color: "#fafafa",
+                border: "1px solid var(--border)",
+                background: "var(--bg)",
+                color: "var(--text-1)",
                 fontSize: 12,
                 outline: "none",
                 cursor: "pointer",
@@ -1102,19 +1102,19 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
               <div key={m.user_id} style={{
                 padding: 10,
                 borderRadius: 6,
-                background: "#0a0a0f",
-                border: "1px solid #27272a",
+                background: "var(--bg)",
+                border: "1px solid var(--border)",
               }}>
                 {/* 1행: 닉네임 + 배지들 */}
                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4, flexWrap: "wrap" }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: "#fafafa" }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-1)" }}>
                     {m.nickname || "이름 없음"}
                   </div>
                   {m.is_admin && (
                     <span style={{
                       padding: "1px 6px",
                       borderRadius: 4,
-                      background: "#fbbf24",
+                      background: "#BC841B",
                       color: "#000",
                       fontSize: 9,
                       fontWeight: 900,
@@ -1123,15 +1123,15 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                     </span>
                   )}
                   {m.coach_credential === "master" && (
-                    <span style={{ fontSize: 10, color: "#fbbf24" }}>🎓 마스터</span>
+                    <span style={{ fontSize: 10, color: "#BC841B" }}>🎓 마스터</span>
                   )}
                   {m.coach_credential === "dealer" && (
-                    <span style={{ fontSize: 10, color: "#60a5fa" }}>🎯 코칭딜러</span>
+                    <span style={{ fontSize: 10, color: "#4C7EB2" }}>🎯 코칭딜러</span>
                   )}
                 </div>
 
                 {/* 2행: 실명 · 이메일 · 연락처 */}
-                <div style={{ fontSize: 11, color: "#d4d4d8", marginBottom: 3 }}>
+                <div style={{ fontSize: 11, color: "var(--text-body)", marginBottom: 3 }}>
                   {m.real_name && <span>{m.real_name} · </span>}
                   {m.email}
                   {m.phone && <span> · {m.phone}</span>}
@@ -1139,7 +1139,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
 
                 {/* 3행: 유형 · 학교/소속 */}
                 {m.user_type && (
-                  <div style={{ fontSize: 10, color: "#a1a1aa", marginBottom: 3 }}>
+                  <div style={{ fontSize: 10, color: "var(--text-3)", marginBottom: 3 }}>
                     {getUserTypeLabel(m.user_type, m.user_type_other)}
                     {m.school_name && <span> · {m.school_name}</span>}
                     {m.organization && <span> · {m.organization}</span>}
@@ -1148,7 +1148,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
 
                 {/* 4행: 통계 + 플레이 횟수 수정 버튼 + 게임 보기 버튼 */}
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <div style={{ fontSize: 10, color: "#71717a", flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 10, color: "var(--text-2)", flex: 1, minWidth: 0 }}>
                     가입: {formatDate(m.joined_at)} · 게임 {m.total_plays || 0}회
                     {m.contest_count > 0 && <span> · 대회 {m.contest_count}회</span>}
                   </div>
@@ -1173,7 +1173,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                       title="게임 이력 보기"
                       style={{
                         padding: "3px 8px", borderRadius: 4, border: "none",
-                        background: "#7c3aed40", color: "#c4b5fd",
+                        background: "#7c3aed40", color: "#7E6FB0",
                         cursor: "pointer", fontSize: 9, fontWeight: 700,
                         whiteSpace: "nowrap",
                       }}
@@ -1192,7 +1192,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                       title="플레이 횟수 수정"
                       style={{
                         padding: "3px 8px", borderRadius: 4, border: "none",
-                        background: "#1e3a8a40", color: "#93c5fd",
+                        background: "#2F5F8F40", color: "#4A76A0",
                         cursor: "pointer", fontSize: 9, fontWeight: 700,
                         whiteSpace: "nowrap",
                       }}
@@ -1203,7 +1203,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
             ))}
             
             {filterMembers(members, memberSearch, memberTypeFilter).length === 0 && (
-              <div style={{ textAlign: "center", padding: 20, color: "#71717a", fontSize: 12 }}>
+              <div style={{ textAlign: "center", padding: 20, color: "var(--text-2)", fontSize: 12 }}>
                 조건에 맞는 회원이 없습니다.
               </div>
             )}
@@ -1224,26 +1224,26 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              width: "100%", maxWidth: 420, background: "#111118",
-              borderRadius: 16, border: "1px solid #27272a", padding: 24,
+              width: "100%", maxWidth: 420, background: "var(--surface)",
+              borderRadius: 16, border: "1px solid var(--border)", padding: 24,
               maxHeight: "90vh", overflowY: "auto",
             }}
           >
             <div style={{ marginBottom: 16 }}>
-              <h2 style={{ fontSize: 16, fontWeight: 900, color: "#fafafa", margin: 0 }}>
+              <h2 style={{ fontSize: 16, fontWeight: 900, color: "var(--text-1)", margin: 0 }}>
                 ✏️ 플레이 횟수 수정
               </h2>
-              <p style={{ fontSize: 11, color: "#a1a1aa", margin: "6px 0 0" }}>
-                <strong style={{ color: "#93c5fd" }}>{adjustingMember.name}</strong> · 현재 {adjustingMember.total_plays}회
+              <p style={{ fontSize: 11, color: "var(--text-3)", margin: "6px 0 0" }}>
+                <strong style={{ color: "#4A76A0" }}>{adjustingMember.name}</strong> · 현재 {adjustingMember.total_plays}회
               </p>
-              <p style={{ fontSize: 10, color: "#71717a", margin: "8px 0 0", padding: "6px 10px", borderRadius: 6, background: "#3b82f610", border: "1px solid #3b82f620" }}>
+              <p style={{ fontSize: 10, color: "var(--text-2)", margin: "8px 0 0", padding: "6px 10px", borderRadius: 6, background: "#3A6EA510", border: "1px solid #3A6EA520" }}>
                 ℹ️ 실제 게임 세션은 보존됩니다. 조정값만 누적 저장되어 표시 횟수가 변경됩니다.
               </p>
             </div>
 
             {/* 모드 선택 */}
             <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 10, color: "#a1a1aa", display: "block", marginBottom: 4, fontWeight: 600 }}>조정 방식</label>
+              <label style={{ fontSize: 10, color: "var(--text-3)", display: "block", marginBottom: 4, fontWeight: 600 }}>조정 방식</label>
               <div style={{ display: "flex", gap: 6 }}>
                 <button
                   onClick={() => {
@@ -1252,9 +1252,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                   }}
                   style={{
                     flex: 1, padding: "8px", borderRadius: 6,
-                    border: `1px solid ${adjustMode === "set" ? "#3b82f6" : "#27272a"}`,
-                    background: adjustMode === "set" ? "#3b82f620" : "transparent",
-                    color: adjustMode === "set" ? "#93c5fd" : "#71717a",
+                    border: `1px solid ${adjustMode === "set" ? "#3A6EA5" : "var(--border)"}`,
+                    background: adjustMode === "set" ? "#3A6EA520" : "transparent",
+                    color: adjustMode === "set" ? "#4A76A0" : "var(--text-2)",
                     fontSize: 11, fontWeight: 700, cursor: "pointer",
                   }}
                 >🎯 최종 값 지정</button>
@@ -1265,9 +1265,9 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                   }}
                   style={{
                     flex: 1, padding: "8px", borderRadius: 6,
-                    border: `1px solid ${adjustMode === "delta" ? "#3b82f6" : "#27272a"}`,
-                    background: adjustMode === "delta" ? "#3b82f620" : "transparent",
-                    color: adjustMode === "delta" ? "#93c5fd" : "#71717a",
+                    border: `1px solid ${adjustMode === "delta" ? "#3A6EA5" : "var(--border)"}`,
+                    background: adjustMode === "delta" ? "#3A6EA520" : "transparent",
+                    color: adjustMode === "delta" ? "#4A76A0" : "var(--text-2)",
                     fontSize: 11, fontWeight: 700, cursor: "pointer",
                   }}
                 >➕ 증감 (±)</button>
@@ -1276,7 +1276,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
 
             {/* 값 입력 */}
             <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 10, color: "#a1a1aa", display: "block", marginBottom: 4, fontWeight: 600 }}>
+              <label style={{ fontSize: 10, color: "var(--text-3)", display: "block", marginBottom: 4, fontWeight: 600 }}>
                 {adjustMode === "set" ? "새 총 횟수" : "증감값 (음수 가능)"}
               </label>
               <input
@@ -1287,14 +1287,14 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                 disabled={adjustLoading}
                 style={{
                   width: "100%", padding: "10px 12px", borderRadius: 6,
-                  border: "1px solid #27272a", background: "#0a0a0f",
-                  color: "#fafafa", fontSize: 14, fontWeight: 700,
+                  border: "1px solid var(--border)", background: "var(--bg)",
+                  color: "var(--text-1)", fontSize: 14, fontWeight: 700,
                   outline: "none", boxSizing: "border-box",
                 }}
               />
               {/* 미리보기 */}
               {adjustValue !== "" && Number.isFinite(parseFloat(adjustValue)) && (
-                <p style={{ fontSize: 10, color: "#a1a1aa", margin: "6px 0 0" }}>
+                <p style={{ fontSize: 10, color: "var(--text-3)", margin: "6px 0 0" }}>
                   {adjustMode === "set"
                     ? `→ 표시 횟수: ${adjustingMember.total_plays}회 → ${Math.round(parseFloat(adjustValue))}회`
                     : `→ 표시 횟수: ${adjustingMember.total_plays}회 → ${adjustingMember.total_plays + Math.round(parseFloat(adjustValue))}회`}
@@ -1304,7 +1304,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
 
             {/* 사유 (선택) */}
             <div style={{ marginBottom: 16 }}>
-              <label style={{ fontSize: 10, color: "#a1a1aa", display: "block", marginBottom: 4, fontWeight: 600 }}>조정 사유 (선택)</label>
+              <label style={{ fontSize: 10, color: "var(--text-3)", display: "block", marginBottom: 4, fontWeight: 600 }}>조정 사유 (선택)</label>
               <input
                 type="text"
                 value={adjustReason}
@@ -1313,8 +1313,8 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                 disabled={adjustLoading}
                 style={{
                   width: "100%", padding: "8px 10px", borderRadius: 6,
-                  border: "1px solid #27272a", background: "#0a0a0f",
-                  color: "#e4e4e7", fontSize: 11, outline: "none", boxSizing: "border-box",
+                  border: "1px solid var(--border)", background: "var(--bg)",
+                  color: "var(--text-1b)", fontSize: 11, outline: "none", boxSizing: "border-box",
                 }}
               />
             </div>
@@ -1326,8 +1326,8 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                 disabled={adjustLoading}
                 style={{
                   flex: 1, padding: "10px", borderRadius: 8,
-                  border: "1px solid #27272a", background: "transparent",
-                  color: "#a1a1aa", fontSize: 12, fontWeight: 700,
+                  border: "1px solid var(--border)", background: "transparent",
+                  color: "var(--text-3)", fontSize: 12, fontWeight: 700,
                   cursor: adjustLoading ? "not-allowed" : "pointer",
                   opacity: adjustLoading ? 0.5 : 1,
                 }}
@@ -1382,7 +1382,7 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
                 disabled={adjustLoading || adjustValue === ""}
                 style={{
                   flex: 2, padding: "10px", borderRadius: 8, border: "none",
-                  background: adjustLoading ? "#1e3a8a" : "#3b82f6",
+                  background: adjustLoading ? "#2F5F8F" : "#3A6EA5",
                   color: "#fff", fontSize: 13, fontWeight: 800,
                   cursor: (adjustLoading || adjustValue === "") ? "not-allowed" : "pointer",
                   opacity: adjustValue === "" ? 0.5 : 1,
@@ -1707,28 +1707,28 @@ function AdminMemberGamesModal({ member, adminUser, onClose }) {
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          background: "#0a0a0f", borderRadius: 16,
+          background: "var(--bg)", borderRadius: 16,
           padding: 0, maxWidth: 720, width: "100%",
           maxHeight: "92vh", overflow: "hidden",
           display: "flex", flexDirection: "column",
-          border: "1px solid #27272a",
+          border: "1px solid var(--border)",
         }}
       >
         {/* 헤더: 회원 정보 */}
-        <div style={{ padding: "18px 20px", borderBottom: "1px solid #27272a", background: "linear-gradient(135deg, #7c3aed15, #3b82f615)" }}>
+        <div style={{ padding: "18px 20px", borderBottom: "1px solid var(--border)", background: "linear-gradient(135deg, #7c3aed15, #3A6EA515)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 16, fontWeight: 800, color: "#fafafa", marginBottom: 4 }}>
+              <div style={{ fontSize: 16, fontWeight: 800, color: "var(--text-1)", marginBottom: 4 }}>
                 🎮 {member.name}
-                {member.coachCredential === "master" && <span style={{ marginLeft: 6, fontSize: 10, color: "#fbbf24" }}>🎓 마스터</span>}
-                {member.coachCredential === "dealer" && <span style={{ marginLeft: 6, fontSize: 10, color: "#60a5fa" }}>🎯 코칭딜러</span>}
+                {member.coachCredential === "master" && <span style={{ marginLeft: 6, fontSize: 10, color: "#BC841B" }}>🎓 마스터</span>}
+                {member.coachCredential === "dealer" && <span style={{ marginLeft: 6, fontSize: 10, color: "#4C7EB2" }}>🎯 코칭딜러</span>}
               </div>
-              <div style={{ fontSize: 11, color: "#a1a1aa", marginBottom: 2 }}>
+              <div style={{ fontSize: 11, color: "var(--text-3)", marginBottom: 2 }}>
                 {member.realName && <span>{member.realName} · </span>}
                 {member.email}
                 {member.phone && <span> · {member.phone}</span>}
               </div>
-              <div style={{ fontSize: 10, color: "#71717a" }}>
+              <div style={{ fontSize: 10, color: "var(--text-2)" }}>
                 {userTypeLabel}
                 {member.schoolName && <span> · {member.schoolName}</span>}
                 {member.organization && <span> · {member.organization}</span>}
@@ -1738,7 +1738,7 @@ function AdminMemberGamesModal({ member, adminUser, onClose }) {
             </div>
             <button onClick={onClose} style={{
               padding: "6px 12px", borderRadius: 8, border: "none",
-              background: "#27272a", color: "#e4e4e7",
+              background: "var(--border)", color: "var(--text-1b)",
               cursor: "pointer", fontSize: 12, fontWeight: 700, flexShrink: 0,
             }}>✕ 닫기</button>
           </div>
@@ -1747,99 +1747,99 @@ function AdminMemberGamesModal({ member, adminUser, onClose }) {
         {/* 본문 */}
         <div style={{ flex: 1, overflowY: "auto", padding: 16 }}>
           {loading && (
-            <div style={{ textAlign: "center", padding: 40, color: "#a1a1aa" }}>
+            <div style={{ textAlign: "center", padding: 40, color: "var(--text-3)" }}>
               <div style={{ fontSize: 24, marginBottom: 8 }}>⏳</div>
               <div style={{ fontSize: 12 }}>게임 이력 불러오는 중...</div>
             </div>
           )}
 
           {error && (
-            <div style={{ padding: 16, borderRadius: 8, background: "#7f1d1d30", border: "1px solid #ef444450", color: "#fca5a5", fontSize: 12 }}>
+            <div style={{ padding: 16, borderRadius: 8, background: "#9E443630", border: "1px solid #C0392B50", color: "#B4574A", fontSize: 12 }}>
               ⚠️ {error}
-              <button onClick={loadMemberGames} style={{ marginLeft: 8, padding: "2px 8px", borderRadius: 4, background: "#dc262680", color: "#fff", border: "none", fontSize: 11, cursor: "pointer" }}>재시도</button>
+              <button onClick={loadMemberGames} style={{ marginLeft: 8, padding: "2px 8px", borderRadius: 4, background: "#AD342780", color: "#fff", border: "none", fontSize: 11, cursor: "pointer" }}>재시도</button>
             </div>
           )}
 
           {!loading && !error && games.length === 0 && (
             <div>
-              <div style={{ textAlign: "center", padding: 30, color: "#71717a", fontSize: 12 }}>
+              <div style={{ textAlign: "center", padding: 30, color: "var(--text-2)", fontSize: 12 }}>
                 <div style={{ fontSize: 32, marginBottom: 8 }}>📭</div>
                 이 회원의 저장된 게임이 없습니다.
               </div>
 
               {/* 🆕 진단 정보 표시 (원인 파악) */}
               {diagnostics && (
-                <div style={{ padding: 14, borderRadius: 8, background: "#111118", border: "1px solid #27272a", fontSize: 10, color: "#a1a1aa" }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "#fbbf24", marginBottom: 8 }}>🔍 진단 정보</div>
+                <div style={{ padding: 14, borderRadius: 8, background: "var(--surface)", border: "1px solid var(--border)", fontSize: 10, color: "var(--text-3)" }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "#BC841B", marginBottom: 8 }}>🔍 진단 정보</div>
 
                   <div style={{ marginBottom: 4 }}>
-                    <span style={{ color: "#71717a" }}>user_id:</span> <code style={{ color: "#86efac", fontSize: 9 }}>{diagnostics.memberUserId}</code>
+                    <span style={{ color: "var(--text-2)" }}>user_id:</span> <code style={{ color: "#3F7C61", fontSize: 9 }}>{diagnostics.memberUserId}</code>
                   </div>
 
                   {/* 🆕 전체 테이블 정보 (RLS 진단) */}
-                  <div style={{ padding: 8, background: "#18181b", borderRadius: 4, marginBottom: 8, marginTop: 6 }}>
-                    <div style={{ color: "#fbbf24", fontWeight: 700, marginBottom: 4, fontSize: 10 }}>🌐 games 테이블 전체 진단</div>
+                  <div style={{ padding: 8, background: "var(--surface-2)", borderRadius: 4, marginBottom: 8, marginTop: 6 }}>
+                    <div style={{ color: "#BC841B", fontWeight: 700, marginBottom: 4, fontSize: 10 }}>🌐 games 테이블 전체 진단</div>
                     <div style={{ marginBottom: 2 }}>
-                      <span style={{ color: "#71717a" }}>Admin이 볼 수 있는 전체 row:</span> <strong style={{ color: diagnostics.totalTableRowsSeen > 0 ? "#86efac" : "#fca5a5" }}>{diagnostics.totalTableRowsSeen}개</strong>
+                      <span style={{ color: "var(--text-2)" }}>Admin이 볼 수 있는 전체 row:</span> <strong style={{ color: diagnostics.totalTableRowsSeen > 0 ? "#3F7C61" : "#B4574A" }}>{diagnostics.totalTableRowsSeen}개</strong>
                     </div>
                     <div style={{ marginBottom: 2 }}>
-                      <span style={{ color: "#71717a" }}>발견된 유니크 user_id:</span> <strong style={{ color: "#c4b5fd" }}>{diagnostics.uniqueUserIds.length}명</strong>
+                      <span style={{ color: "var(--text-2)" }}>발견된 유니크 user_id:</span> <strong style={{ color: "#7E6FB0" }}>{diagnostics.uniqueUserIds.length}명</strong>
                     </div>
                     <div style={{ marginBottom: 2 }}>
-                      <span style={{ color: "#71717a" }}>target user 존재 여부:</span> <strong style={{ color: diagnostics.targetUserFound ? "#86efac" : "#fca5a5" }}>
+                      <span style={{ color: "var(--text-2)" }}>target user 존재 여부:</span> <strong style={{ color: diagnostics.targetUserFound ? "#3F7C61" : "#B4574A" }}>
                         {diagnostics.targetUserFound ? "✅ 발견됨" : "❌ 없음"}
                       </strong>
                     </div>
                     {diagnostics.uniqueUserIds.length > 0 && diagnostics.uniqueUserIds.length <= 10 && (
-                      <div style={{ marginTop: 4, fontSize: 9, color: "#71717a" }}>
+                      <div style={{ marginTop: 4, fontSize: 9, color: "var(--text-2)" }}>
                         보이는 user_id: {diagnostics.uniqueUserIds.slice(0, 10).map(u => u.substring(0, 8)).join(", ")}
                       </div>
                     )}
                   </div>
 
                   <div style={{ marginBottom: 4 }}>
-                    <span style={{ color: "#71717a" }}>target 쿼리 결과 row:</span> <strong style={{ color: diagnostics.rawCount > 0 ? "#86efac" : "#fca5a5" }}>{diagnostics.rawCount}개</strong>
+                    <span style={{ color: "var(--text-2)" }}>target 쿼리 결과 row:</span> <strong style={{ color: diagnostics.rawCount > 0 ? "#3F7C61" : "#B4574A" }}>{diagnostics.rawCount}개</strong>
                   </div>
                   <div style={{ marginBottom: 4 }}>
-                    <span style={{ color: "#71717a" }}>user_id 컬럼:</span> <code style={{ color: "#c4b5fd" }}>{diagnostics.userIdField || "미감지"}</code>
+                    <span style={{ color: "var(--text-2)" }}>user_id 컬럼:</span> <code style={{ color: "#7E6FB0" }}>{diagnostics.userIdField || "미감지"}</code>
                   </div>
                   {diagnostics.columnStructure && (
                     <div style={{ marginBottom: 4 }}>
-                      <span style={{ color: "#71717a" }}>실제 컬럼:</span> <code style={{ color: "#93c5fd", fontSize: 9 }}>{diagnostics.columnStructure.join(", ")}</code>
+                      <span style={{ color: "var(--text-2)" }}>실제 컬럼:</span> <code style={{ color: "#4A76A0", fontSize: 9 }}>{diagnostics.columnStructure.join(", ")}</code>
                     </div>
                   )}
                   <div style={{ marginBottom: 4 }}>
-                    <span style={{ color: "#71717a" }}>게임 수:</span> <strong style={{ color: "#86efac" }}>{diagnostics.gameCount}</strong>
+                    <span style={{ color: "var(--text-2)" }}>게임 수:</span> <strong style={{ color: "#3F7C61" }}>{diagnostics.gameCount}</strong>
                   </div>
 
                   {/* 원인 추정 */}
-                  <div style={{ marginTop: 10, paddingTop: 8, borderTop: "1px solid #27272a" }}>
-                    <div style={{ color: "#fbbf24", fontWeight: 700, marginBottom: 4 }}>💡 원인 추정:</div>
+                  <div style={{ marginTop: 10, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
+                    <div style={{ color: "#BC841B", fontWeight: 700, marginBottom: 4 }}>💡 원인 추정:</div>
                     {diagnostics.totalTableRowsSeen === 0 ? (
-                      <div style={{ color: "#fca5a5", lineHeight: 1.5 }}>
+                      <div style={{ color: "#B4574A", lineHeight: 1.5 }}>
                         ⛔ <strong>RLS 차단 확정</strong>: Admin이 games 테이블 자체를 아예 못 읽음<br/>
                         · Supabase Dashboard → games 테이블 → Policies<br/>
                         · Admin에게 SELECT 권한 부여 필요
                       </div>
                     ) : !diagnostics.targetUserFound ? (
-                      <div style={{ color: "#fca5a5", lineHeight: 1.5 }}>
+                      <div style={{ color: "#B4574A", lineHeight: 1.5 }}>
                         ⚠️ <strong>target user_id가 전체 {diagnostics.totalTableRowsSeen}행 중에 없음</strong><br/>
                         · 해당 user의 games 데이터가 실제로 없거나<br/>
                         · RLS가 부분적으로 차단 (Admin 본인 것만 보임)<br/>
                         · 유니크 user {diagnostics.uniqueUserIds.length}명 중에 target 불포함
                       </div>
                     ) : diagnostics.rawCount === 0 ? (
-                      <div style={{ color: "#fca5a5", lineHeight: 1.5 }}>
+                      <div style={{ color: "#B4574A", lineHeight: 1.5 }}>
                         ⚠️ <strong>이상 상황</strong>: 전체 스캔엔 target이 있는데 eq 쿼리 결과가 0<br/>
                         · user_id 컬럼 타입 불일치 가능성 (text vs uuid)
                       </div>
                     ) : diagnostics.gameCount === 0 ? (
-                      <div style={{ color: "#fca5a5", lineHeight: 1.5 }}>
+                      <div style={{ color: "#B4574A", lineHeight: 1.5 }}>
                         · rows는 있으나 `game:` 로 시작하는 키가 없음<br/>
                         · 키 패턴이 다를 수 있음 (위 키 샘플 확인)
                       </div>
                     ) : (
-                      <div style={{ color: "#86efac", lineHeight: 1.5 }}>정상 동작 중 (게임 {diagnostics.gameCount}개 발견)</div>
+                      <div style={{ color: "#3F7C61", lineHeight: 1.5 }}>정상 동작 중 (게임 {diagnostics.gameCount}개 발견)</div>
                     )}
                   </div>
                 </div>
@@ -1849,8 +1849,8 @@ function AdminMemberGamesModal({ member, adminUser, onClose }) {
 
           {!loading && !error && games.length > 0 && !selectedGame && (
             <div>
-              <div style={{ fontSize: 11, color: "#a1a1aa", marginBottom: 10 }}>
-                총 <strong style={{ color: "#c4b5fd" }}>{games.length}</strong>개 게임 (최근 순)
+              <div style={{ fontSize: 11, color: "var(--text-3)", marginBottom: 10 }}>
+                총 <strong style={{ color: "#7E6FB0" }}>{games.length}</strong>개 게임 (최근 순)
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 {games.map((g) => {
@@ -1865,27 +1865,27 @@ function AdminMemberGamesModal({ member, adminUser, onClose }) {
                       onClick={() => setSelectedGame(g)}
                       style={{
                         padding: 12, borderRadius: 8,
-                        background: "#111118", border: "1px solid #27272a",
+                        background: "var(--surface)", border: "1px solid var(--border)",
                         cursor: "pointer", transition: "background 0.15s",
                       }}
                       onMouseEnter={(e) => e.currentTarget.style.background = "#1a1a22"}
-                      onMouseLeave={(e) => e.currentTarget.style.background = "#111118"}
+                      onMouseLeave={(e) => e.currentTarget.style.background = "var(--surface)"}
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 4 }}>
-                        <div style={{ fontSize: 11, color: "#71717a" }}>
+                        <div style={{ fontSize: 11, color: "var(--text-2)" }}>
                           📅 {formatDateTime(g.dateTime || g.storageUpdatedAt)}
                         </div>
                         <div style={{ display: "flex", gap: 4 }}>
-                          {hasDebrief && <span style={{ fontSize: 9, padding: "2px 6px", borderRadius: 4, background: "#22c55e20", color: "#86efac", fontWeight: 700 }}>📝 디브리핑</span>}
-                          {g.escaped && <span style={{ fontSize: 9, padding: "2px 6px", borderRadius: 4, background: "#fbbf2420", color: "#fde68a", fontWeight: 700 }}>✅ 탈출</span>}
+                          {hasDebrief && <span style={{ fontSize: 9, padding: "2px 6px", borderRadius: 4, background: "#2E7D6320", color: "#3F7C61", fontWeight: 700 }}>📝 디브리핑</span>}
+                          {g.escaped && <span style={{ fontSize: 9, padding: "2px 6px", borderRadius: 4, background: "#BC841B20", color: "#8C6412", fontWeight: 700 }}>✅ 탈출</span>}
                         </div>
                       </div>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: "#fafafa", marginBottom: 4 }}>
-                        <span style={{ color: "#93c5fd" }}>{g.version || "캐쉬플로우"}</span>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-1)", marginBottom: 4 }}>
+                        <span style={{ color: "#4A76A0" }}>{g.version || "캐쉬플로우"}</span>
                         {" · "}{g.job || "직업 미지정"}
                         {" · "}{turnCount || g.turnCount || 0}턴
                       </div>
-                      <div style={{ fontSize: 10, color: "#a1a1aa" }}>
+                      <div style={{ fontSize: 10, color: "var(--text-3)" }}>
                         💰 현금 ${fmtNumLocal(g.cash || 0)} · 📈 월 CF ${fmtNumLocal(g.totalCF || 0)} · 🏦 대출 ${fmtNumLocal(g.bankLoan || 0)}
                         {g.babies > 0 && <span> · 👶 {g.babies}명</span>}
                       </div>
@@ -1912,7 +1912,7 @@ function AdminMemberGamesModal({ member, adminUser, onClose }) {
 
         {/* 푸터 */}
         {!selectedGame && (
-          <div style={{ padding: "10px 16px", borderTop: "1px solid #27272a", background: "#111118", fontSize: 9, color: "#52525b", textAlign: "center" }}>
+          <div style={{ padding: "10px 16px", borderTop: "1px solid var(--border)", background: "var(--surface)", fontSize: 9, color: "var(--text-3b)", textAlign: "center" }}>
             💡 게임을 클릭하면 턴 로그 · 자산 · 디브리핑을 확인하고 Admin이 대신 진행할 수 있습니다.
           </div>
         )}
@@ -2149,36 +2149,36 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
       <button
         onClick={onBack}
         style={{
-          padding: "6px 12px", borderRadius: 6, border: "1px solid #27272a",
-          background: "transparent", color: "#a1a1aa",
+          padding: "6px 12px", borderRadius: 6, border: "1px solid var(--border)",
+          background: "transparent", color: "var(--text-3)",
           cursor: "pointer", fontSize: 11, fontWeight: 600, marginBottom: 12,
         }}
       >← 게임 목록으로</button>
 
       {/* 기본 정보 */}
-      <div style={{ padding: 14, borderRadius: 10, background: "#111118", border: "1px solid #27272a", marginBottom: 12 }}>
-        <div style={{ fontSize: 14, fontWeight: 800, color: "#fafafa", marginBottom: 6 }}>
+      <div style={{ padding: 14, borderRadius: 10, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 12 }}>
+        <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}>
           {game.version || "캐쉬플로우"} · {game.job || "-"} · {game.turnCount || turnLog.length}턴
         </div>
-        <div style={{ fontSize: 10, color: "#71717a" }}>
+        <div style={{ fontSize: 10, color: "var(--text-2)" }}>
           {game.dateTime ? new Date(game.dateTime).toLocaleString("ko-KR") : ""}
-          {game.escaped && <span style={{ color: "#86efac", marginLeft: 8 }}>✅ 탈출 성공</span>}
+          {game.escaped && <span style={{ color: "#3F7C61", marginLeft: 8 }}>✅ 탈출 성공</span>}
         </div>
       </div>
 
       {/* 🆕 저장 로그 (누가 저장했는지) */}
       {(game.saveLog || (game.saveHistory && game.saveHistory.length > 0) || (game.debriefData && game.debriefData.editHistory)) && (
-        <div style={{ marginBottom: 12, padding: 12, borderRadius: 8, background: "#111118", border: "1px solid #27272a" }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#fbbf24", marginBottom: 6 }}>📝 저장 로그</div>
+        <div style={{ marginBottom: 12, padding: 12, borderRadius: 8, background: "var(--surface)", border: "1px solid var(--border)" }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "#BC841B", marginBottom: 6 }}>📝 저장 로그</div>
 
           {/* 최초 저장 */}
           {game.saveLog && (
-            <div style={{ fontSize: 10, color: "#d4d4d8", marginBottom: 4, lineHeight: 1.5 }}>
-              <strong style={{ color: "#86efac" }}>[최초 저장]</strong>
+            <div style={{ fontSize: 10, color: "var(--text-body)", marginBottom: 4, lineHeight: 1.5 }}>
+              <strong style={{ color: "#3F7C61" }}>[최초 저장]</strong>
               {" "}{game.saveLog.savedByNickname || game.saveLog.savedByEmail || game.saveLog.savedByUserId || "알 수 없음"}
               {" · "}{game.saveLog.savedAt ? new Date(game.saveLog.savedAt).toLocaleString("ko-KR") : "-"}
               {game.saveLog.savedByUserId && (
-                <div style={{ fontSize: 9, color: "#52525b", paddingLeft: 12, fontFamily: "monospace" }}>
+                <div style={{ fontSize: 9, color: "var(--text-3b)", paddingLeft: 12, fontFamily: "monospace" }}>
                   user_id: {String(game.saveLog.savedByUserId).substring(0, 16)}...
                 </div>
               )}
@@ -2187,14 +2187,14 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
 
           {/* 편집 이력 (디브리핑 등) */}
           {game.debriefData?.editHistory && game.debriefData.editHistory.length > 0 && (
-            <div style={{ marginTop: 6, paddingTop: 6, borderTop: "1px dashed #27272a" }}>
-              <div style={{ fontSize: 10, color: "#71717a", marginBottom: 3 }}>편집 이력 ({game.debriefData.editHistory.length}건):</div>
+            <div style={{ marginTop: 6, paddingTop: 6, borderTop: "1px dashed var(--border)" }}>
+              <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 3 }}>편집 이력 ({game.debriefData.editHistory.length}건):</div>
               {game.debriefData.editHistory.slice(-5).reverse().map((e, i) => (
-                <div key={i} style={{ fontSize: 9, color: "#d4d4d8", paddingLeft: 8, lineHeight: 1.5 }}>
-                  {e.isAdmin && <span style={{ color: "#fbbf24" }}>👑 </span>}
-                  <code style={{ color: e.isAdmin ? "#fde68a" : "#86efac" }}>{e.action || "edit"}</code>
+                <div key={i} style={{ fontSize: 9, color: "var(--text-body)", paddingLeft: 8, lineHeight: 1.5 }}>
+                  {e.isAdmin && <span style={{ color: "#BC841B" }}>👑 </span>}
+                  <code style={{ color: e.isAdmin ? "#8C6412" : "#3F7C61" }}>{e.action || "edit"}</code>
                   {" · "}{e.savedByNickname || e.savedByEmail || "-"}
-                  {" · "}<span style={{ color: "#71717a" }}>{e.savedAt ? new Date(e.savedAt).toLocaleString("ko-KR") : "-"}</span>
+                  {" · "}<span style={{ color: "var(--text-2)" }}>{e.savedAt ? new Date(e.savedAt).toLocaleString("ko-KR") : "-"}</span>
                 </div>
               ))}
             </div>
@@ -2202,7 +2202,7 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
 
           {/* saveLog 없는 레거시 데이터 안내 */}
           {!game.saveLog && (
-            <div style={{ fontSize: 9, color: "#52525b", fontStyle: "italic" }}>
+            <div style={{ fontSize: 9, color: "var(--text-3b)", fontStyle: "italic" }}>
               ℹ️ 이 게임은 저장 로그 기능 도입 이전에 저장되어 기록이 없습니다.
             </div>
           )}
@@ -2211,26 +2211,26 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
 
       {/* 재무 상태 */}
       <div style={{ marginBottom: 12 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: "#c4b5fd", marginBottom: 6 }}>💰 최종 재무 상태</div>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, padding: 12, borderRadius: 8, background: "#111118", border: "1px solid #27272a" }}>
-          <div><span style={{ fontSize: 10, color: "#71717a" }}>보유 현금:</span> <span style={{ fontSize: 12, fontWeight: 700, color: "#fbbf24" }}>${fmtNumLocal(game.cash || 0)}</span></div>
-          <div><span style={{ fontSize: 10, color: "#71717a" }}>월 현금흐름:</span> <span style={{ fontSize: 12, fontWeight: 700, color: (game.totalCF || 0) >= 0 ? "#22c55e" : "#ef4444" }}>{(game.totalCF || 0) >= 0 ? "+" : ""}${fmtNumLocal(game.totalCF || 0)}</span></div>
-          <div><span style={{ fontSize: 10, color: "#71717a" }}>신용대출:</span> <span style={{ fontSize: 12, fontWeight: 700, color: "#f87171" }}>${fmtNumLocal(game.bankLoan || 0)}</span></div>
-          <div><span style={{ fontSize: 10, color: "#71717a" }}>월 이자:</span> <span style={{ fontSize: 12, fontWeight: 700, color: "#fca5a5" }}>${fmtNumLocal(game.loanInterest || 0)}</span></div>
-          <div><span style={{ fontSize: 10, color: "#71717a" }}>수동소득:</span> <span style={{ fontSize: 12, fontWeight: 700, color: "#22c55e" }}>${fmtNumLocal(assets.filter(a => a.type !== "주식").reduce((s, a) => s + (a.cf || 0), 0))}</span></div>
-          <div><span style={{ fontSize: 10, color: "#71717a" }}>자녀:</span> <span style={{ fontSize: 12, fontWeight: 700, color: "#fafafa" }}>{game.babies || 0}명</span></div>
+        <div style={{ fontSize: 11, fontWeight: 700, color: "#7E6FB0", marginBottom: 6 }}>💰 최종 재무 상태</div>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, padding: 12, borderRadius: 8, background: "var(--surface)", border: "1px solid var(--border)" }}>
+          <div><span style={{ fontSize: 10, color: "var(--text-2)" }}>보유 현금:</span> <span style={{ fontSize: 12, fontWeight: 700, color: "#BC841B" }}>${fmtNumLocal(game.cash || 0)}</span></div>
+          <div><span style={{ fontSize: 10, color: "var(--text-2)" }}>월 현금흐름:</span> <span style={{ fontSize: 12, fontWeight: 700, color: (game.totalCF || 0) >= 0 ? "#2E7D63" : "#C0392B" }}>{(game.totalCF || 0) >= 0 ? "+" : ""}${fmtNumLocal(game.totalCF || 0)}</span></div>
+          <div><span style={{ fontSize: 10, color: "var(--text-2)" }}>신용대출:</span> <span style={{ fontSize: 12, fontWeight: 700, color: "#C25A4E" }}>${fmtNumLocal(game.bankLoan || 0)}</span></div>
+          <div><span style={{ fontSize: 10, color: "var(--text-2)" }}>월 이자:</span> <span style={{ fontSize: 12, fontWeight: 700, color: "#B4574A" }}>${fmtNumLocal(game.loanInterest || 0)}</span></div>
+          <div><span style={{ fontSize: 10, color: "var(--text-2)" }}>수동소득:</span> <span style={{ fontSize: 12, fontWeight: 700, color: "#2E7D63" }}>${fmtNumLocal(assets.filter(a => a.type !== "주식").reduce((s, a) => s + (a.cf || 0), 0))}</span></div>
+          <div><span style={{ fontSize: 10, color: "var(--text-2)" }}>자녀:</span> <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-1)" }}>{game.babies || 0}명</span></div>
         </div>
       </div>
 
       {/* 자산 목록 */}
       {assets.length > 0 && (
         <div style={{ marginBottom: 12 }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: "#c4b5fd", marginBottom: 6 }}>📦 보유 자산 ({assets.length}개)</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 4, padding: 12, borderRadius: 8, background: "#111118", border: "1px solid #27272a" }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: "#7E6FB0", marginBottom: 6 }}>📦 보유 자산 ({assets.length}개)</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, padding: 12, borderRadius: 8, background: "var(--surface)", border: "1px solid var(--border)" }}>
             {assets.map((a, i) => (
               <div key={i} style={{ display: "flex", justifyContent: "space-between", fontSize: 10 }}>
-                <span style={{ color: "#e4e4e7" }}>[{a.type}] {a.name}{a.shares ? ` (${a.shares}주)` : ""}</span>
-                <span style={{ color: (a.cf || 0) > 0 ? "#22c55e" : "#71717a" }}>
+                <span style={{ color: "var(--text-1b)" }}>[{a.type}] {a.name}{a.shares ? ` (${a.shares}주)` : ""}</span>
+                <span style={{ color: (a.cf || 0) > 0 ? "#2E7D63" : "var(--text-2)" }}>
                   {a.cf ? `CF ${a.cf > 0 ? "+" : ""}$${fmtNumLocal(a.cf)}` : ""}
                   {a.cost ? ` · $${fmtNumLocal(a.cost)}` : ""}
                 </span>
@@ -2242,40 +2242,40 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
 
       {/* 턴별 기록 */}
       <div style={{ marginBottom: 12 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: "#c4b5fd", marginBottom: 6 }}>🎲 턴별 기록 ({turnLog.length}턴)</div>
+        <div style={{ fontSize: 11, fontWeight: 700, color: "#7E6FB0", marginBottom: 6 }}>🎲 턴별 기록 ({turnLog.length}턴)</div>
         {turnLog.length === 0 ? (
-          <div style={{ padding: 20, textAlign: "center", color: "#52525b", fontSize: 11, borderRadius: 8, background: "#111118", border: "1px dashed #27272a" }}>턴 기록이 없습니다</div>
+          <div style={{ padding: 20, textAlign: "center", color: "var(--text-3b)", fontSize: 11, borderRadius: 8, background: "var(--surface)", border: "1px dashed var(--border)" }}>턴 기록이 없습니다</div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 300, overflowY: "auto", padding: 12, borderRadius: 8, background: "#111118", border: "1px solid #27272a" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 300, overflowY: "auto", padding: 12, borderRadius: 8, background: "var(--surface)", border: "1px solid var(--border)" }}>
             {turnLog.map((t, i) => (
               <div key={i} style={{
                 padding: "6px 10px", borderRadius: 6,
-                background: "#0a0a0f", borderLeft: `3px solid ${
-                  t.action === "buy" ? "#22c55e" :
-                  t.action === "pass" ? "#ef4444" :
-                  t.action === "sell" ? "#f59e0b" :
-                  t.action === "charity_yes" ? "#8b5cf6" :
-                  "#52525b"
+                background: "var(--bg)", borderLeft: `3px solid ${
+                  t.action === "buy" ? "#2E7D63" :
+                  t.action === "pass" ? "#C0392B" :
+                  t.action === "sell" ? "#B87A14" :
+                  t.action === "charity_yes" ? "#6B5AA6" :
+                  "var(--text-3b)"
                 }`,
                 fontSize: 10,
               }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "#fafafa", fontWeight: 600 }}>
+                  <span style={{ color: "var(--text-1)", fontWeight: 600 }}>
                     T{t.turn} · {CELL_LABELS[t.cellType] || t.cellType}
-                    {t.action && <span style={{ color: "#a1a1aa", marginLeft: 6 }}>[{getActionLabel(t.action)}]</span>}
+                    {t.action && <span style={{ color: "var(--text-3)", marginLeft: 6 }}>[{getActionLabel(t.action)}]</span>}
                   </span>
                   {t.decisionSec != null && (
-                    <span style={{ fontSize: 9, color: "#52525b" }}>⏱️ {t.decisionSec}초</span>
+                    <span style={{ fontSize: 9, color: "var(--text-3b)" }}>⏱️ {t.decisionSec}초</span>
                   )}
                 </div>
                 {t.card && (t.card.sub || t.card.desc) && (
-                  <div style={{ color: "#a1a1aa", marginTop: 2 }}>
+                  <div style={{ color: "var(--text-3)", marginTop: 2 }}>
                     {t.card.sub || t.card.desc}
-                    {t.card.cashflow != null && <span style={{ color: "#86efac", marginLeft: 4 }}>(CF {t.card.cashflow > 0 ? "+" : ""}${t.card.cashflow})</span>}
+                    {t.card.cashflow != null && <span style={{ color: "#3F7C61", marginLeft: 4 }}>(CF {t.card.cashflow > 0 ? "+" : ""}${t.card.cashflow})</span>}
                   </div>
                 )}
                 {t.transaction && (
-                  <div style={{ color: "#fbbf24", fontSize: 9, marginTop: 2 }}>{t.transaction}</div>
+                  <div style={{ color: "#BC841B", fontSize: 9, marginTop: 2 }}>{t.transaction}</div>
                 )}
               </div>
             ))}
@@ -2285,16 +2285,16 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
 
       {/* 🆕 Admin 디브리핑 진행 영역 */}
       <div style={{ marginBottom: 12 }}>
-        <div style={{ fontSize: 11, fontWeight: 700, color: "#c4b5fd", marginBottom: 6 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: "#7E6FB0", marginBottom: 6 }}>
           📝 디브리핑 (Admin이 대신 진행 가능)
         </div>
 
         {/* 3개 티어 버튼 */}
         <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
           {[
-            { key: "free", icon: "💬", label: "요약", price: "무료", color: "#22c55e" },
-            { key: "detail", icon: "📝", label: "상세", price: "$9", color: "#3b82f6" },
-            { key: "premium", icon: "💎", label: "프리미엄", price: "$20", color: "#f59e0b" },
+            { key: "free", icon: "💬", label: "요약", price: "무료", color: "#2E7D63" },
+            { key: "detail", icon: "📝", label: "상세", price: "$9", color: "#3A6EA5" },
+            { key: "premium", icon: "💎", label: "프리미엄", price: "$20", color: "#B87A14" },
           ].map(t => {
             const done = !!fb[t.key]?.text;
             const loading = debriefRunning === t.key;
@@ -2314,7 +2314,7 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
                   flex: 1, padding: "10px 4px", borderRadius: 8,
                   border: done ? `1px solid ${t.color}` : `1px solid ${t.color}40`,
                   background: done ? `${t.color}20` : `${t.color}08`,
-                  color: done ? t.color : "#a1a1aa",
+                  color: done ? t.color : "var(--text-3)",
                   cursor: debriefRunning || turnLog.length === 0 ? "not-allowed" : "pointer",
                   fontSize: 11, fontWeight: 700,
                   opacity: debriefRunning && !loading ? 0.4 : 1,
@@ -2324,7 +2324,7 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
               >
                 <span style={{ fontSize: 14 }}>{loading ? "⏳" : t.icon}</span>
                 <span>{t.label}</span>
-                <span style={{ fontSize: 9, color: done ? t.color : "#52525b" }}>
+                <span style={{ fontSize: 9, color: done ? t.color : "var(--text-3b)" }}>
                   {loading ? "생성 중..." : (done ? "📄 다시 보기" : `▶ ${t.price}`)}
                 </span>
               </button>
@@ -2334,23 +2334,23 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
 
         {/* 유료 티어 확인 팝업 */}
         {confirmTier && (
-          <div style={{ padding: 14, borderRadius: 8, background: "#fbbf2410", border: "1px solid #fbbf2440", marginBottom: 10 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#fde68a", marginBottom: 6 }}>
+          <div style={{ padding: 14, borderRadius: 8, background: "#BC841B10", border: "1px solid #BC841B40", marginBottom: 10 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#8C6412", marginBottom: 6 }}>
               ⚠️ {confirmTier === "detail" ? "상세 ($9)" : "프리미엄 ($20)"} 디브리핑 진행 확인
             </div>
-            <div style={{ fontSize: 10, color: "#a1a1aa", marginBottom: 10, lineHeight: 1.6 }}>
-              Admin이 <strong style={{ color: "#fafafa" }}>{member.name}</strong>님의 게임에 대해 디브리핑을 진행합니다.<br/>
+            <div style={{ fontSize: 10, color: "var(--text-3)", marginBottom: 10, lineHeight: 1.6 }}>
+              Admin이 <strong style={{ color: "var(--text-1)" }}>{member.name}</strong>님의 게임에 대해 디브리핑을 진행합니다.<br/>
               생성된 결과는 해당 회원의 데이터에 저장되어 회원 본인도 조회할 수 있습니다.<br/>
-              <span style={{ color: "#fbbf24" }}>유료 티어이므로 API 비용이 발생합니다.</span>
+              <span style={{ color: "#BC841B" }}>유료 티어이므로 API 비용이 발생합니다.</span>
             </div>
             <div style={{ display: "flex", gap: 6 }}>
               <button onClick={() => setConfirmTier(null)} style={{
-                flex: 1, padding: "6px 12px", borderRadius: 6, border: "1px solid #27272a",
-                background: "transparent", color: "#a1a1aa", cursor: "pointer", fontSize: 11,
+                flex: 1, padding: "6px 12px", borderRadius: 6, border: "1px solid var(--border)",
+                background: "transparent", color: "var(--text-3)", cursor: "pointer", fontSize: 11,
               }}>취소</button>
               <button onClick={() => handleAdminDebrief(confirmTier)} style={{
                 flex: 1, padding: "6px 12px", borderRadius: 6, border: "none",
-                background: confirmTier === "detail" ? "#3b82f6" : "#f59e0b",
+                background: confirmTier === "detail" ? "#3A6EA5" : "#B87A14",
                 color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 700,
               }}>진행 (API 호출)</button>
             </div>
@@ -2359,28 +2359,28 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
 
         {/* 에러 표시 */}
         {debriefError && (
-          <div style={{ padding: 10, borderRadius: 6, background: "#7f1d1d30", border: "1px solid #ef444450", color: "#fca5a5", fontSize: 11, marginBottom: 10 }}>
+          <div style={{ padding: 10, borderRadius: 6, background: "#9E443630", border: "1px solid #C0392B50", color: "#B4574A", fontSize: 11, marginBottom: 10 }}>
             ⚠️ {debriefError}
           </div>
         )}
 
         {/* 디브리핑 결과 (방금 생성 또는 다시 보기) */}
         {debriefResult && (
-          <div style={{ padding: 12, borderRadius: 8, background: "#111118", border: `2px solid ${
-            debriefResult.tier === "free" ? "#22c55e" :
-            debriefResult.tier === "detail" ? "#3b82f6" : "#f59e0b"
+          <div style={{ padding: 12, borderRadius: 8, background: "var(--surface)", border: `2px solid ${
+            debriefResult.tier === "free" ? "#2E7D63" :
+            debriefResult.tier === "detail" ? "#3A6EA5" : "#B87A14"
           }`, marginBottom: 10 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#fafafa" }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-1)" }}>
                 {debriefResult.tier === "free" && "💬 요약 피드백"}
                 {debriefResult.tier === "detail" && "📝 상세 피드백 ($9)"}
                 {debriefResult.tier === "premium" && "💎 프리미엄 피드백 ($20)"}
-                {debriefResult.savedReplay && <span style={{ fontSize: 9, marginLeft: 6, color: "#71717a" }}>(저장본)</span>}
-                {!debriefResult.savedReplay && <span style={{ fontSize: 9, marginLeft: 6, color: "#86efac" }}>✅ 방금 생성</span>}
+                {debriefResult.savedReplay && <span style={{ fontSize: 9, marginLeft: 6, color: "var(--text-2)" }}>(저장본)</span>}
+                {!debriefResult.savedReplay && <span style={{ fontSize: 9, marginLeft: 6, color: "#3F7C61" }}>✅ 방금 생성</span>}
               </div>
               <button onClick={() => setDebriefResult(null)} style={{
                 padding: "3px 8px", borderRadius: 4, border: "none",
-                background: "#27272a", color: "#a1a1aa", cursor: "pointer", fontSize: 10,
+                background: "var(--border)", color: "var(--text-3)", cursor: "pointer", fontSize: 10,
               }}>✕</button>
             </div>
 
@@ -2396,14 +2396,14 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
 
             {/* 텍스트 피드백 */}
             <div style={{
-              fontSize: 12, color: "#e4e4e7", lineHeight: 1.7,
+              fontSize: 12, color: "var(--text-1b)", lineHeight: 1.7,
               whiteSpace: "pre-wrap", wordBreak: "break-word",
               paddingTop: debriefResult.analysis ? 12 : 0,
-              borderTop: debriefResult.analysis ? "1px solid #27272a" : "none",
+              borderTop: debriefResult.analysis ? "1px solid var(--border)" : "none",
               maxHeight: 400, overflowY: "auto",
             }}>
               {debriefResult.analysis && (
-                <div style={{ fontSize: 10, fontWeight: 700, color: "#71717a", marginBottom: 8 }}>
+                <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-2)", marginBottom: 8 }}>
                   💬 코칭 메시지
                 </div>
               )}
@@ -2416,30 +2416,30 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
         {(fb.free?.text || fb.detail?.text || fb.premium?.text) && (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
             {fb.free?.text && (
-              <details style={{ padding: 10, borderRadius: 6, background: "#111118", border: "1px solid #27272a" }}>
-                <summary style={{ fontSize: 10, fontWeight: 600, color: "#22c55e", cursor: "pointer" }}>
+              <details style={{ padding: 10, borderRadius: 6, background: "var(--surface)", border: "1px solid var(--border)" }}>
+                <summary style={{ fontSize: 10, fontWeight: 600, color: "#2E7D63", cursor: "pointer" }}>
                   💬 요약 피드백 · {fb.free.generatedAt ? new Date(fb.free.generatedAt).toLocaleDateString("ko-KR") : ""}
-                  {fb.free.adminGenerated && <span style={{ color: "#fbbf24", marginLeft: 4 }}>👑 Admin 생성</span>}
+                  {fb.free.adminGenerated && <span style={{ color: "#BC841B", marginLeft: 4 }}>👑 Admin 생성</span>}
                 </summary>
-                <div style={{ marginTop: 8, fontSize: 11, color: "#e4e4e7", whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{fb.free.text}</div>
+                <div style={{ marginTop: 8, fontSize: 11, color: "var(--text-1b)", whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{fb.free.text}</div>
               </details>
             )}
             {fb.detail?.text && (
-              <details style={{ padding: 10, borderRadius: 6, background: "#111118", border: "1px solid #27272a" }}>
-                <summary style={{ fontSize: 10, fontWeight: 600, color: "#3b82f6", cursor: "pointer" }}>
+              <details style={{ padding: 10, borderRadius: 6, background: "var(--surface)", border: "1px solid var(--border)" }}>
+                <summary style={{ fontSize: 10, fontWeight: 600, color: "#3A6EA5", cursor: "pointer" }}>
                   📝 상세 피드백 ($9) · {fb.detail.generatedAt ? new Date(fb.detail.generatedAt).toLocaleDateString("ko-KR") : ""}
-                  {fb.detail.adminGenerated && <span style={{ color: "#fbbf24", marginLeft: 4 }}>👑 Admin 생성</span>}
+                  {fb.detail.adminGenerated && <span style={{ color: "#BC841B", marginLeft: 4 }}>👑 Admin 생성</span>}
                 </summary>
-                <div style={{ marginTop: 8, fontSize: 11, color: "#e4e4e7", whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{fb.detail.text}</div>
+                <div style={{ marginTop: 8, fontSize: 11, color: "var(--text-1b)", whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{fb.detail.text}</div>
               </details>
             )}
             {fb.premium?.text && (
-              <details style={{ padding: 10, borderRadius: 6, background: "#111118", border: "1px solid #27272a" }}>
-                <summary style={{ fontSize: 10, fontWeight: 600, color: "#f59e0b", cursor: "pointer" }}>
+              <details style={{ padding: 10, borderRadius: 6, background: "var(--surface)", border: "1px solid var(--border)" }}>
+                <summary style={{ fontSize: 10, fontWeight: 600, color: "#B87A14", cursor: "pointer" }}>
                   💎 프리미엄 피드백 ($20) · {fb.premium.generatedAt ? new Date(fb.premium.generatedAt).toLocaleDateString("ko-KR") : ""}
-                  {fb.premium.adminGenerated && <span style={{ color: "#fbbf24", marginLeft: 4 }}>👑 Admin 생성</span>}
+                  {fb.premium.adminGenerated && <span style={{ color: "#BC841B", marginLeft: 4 }}>👑 Admin 생성</span>}
                 </summary>
-                <div style={{ marginTop: 8, fontSize: 11, color: "#e4e4e7", whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{fb.premium.text}</div>
+                <div style={{ marginTop: 8, fontSize: 11, color: "var(--text-1b)", whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{fb.premium.text}</div>
               </details>
             )}
           </div>

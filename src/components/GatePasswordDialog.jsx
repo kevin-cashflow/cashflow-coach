@@ -88,19 +88,19 @@ export default function GatePasswordDialog({ gateType, onSuccess, onCancel }) {
     >
       <div
         style={{
-          background: "#111118",
+          background: "var(--surface)",
           borderRadius: 16,
           padding: 28,
           maxWidth: 420,
           width: "100%",
-          border: "1px solid #27272a",
+          border: "1px solid var(--border)",
         }}
       >
         <div
           style={{
             fontSize: 11,
             fontWeight: 800,
-            color: gateType === "contest" ? "#dc2626" : "#f59e0b",
+            color: gateType === "contest" ? "#AD3427" : "#B87A14",
             letterSpacing: 2,
             marginBottom: 6,
           }}
@@ -111,7 +111,7 @@ export default function GatePasswordDialog({ gateType, onSuccess, onCancel }) {
           style={{
             fontSize: 20,
             fontWeight: 900,
-            color: "#fafafa",
+            color: "var(--text-1)",
             margin: "0 0 12px 0",
           }}
         >
@@ -120,7 +120,7 @@ export default function GatePasswordDialog({ gateType, onSuccess, onCancel }) {
         <p
           style={{
             fontSize: 13,
-            color: "#a1a1aa",
+            color: "var(--text-3)",
             lineHeight: 1.6,
             marginBottom: 20,
             whiteSpace: "pre-line",
@@ -130,7 +130,7 @@ export default function GatePasswordDialog({ gateType, onSuccess, onCancel }) {
         </p>
 
         <div style={{ marginBottom: 14 }}>
-          <label style={{ fontSize: 11, color: "#a1a1aa", display: "block", marginBottom: 6 }}>
+          <label style={{ fontSize: 11, color: "var(--text-3)", display: "block", marginBottom: 6 }}>
             비밀번호
           </label>
           <input
@@ -144,9 +144,9 @@ export default function GatePasswordDialog({ gateType, onSuccess, onCancel }) {
               width: "100%",
               padding: "12px 14px",
               borderRadius: 8,
-              border: "1px solid #27272a",
-              background: "#0a0a0f",
-              color: "#fafafa",
+              border: "1px solid var(--border)",
+              background: "var(--bg)",
+              color: "var(--text-1)",
               fontSize: 14,
               outline: "none",
               boxSizing: "border-box",
@@ -159,9 +159,9 @@ export default function GatePasswordDialog({ gateType, onSuccess, onCancel }) {
             style={{
               padding: 10,
               borderRadius: 8,
-              background: "#7f1d1d30",
-              border: "1px solid #dc262650",
-              color: "#fca5a5",
+              background: "#9E443630",
+              border: "1px solid #AD342750",
+              color: "#B4574A",
               fontSize: 12,
               marginBottom: 14,
             }}
@@ -178,9 +178,9 @@ export default function GatePasswordDialog({ gateType, onSuccess, onCancel }) {
               flex: 1,
               padding: "12px",
               borderRadius: 8,
-              border: "1px solid #27272a",
+              border: "1px solid var(--border)",
               background: "transparent",
-              color: "#a1a1aa",
+              color: "var(--text-3)",
               fontSize: 13,
               fontWeight: 600,
               cursor: loading ? "not-allowed" : "pointer",
@@ -197,10 +197,10 @@ export default function GatePasswordDialog({ gateType, onSuccess, onCancel }) {
               borderRadius: 8,
               border: "none",
               background: loading
-                ? "#52525b"
+                ? "var(--text-3b)"
                 : gateType === "contest"
-                ? "#dc2626"
-                : "#f59e0b",
+                ? "#AD3427"
+                : "#B87A14",
               color: "#fff",
               fontSize: 13,
               fontWeight: 800,
@@ -216,9 +216,9 @@ export default function GatePasswordDialog({ gateType, onSuccess, onCancel }) {
             marginTop: 16,
             padding: 10,
             borderRadius: 6,
-            background: "#18181b",
+            background: "var(--surface-2)",
             fontSize: 10,
-            color: "#71717a",
+            color: "var(--text-2)",
             lineHeight: 1.5,
           }}
         >

@@ -67,7 +67,7 @@ export default function TierUpModal({ tierUp, onClose }) {
           onClick={(e) => e.stopPropagation()}
           style={{
             background: isCrown
-              ? "linear-gradient(135deg, #7c2d12, #d97706, #fbbf24)"
+              ? "linear-gradient(135deg, #7c2d12, #A9690F, #BC841B)"
               : "linear-gradient(135deg, #1e1b4b, #312e81)",
             borderRadius: 20,
             padding: "40px 32px",
@@ -93,7 +93,7 @@ export default function TierUpModal({ tierUp, onClose }) {
           <h2 style={{
             fontSize: isCrown ? 24 : 22,
             fontWeight: 900,
-            color: "#fafafa",
+            color: "var(--text-1)",
             margin: "0 0 24px 0",
             animation: "fadeInUp 0.8s",
           }}>
@@ -115,7 +115,7 @@ export default function TierUpModal({ tierUp, onClose }) {
               filter: "grayscale(50%)",
             }}>
               <div style={{ fontSize: 52 }}>{from.icon}</div>
-              <div style={{ fontSize: 11, color: "#a1a1aa", marginTop: 4 }}>{from.name}</div>
+              <div style={{ fontSize: 11, color: "var(--text-3)", marginTop: 4 }}>{from.name}</div>
             </div>
 
             {/* Arrow */}
@@ -151,7 +151,7 @@ export default function TierUpModal({ tierUp, onClose }) {
           {/* 설명 */}
           <div style={{
             fontSize: 14,
-            color: "#e4e4e7",
+            color: "var(--text-1b)",
             marginBottom: 8,
             animation: "fadeInUp 1.2s",
           }}>
@@ -170,7 +170,7 @@ export default function TierUpModal({ tierUp, onClose }) {
           {isCrown && (
             <div style={{
               fontSize: 12,
-              color: "#fde68a",
+              color: "#8C6412",
               marginBottom: 20,
               lineHeight: 1.6,
               animation: "fadeInUp 1.6s",

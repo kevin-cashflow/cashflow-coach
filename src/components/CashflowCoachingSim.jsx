@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { signOut, getCurrentUser, isAdmin, getDisplayName } from "@/lib/auth";
 import { deletePlayer as deletePlayerFromDB } from "@/lib/storage";
 import AuthScreen from "./AuthScreen";
+import PasswordRecoveryModal from "./PasswordRecoveryModal";
 import GatePasswordDialog from "./GatePasswordDialog";
 import TierBadge, { TierProgressCard } from "./TierBadge";
 import TierUpModal from "./TierUpModal";
@@ -15,6 +16,7 @@ import RankingTab from "./RankingTab";
 import AdminPanel from "./AdminPanel";
 import ProfileTab from "./ProfileTab";
 import CoachBadge from "./CoachBadge";
+import { Illustration, BrandMark } from "./Illustration";
 import { saveEternalDebrief } from "./eternalStorage";
 import { 
   saveGameSession, 
@@ -357,8 +359,8 @@ function InAppBrowserWarning() {
   return (
     <div style={{
       padding: "12px 16px",
-      background: "linear-gradient(135deg, #f59e0b20, #f97316 20)",
-      border: "1px solid #f59e0b40",
+      background: "linear-gradient(135deg, #B87A1420, #C1651F 20)",
+      border: "1px solid #B87A1440",
       borderRadius: 0,
       position: "sticky",
       top: 0,
@@ -367,21 +369,21 @@ function InAppBrowserWarning() {
       <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
         <div style={{ fontSize: 24 }}>⚠️</div>
         <div style={{ flex: 1, fontSize: 13, lineHeight: 1.5 }}>
-          <div style={{ fontWeight: 700, color: "#fbbf24", marginBottom: 4 }}>
+          <div style={{ fontWeight: 700, color: "#BC841B", marginBottom: 4 }}>
             {info.browserName} 인앱 브라우저 사용 중 - 데이터 손실 위험!
           </div>
-          <div style={{ color: "#d4d4d8", fontSize: 12 }}>
+          <div style={{ color: "var(--text-body)", fontSize: 12 }}>
             인앱 브라우저는 게임 데이터가 사라질 수 있습니다.
             <br />
-            <strong style={{ color: "#fbbf24" }}>오른쪽 위 메뉴(⋮) → "다른 브라우저로 열기"</strong>로 Chrome/Safari에서 사용하세요.
+            <strong style={{ color: "#BC841B" }}>오른쪽 위 메뉴(⋮) → "다른 브라우저로 열기"</strong>로 Chrome/Safari에서 사용하세요.
           </div>
         </div>
         <button onClick={handleDismiss} style={{
           padding: "4px 8px",
           background: "transparent",
-          border: "1px solid #71717a",
+          border: "1px solid var(--text-2)",
           borderRadius: 6,
-          color: "#a1a1aa",
+          color: "var(--text-3)",
           fontSize: 11,
           cursor: "pointer",
         }}>
@@ -758,11 +760,11 @@ export function ShareButtonGroup({ context = "Share", shareData, kakaoTemplate }
     <div style={{ marginTop: 12 }}>
       {/* 안내 문구 */}
       <div style={{
-        fontSize: 10, color: "#a1a1aa", marginBottom: 8, textAlign: "center",
+        fontSize: 10, color: "var(--text-3)", marginBottom: 8, textAlign: "center",
         lineHeight: 1.5,
       }}>
         💡 카카오톡 공유는 일부 환경에서 클릭이 막힐 수 있어요.
-        <br />가장 확실한 방법은 <strong style={{ color: "#fde68a" }}>링크 복사</strong>입니다.
+        <br />가장 확실한 방법은 <strong style={{ color: "#8C6412" }}>링크 복사</strong>입니다.
       </div>
 
       {/* 메인 액션: 링크 복사 (가장 큰 버튼) */}
@@ -771,9 +773,9 @@ export function ShareButtonGroup({ context = "Share", shareData, kakaoTemplate }
         disabled={generating}
         style={{
           width: "100%", padding: "12px 16px", borderRadius: 10,
-          border: "1px solid " + (copied ? "#22c55e80" : "#3b82f680"),
-          background: copied ? "#22c55e15" : "linear-gradient(135deg, #3b82f615, #8b5cf615)",
-          color: copied ? "#22c55e" : "#60a5fa",
+          border: "1px solid " + (copied ? "#2E7D6380" : "#3A6EA580"),
+          background: copied ? "#2E7D6315" : "linear-gradient(135deg, #3A6EA515, #6B5AA615)",
+          color: copied ? "#2E7D63" : "#4C7EB2",
           fontSize: 13, fontWeight: 700,
           cursor: generating ? "not-allowed" : "pointer",
           opacity: generating ? 0.6 : 1,
@@ -796,8 +798,8 @@ export function ShareButtonGroup({ context = "Share", shareData, kakaoTemplate }
           disabled={generating}
           style={{
             flex: 1, padding: "8px 10px", borderRadius: 8,
-            border: "1px solid #fcd34d40", background: "#fde68a10",
-            color: "#fde68a",
+            border: "1px solid #fcd34d40", background: "#8C641210",
+            color: "#8C6412",
             fontSize: 11, fontWeight: 600,
             cursor: generating ? "not-allowed" : "pointer",
             opacity: generating ? 0.5 : 1,
@@ -814,8 +816,8 @@ export function ShareButtonGroup({ context = "Share", shareData, kakaoTemplate }
             disabled={generating}
             style={{
               flex: 1, padding: "8px 10px", borderRadius: 8,
-              border: "1px solid #a78bfa40", background: "#8b5cf610",
-              color: "#a78bfa",
+              border: "1px solid #7361A840", background: "#6B5AA610",
+              color: "#7361A8",
               fontSize: 11, fontWeight: 600,
               cursor: generating ? "not-allowed" : "pointer",
               opacity: generating ? 0.5 : 1,
@@ -832,8 +834,8 @@ export function ShareButtonGroup({ context = "Share", shareData, kakaoTemplate }
       {shareUrl && (
         <div style={{
           marginTop: 8, padding: "6px 10px", borderRadius: 6,
-          background: "#0a0a0f", border: "1px solid #27272a",
-          fontSize: 9, color: "#71717a", textAlign: "center",
+          background: "var(--bg)", border: "1px solid var(--border)",
+          fontSize: 9, color: "var(--text-2)", textAlign: "center",
           wordBreak: "break-all", fontFamily: "monospace",
         }}>
           {shareUrl}
@@ -856,13 +858,13 @@ export function ShareButtonGroup({ context = "Share", shareData, kakaoTemplate }
 
 const BOARD = [];
 for (let i = 1; i <= 24; i++) {
-  if (i % 2 === 1) BOARD.push({ pos: i, type: "OPPORTUNITY", label: "기회", icon: "🎯", color: "#22c55e" });
-  else if (i === 2 || i === 10 || i === 18) BOARD.push({ pos: i, type: "DOODAD", label: "두대드", icon: "🛍️", color: "#ec4899" });
-  else if (i === 4) BOARD.push({ pos: i, type: "CHARITY", label: "기부", icon: "🤝", color: "#8b5cf6" });
-  else if (i === 12) BOARD.push({ pos: i, type: "BABY", label: "베이비", icon: "👶", color: "#0ea5e9" });
-  else if (i === 20) BOARD.push({ pos: i, type: "DOWNSIZED", label: "다운사이즈", icon: "⬇️", color: "#ef4444" });
-  else if (i === 8 || i === 16 || i === 24) BOARD.push({ pos: i, type: "MARKET", label: "마켓", icon: "📊", color: "#3b82f6" });
-  else if (i === 6 || i === 14 || i === 22) BOARD.push({ pos: i, type: "PAYDAY", label: "페이데이", icon: "💰", color: "#eab308" });
+  if (i % 2 === 1) BOARD.push({ pos: i, type: "OPPORTUNITY", label: "기회", icon: "🎯", color: "#2E7D63" });
+  else if (i === 2 || i === 10 || i === 18) BOARD.push({ pos: i, type: "DOODAD", label: "두대드", icon: "🛍️", color: "#B44C7B" });
+  else if (i === 4) BOARD.push({ pos: i, type: "CHARITY", label: "기부", icon: "🤝", color: "#6B5AA6" });
+  else if (i === 12) BOARD.push({ pos: i, type: "BABY", label: "베이비", icon: "👶", color: "#2F7C97" });
+  else if (i === 20) BOARD.push({ pos: i, type: "DOWNSIZED", label: "다운사이즈", icon: "⬇️", color: "#C0392B" });
+  else if (i === 8 || i === 16 || i === 24) BOARD.push({ pos: i, type: "MARKET", label: "마켓", icon: "📊", color: "#3A6EA5" });
+  else if (i === 6 || i === 14 || i === 22) BOARD.push({ pos: i, type: "PAYDAY", label: "페이데이", icon: "💰", color: "#A87C0C" });
 }
 
 /* ═══════════════════════════════════════════════════
@@ -1243,8 +1245,8 @@ const DD_202 = [
 ];
 
 const DECKS = {
-  "101": { deal1: SMALL_DEALS, deal2: BIG_DEALS, market: MARKETS, doodad: DOODADS, total: 180, label: "101", color: "#22c55e", deal1Name: "SMALL DEAL", deal2Name: "BIG DEAL" },
-  "202": { deal1: CG_202, deal2: CF_202, market: MK_202, doodad: DD_202, total: 162, label: "202", color: "#f59e0b", deal1Name: "Capital Gain", deal2Name: "CashFlow Deal" },
+  "101": { deal1: SMALL_DEALS, deal2: BIG_DEALS, market: MARKETS, doodad: DOODADS, total: 180, label: "101", color: "#2E7D63", deal1Name: "SMALL DEAL", deal2Name: "BIG DEAL" },
+  "202": { deal1: CG_202, deal2: CF_202, market: MK_202, doodad: DD_202, total: 162, label: "202", color: "#B87A14", deal1Name: "Capital Gain", deal2Name: "CashFlow Deal" },
 };
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -1548,16 +1550,16 @@ const SELL_RULES = [
 
 // ── 액션 뱃지 스타일 맵 (삼항 체인 제거) ──
 const ACTION_BADGE = {
-  buy:         { bg: "#22c55e30", color: "#86efac", label: "구매" },
-  sell:        { bg: "#f59e0b30", color: "#fde68a", label: "판매" },
-  pass:        { bg: "#ef444430", color: "#fca5a5", label: "패스" },
-  charity_yes: { bg: "#a855f730", color: "#d8b4fe", label: "기부함" },
-  charity_no:  { bg: "#27272a",   color: "#71717a", label: "기부안함" },
-  rights:      { bg: "#8b5cf630", color: "#c4b5fd", label: "권리판매" },
-  na:          { bg: "#27272a",   color: "#71717a", label: "해당없음" },
-  rest:        { bg: "#ef444430", color: "#fca5a5", label: "휴식" },
-  hold:        { bg: "#3b82f630", color: "#93c5fd", label: "홀딩" },
-  split:       { bg: "#a78bfa30", color: "#c4b5fd", label: "증자/감자" },
+  buy:         { bg: "#2E7D6330", color: "#3F7C61", label: "구매" },
+  sell:        { bg: "#B87A1430", color: "#8C6412", label: "판매" },
+  pass:        { bg: "#C0392B30", color: "#B4574A", label: "패스" },
+  charity_yes: { bg: "#7C5AA630", color: "#8C6FA8", label: "기부함" },
+  charity_no:  { bg: "var(--border)",   color: "var(--text-2)", label: "기부안함" },
+  rights:      { bg: "#6B5AA630", color: "#7E6FB0", label: "권리판매" },
+  na:          { bg: "var(--border)",   color: "var(--text-2)", label: "해당없음" },
+  rest:        { bg: "#C0392B30", color: "#B4574A", label: "휴식" },
+  hold:        { bg: "#3A6EA530", color: "#4A76A0", label: "홀딩" },
+  split:       { bg: "#7361A830", color: "#7E6FB0", label: "증자/감자" },
 };
 
 // ── 주식 매각 공통 로직 (중복 제거) ──
@@ -1649,7 +1651,7 @@ function simulate(totalTurns, deckKey) {
       const canSell = canSellForMarket(otherMarketCard);
       const otherEntry = {
         turn, dice: [0], total: 0, pos: 0,
-        cell: { pos: 0, type: "MARKET", label: "타인 마켓", icon: "👥", color: "#8b5cf6" },
+        cell: { pos: 0, type: "MARKET", label: "타인 마켓", icon: "👥", color: "#6B5AA6" },
         card: otherMarketCard, dealType: "타인MARKET",
         isOtherMarket: true,
         sold: canSell,
@@ -1728,13 +1730,13 @@ function simulate(totalTurns, deckKey) {
 }
 
 const CELL_COLORS = {
-  OPPORTUNITY: { bg: "#14532d", border: "#22c55e", text: "#86efac" }, // 녹색 — 실제 기회 카드 색
-  PAYDAY:      { bg: "#713f12", border: "#eab308", text: "#fde68a" }, // 노랑 — 월급 느낌
-  MARKET:      { bg: "#1e3a5f", border: "#3b82f6", text: "#93c5fd" }, // 파랑 — 실제 마켓 카드 색
-  DOODAD:      { bg: "#831843", border: "#ec4899", text: "#f9a8d4" }, // 분홍 — Kevin 지시
-  CHARITY:     { bg: "#4c1d95", border: "#8b5cf6", text: "#c4b5fd" }, // 진한 보라
-  BABY:        { bg: "#0c4a6e", border: "#0ea5e9", text: "#7dd3fc" }, // 하늘색 — 출산 축하
-  DOWNSIZED:   { bg: "#7f1d1d", border: "#ef4444", text: "#fca5a5" }, // 빨강 — 유지
+  OPPORTUNITY: { bg: "#E8F1EA", border: "#8FBCA6", text: "#2E6F5E" }, // 세이지 — 실제 기회 카드 색
+  PAYDAY:      { bg: "#FBF1DC", border: "#DDB86E", text: "#8A6212" }, // 웜 골드 — 월급 느낌
+  MARKET:      { bg: "#E7EEF7", border: "#A4BFDC", text: "#33587F" }, // 소프트 블루 — 실제 마켓 카드 색
+  DOODAD:      { bg: "#FBE9EF", border: "#E3AFC1", text: "#9C4463" }, // 분홍 — Kevin 지시
+  CHARITY:     { bg: "#EFEAF8", border: "#BBA9DE", text: "#5B4A8C" }, // 라벤더
+  BABY:        { bg: "#E6F2F7", border: "#A3CBDD", text: "#2F6377" }, // 하늘색 — 출산 축하
+  DOWNSIZED:   { bg: "#FBEAE6", border: "#E3AFA4", text: "#9E4436" }, // 빨강 — 유지
 };
 
 // 한국어 라벨 맵 (삼항 체인 제거)
@@ -1905,29 +1907,35 @@ const JOBS = [
 const DiceSpinner = memo(function DiceSpinner({ message = "로딩 중...", subMessage = null, size = "md", fullScreen = false }) {
   const iconSize = size === "lg" ? 48 : size === "sm" ? 20 : 32;
   const msgSize = size === "lg" ? 15 : size === "sm" ? 11 : 13;
+  const showArt = size === "lg" || fullScreen;
   const content = (
     <>
-      <div style={{
-        fontSize: iconSize,
-        marginBottom: size === "sm" ? 6 : 10,
-        display: "inline-block",
-        animation: "cfSpin 1s linear infinite",
-      }}>🎲</div>
+      {showArt ? (
+        <div style={{ width: 196, maxWidth: "52vw", margin: "0 auto 6px" }}>
+          <Illustration src="/illustrations/dice-cashflow.webp" className="cf-illust--fade" alt="" />
+        </div>
+      ) : (
+        <div style={{
+          fontSize: iconSize,
+          marginBottom: size === "sm" ? 6 : 10,
+          display: "inline-block",
+          animation: "cfSpin 1s linear infinite",
+        }}>🎲</div>
+      )}
       <style>{`@keyframes cfSpin { to { transform: rotate(360deg) } }`}</style>
-      <p style={{ fontSize: msgSize, color: "#a1a1aa", margin: 0 }}>{message}</p>
-      {subMessage && <p style={{ fontSize: msgSize - 2, color: "#52525b", margin: "4px 0 0" }}>{subMessage}</p>}
+      <p style={{ fontSize: msgSize, color: "var(--text-2)", margin: 0, fontWeight: 600 }}>{message}</p>
+      {subMessage && <p style={{ fontSize: msgSize - 2, color: "var(--text-3)", margin: "4px 0 0" }}>{subMessage}</p>}
     </>
   );
   if (fullScreen) {
     return (
       <div style={{
         minHeight: "100vh",
-        background: "#080810",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        fontFamily: "'Pretendard Variable', 'Noto Sans KR', -apple-system, sans-serif",
+        padding: 24,
       }}>{content}</div>
     );
   }
@@ -1958,12 +1966,12 @@ const BankLoanUI = memo(function BankLoanUI({ shortage, bankLoan, monthlyCF, cur
   const canLoan = maxLoan >= 1000;
 
   return (
-    <div style={{ padding: "12px", background: "#1a1a2e" }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: "#f59e0b", marginBottom: 8 }}>🏦 은행 대출</div>
-      <p style={{ fontSize: 10, color: "#a1a1aa", margin: "0 0 4px" }}>
+    <div style={{ padding: "12px", background: "var(--surface-2)" }}>
+      <div style={{ fontSize: 11, fontWeight: 700, color: "#B87A14", marginBottom: 8 }}>🏦 은행 대출</div>
+      <p style={{ fontSize: 10, color: "var(--text-3)", margin: "0 0 4px" }}>
         $1,000 단위 · 월 10% 이자 · 부족금액 ${fmtNum(shortage)}
       </p>
-      <p style={{ fontSize: 10, color: "#71717a", margin: "0 0 8px" }}>
+      <p style={{ fontSize: 10, color: "var(--text-2)", margin: "0 0 8px" }}>
         대출 한도 ${fmtNum(maxLoan)} (월CF ${fmtNum(monthlyCF)} − 기존이자 ${fmtNum(currentInterest)} = 여유 ${fmtNum(remainingCF)})
       </p>
 
@@ -1971,26 +1979,26 @@ const BankLoanUI = memo(function BankLoanUI({ shortage, bankLoan, monthlyCF, cur
         <>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
             <button onClick={() => setLoanAmount(prev => Math.max(1000, prev - 1000))} style={{
-              width: 36, height: 36, borderRadius: 8, border: "1px solid #27272a",
-              background: "#18181b", color: "#fafafa", fontSize: 18, cursor: "pointer",
+              width: 36, height: 36, borderRadius: 8, border: "1px solid var(--border)",
+              background: "var(--surface-2)", color: "var(--text-1)", fontSize: 18, cursor: "pointer",
             }}>−</button>
             <div style={{ flex: 1, textAlign: "center" }}>
-              <div style={{ fontSize: 20, fontWeight: 900, color: "#fde68a" }}>${fmtNum(loanAmount)}</div>
-              <div style={{ fontSize: 10, color: "#71717a" }}>대출 금액 (한도 ${fmtNum(maxLoan)})</div>
+              <div style={{ fontSize: 20, fontWeight: 900, color: "#8C6412" }}>${fmtNum(loanAmount)}</div>
+              <div style={{ fontSize: 10, color: "var(--text-2)" }}>대출 금액 (한도 ${fmtNum(maxLoan)})</div>
             </div>
             <button onClick={() => setLoanAmount(prev => Math.min(maxLoan, prev + 1000))} style={{
-              width: 36, height: 36, borderRadius: 8, border: "1px solid #27272a",
-              background: "#18181b", color: "#fafafa", fontSize: 18, cursor: "pointer",
+              width: 36, height: 36, borderRadius: 8, border: "1px solid var(--border)",
+              background: "var(--surface-2)", color: "var(--text-1)", fontSize: 18, cursor: "pointer",
             }}>+</button>
           </div>
-          <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", marginBottom: 8, borderTop: "1px solid #27272a" }}>
-            <span style={{ fontSize: 10, color: "#a1a1aa" }}>월 이자 (10%)</span>
-            <span style={{ fontSize: 11, fontWeight: 700, color: "#fca5a5" }}>−${fmtNum(monthlyInterest)}/월</span>
+          <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", marginBottom: 8, borderTop: "1px solid var(--border)" }}>
+            <span style={{ fontSize: 10, color: "var(--text-3)" }}>월 이자 (10%)</span>
+            <span style={{ fontSize: 11, fontWeight: 700, color: "#B4574A" }}>−${fmtNum(monthlyInterest)}/월</span>
           </div>
           {bankLoan > 0 && (
             <div style={{ display: "flex", justifyContent: "space-between", padding: "4px 0", marginBottom: 8 }}>
-              <span style={{ fontSize: 10, color: "#a1a1aa" }}>기존 대출 잔액</span>
-              <span style={{ fontSize: 10, color: "#fca5a5" }}>${fmtNum(bankLoan)}</span>
+              <span style={{ fontSize: 10, color: "var(--text-3)" }}>기존 대출 잔액</span>
+              <span style={{ fontSize: 10, color: "#B4574A" }}>${fmtNum(bankLoan)}</span>
             </div>
           )}
           <button onClick={() => {
@@ -2002,15 +2010,15 @@ const BankLoanUI = memo(function BankLoanUI({ shortage, bankLoan, monthlyCF, cur
             onLoan(loanAmount);
           }} disabled={loanAmount < 1000 || loanAmount > maxLoan} style={{
             width: "100%", padding: "10px", borderRadius: 8, border: "none", cursor: (loanAmount >= 1000 && loanAmount <= maxLoan) ? "pointer" : "default",
-            background: (loanAmount >= 1000 && loanAmount <= maxLoan) ? "#f59e0b" : "#27272a", color: (loanAmount >= 1000 && loanAmount <= maxLoan) ? "#000" : "#52525b", fontSize: 12, fontWeight: 800,
+            background: (loanAmount >= 1000 && loanAmount <= maxLoan) ? "#B87A14" : "var(--border)", color: (loanAmount >= 1000 && loanAmount <= maxLoan) ? "#000" : "var(--text-3b)", fontSize: 12, fontWeight: 800,
           }}>
             🏦 ${fmtNum(loanAmount)} 대출 실행 (월 −${fmtNum(monthlyInterest)})
           </button>
         </>
       ) : (
-        <div style={{ padding: "10px 12px", borderRadius: 8, background: "#ef444415", border: "1px solid #ef444430" }}>
-          <p style={{ fontSize: 11, color: "#fca5a5", margin: 0, fontWeight: 600 }}>⚠️ 대출 불가</p>
-          <p style={{ fontSize: 10, color: "#71717a", margin: "4px 0 0" }}>
+        <div style={{ padding: "10px 12px", borderRadius: 8, background: "#C0392B15", border: "1px solid #C0392B30" }}>
+          <p style={{ fontSize: 11, color: "#B4574A", margin: 0, fontWeight: 600 }}>⚠️ 대출 불가</p>
+          <p style={{ fontSize: 10, color: "var(--text-2)", margin: "4px 0 0" }}>
             월별 현금흐름(${fmtNum(monthlyCF)})에서 기존 이자(${fmtNum(currentInterest)})를 차감하면 여유가 ${fmtNum(remainingCF)}입니다. 추가 대출의 월 이자를 감당할 수 없습니다.
           </p>
         </div>
@@ -2064,10 +2072,10 @@ const TurnRow = memo(function TurnRow({ t, i, isSub, onEdit, onDelete }) {
   const isExtraType = isExtraLoan || isExtraSplit || isExtraWipe || isExtraBuy || isExtraCash || isDebtRepay;
   const padding = isSub ? "6px 10px" : "10px 12px";
   const radius = isSub ? 8 : 10;
-  const bg = isPaydayPass ? "#713f1220"
-    : isDownRest ? "#7f1d1d10"
-    : isStockSell ? "#14532d18"
-    : isExtSell ? "#1e3a5f20"
+  const bg = isPaydayPass ? "#8A621220"
+    : isDownRest ? "#9E443610"
+    : isStockSell ? "#2E6F5E18"
+    : isExtSell ? "#33587F20"
     : cc.bg;
   const opacity = isSub ? 0.78 : 1;
   return (
@@ -2079,28 +2087,28 @@ const TurnRow = memo(function TurnRow({ t, i, isSub, onEdit, onDelete }) {
               T{t.turn}
             </span>
           ) : (
-            <span style={{ fontSize: 11, color: "#52525b", marginRight: 2 }}>↳</span>
+            <span style={{ fontSize: 11, color: "var(--text-3b)", marginRight: 2 }}>↳</span>
           )}
           {!isSpecial && !isStockSell && !isExtSell && !isExtraType && t.dice > 0 && t.boardPos > 0 && (() => {
             const fromPos = ((t.boardPos - t.dice - 1 + 24) % 24) + 1;
             const fromLabel = BOARD[fromPos - 1]?.label || "";
             const toLabel = BOARD[t.boardPos - 1]?.label || "";
             return (
-              <span style={{ fontSize: 9, color: "#52525b", fontFamily: "monospace" }}>
-                {fromLabel}(칸{fromPos})<span style={{ color: "#3f3f46" }}>→</span>🎲{t.dice}<span style={{ color: "#3f3f46" }}>→</span>{toLabel}(칸{t.boardPos})
+              <span style={{ fontSize: 9, color: "var(--text-3b)", fontFamily: "monospace" }}>
+                {fromLabel}(칸{fromPos})<span style={{ color: "var(--text-3b)" }}>→</span>🎲{t.dice}<span style={{ color: "var(--text-3b)" }}>→</span>{toLabel}(칸{t.boardPos})
               </span>
             );
           })()}
           {!isSpecial && !isStockSell && !isExtSell && !isExtraType && t.boardPos > 0 && !(t.dice > 0) && (
-            <span style={{ fontSize: 9, color: "#52525b" }}>
+            <span style={{ fontSize: 9, color: "var(--text-3b)" }}>
               {BOARD[t.boardPos - 1]?.label || ""}(칸{t.boardPos})
             </span>
           )}
           <span style={{ fontSize: isSub ? 10 : 11, color: cc.text }}>
             {specialLabel || (t.card?.sub || t.cellType)}
           </span>
-          {t.shares > 0 && <span style={{ fontSize: 9, color: "#71717a" }}>{t.shares}주</span>}
-          {t.time != null && <span style={{ fontSize: 9, color: "#f59e0b", marginLeft: 4 }}>⏱{fmtTime(t.time)}</span>}
+          {t.shares > 0 && <span style={{ fontSize: 9, color: "var(--text-2)" }}>{t.shares}주</span>}
+          {t.time != null && <span style={{ fontSize: 9, color: "#B87A14", marginLeft: 4 }}>⏱{fmtTime(t.time)}</span>}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           
@@ -2113,7 +2121,7 @@ const TurnRow = memo(function TurnRow({ t, i, isSub, onEdit, onDelete }) {
             title="이 항목 편집"
             style={{
               padding: "2px 6px", borderRadius: 4, border: "none",
-              background: "#1e3a8a40", color: "#93c5fd", cursor: "pointer",
+              background: "#2F5F8F40", color: "#4A76A0", cursor: "pointer",
               fontSize: 10, fontWeight: 700,
             }}
           >✏️</button>
@@ -2122,7 +2130,7 @@ const TurnRow = memo(function TurnRow({ t, i, isSub, onEdit, onDelete }) {
             title="이 항목 삭제"
             style={{
               padding: "2px 6px", borderRadius: 4, border: "none",
-              background: "#7f1d1d40", color: "#fca5a5", cursor: "pointer",
+              background: "#9E443640", color: "#B4574A", cursor: "pointer",
               fontSize: 10, fontWeight: 700,
             }}
           >🗑️</button>
@@ -2130,8 +2138,8 @@ const TurnRow = memo(function TurnRow({ t, i, isSub, onEdit, onDelete }) {
       </div>
       {(t.transaction || t.cashSnapshot != null) && (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4, paddingTop: 4, borderTop: `1px solid ${cc.border}15` }}>
-          {t.transaction && <span style={{ fontSize: 9, color: "#a1a1aa", flex: 1 }}>{t.transaction}</span>}
-          {t.cashSnapshot != null && <span style={{ fontSize: 10, fontWeight: 700, color: t.cashSnapshot >= 0 ? "#fde68a" : "#fca5a5" }}>💰${fmtNum(t.cashSnapshot)}</span>}
+          {t.transaction && <span style={{ fontSize: 9, color: "var(--text-3)", flex: 1 }}>{t.transaction}</span>}
+          {t.cashSnapshot != null && <span style={{ fontSize: 10, fontWeight: 700, color: t.cashSnapshot >= 0 ? "#8C6412" : "#B4574A" }}>💰${fmtNum(t.cashSnapshot)}</span>}
         </div>
       )}
     </div>
@@ -2178,15 +2186,15 @@ const TurnLogList = memo(function TurnLogList({ turnGroups, onEditTurn, onDelete
             <div style={{
               display: "flex", alignItems: "center", gap: 8,
               padding: "4px 2px",
-              borderBottom: "1px solid #27272a",
+              borderBottom: "1px solid var(--border)",
             }}>
               <span style={{
-                fontSize: 11, fontWeight: 700, color: "#a1a1aa",
+                fontSize: 11, fontWeight: 700, color: "var(--text-3)",
                 letterSpacing: "0.03em",
               }}>
                 ┌ {headerLabel}
               </span>
-              <span style={{ flex: 1, borderBottom: "1px dashed #27272a", marginTop: 2 }} />
+              <span style={{ flex: 1, borderBottom: "1px dashed var(--border)", marginTop: 2 }} />
             </div>
             {/* ── 메인 행 ── */}
             {group.main && renderTurnRow(group.main.entry, group.main.idx, false)}
@@ -2195,7 +2203,7 @@ const TurnLogList = memo(function TurnLogList({ turnGroups, onEditTurn, onDelete
               <div style={{
                 display: "flex", flexDirection: "column", gap: 4,
                 marginLeft: 16, paddingLeft: 10,
-                borderLeft: "2px solid #27272a",
+                borderLeft: "2px solid var(--border)",
               }}>
                 {group.subs.map(s => renderTurnRow(s.entry, s.idx, true))}
               </div>
@@ -2288,10 +2296,10 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
   // 편집 가능 필드 렌더링
   const renderFields = () => {
     const inputStyle = {
-      width: "100%", padding: "8px 10px", borderRadius: 6, border: "1px solid #27272a",
-      background: "#0a0a0f", color: "#fafafa", fontSize: 12, outline: "none", boxSizing: "border-box",
+      width: "100%", padding: "8px 10px", borderRadius: 6, border: "1px solid var(--border)",
+      background: "var(--bg)", color: "var(--text-1)", fontSize: 12, outline: "none", boxSizing: "border-box",
     };
-    const labelStyle = { fontSize: 10, color: "#a1a1aa", display: "block", marginBottom: 4, fontWeight: 600 };
+    const labelStyle = { fontSize: 10, color: "var(--text-3)", display: "block", marginBottom: 4, fontWeight: 600 };
     const numField = (label, value, setter, emoji = "") => (
       <div style={{ marginBottom: 10 }}>
         <label style={labelStyle}>{emoji} {label}</label>
@@ -2341,11 +2349,11 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
       // 🆕 카드의 고정 매각가는 수정 불가 (읽기 전용 표시)
       const cardFixed = turn.card?.sell ? parseNum(turn.card.sell) : (turn._sellPrice || 0);
       return (
-        <div style={{ padding: "8px 10px", borderRadius: 8, background: "#f59e0b10", border: "1px solid #f59e0b30" }}>
-          <div style={{ fontSize: 10, color: "#fde68a", fontWeight: 700, marginBottom: 2 }}>
+        <div style={{ padding: "8px 10px", borderRadius: 8, background: "#B87A1410", border: "1px solid #B87A1430" }}>
+          <div style={{ fontSize: 10, color: "#8C6412", fontWeight: 700, marginBottom: 2 }}>
             📋 카드 고정 매각가 (수정 불가)
           </div>
-          <div style={{ fontSize: 14, color: "#fde68a", fontWeight: 800 }}>
+          <div style={{ fontSize: 14, color: "#8C6412", fontWeight: 800 }}>
             ${fmtNum(cardFixed)}
           </div>
         </div>
@@ -2378,11 +2386,11 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
     }
     // 편집 불가 타입 (PAYDAY/BABY/CHARITY/DOWNSIZED)
     return (
-      <div style={{ padding: 12, borderRadius: 8, background: "#0a0a0f", border: "1px dashed #27272a", textAlign: "center" }}>
-        <p style={{ fontSize: 12, color: "#a1a1aa", margin: 0 }}>
+      <div style={{ padding: 12, borderRadius: 8, background: "var(--bg)", border: "1px dashed var(--border)", textAlign: "center" }}>
+        <p style={{ fontSize: 12, color: "var(--text-3)", margin: 0 }}>
           이 턴({ct})은 숫자 필드 편집이 불필요합니다.
         </p>
-        <p style={{ fontSize: 10, color: "#71717a", margin: "4px 0 0" }}>
+        <p style={{ fontSize: 10, color: "var(--text-2)", margin: "4px 0 0" }}>
           메모만 수정할 수 있습니다. 삭제하려면 ❌ 취소 후 🗑️ 삭제 버튼을 사용하세요.
         </p>
       </div>
@@ -2396,18 +2404,18 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
       zIndex: 1000, padding: 20,
     }} onClick={onClose}>
       <div style={{
-        width: "100%", maxWidth: 440, background: "#111118",
-        borderRadius: 16, border: "1px solid #27272a", padding: 24,
+        width: "100%", maxWidth: 440, background: "var(--surface)",
+        borderRadius: 16, border: "1px solid var(--border)", padding: 24,
         maxHeight: "90vh", overflowY: "auto",
       }} onClick={e => e.stopPropagation()}>
         <div style={{ marginBottom: 16 }}>
-          <h2 style={{ fontSize: 16, fontWeight: 900, color: "#fafafa", margin: 0 }}>
+          <h2 style={{ fontSize: 16, fontWeight: 900, color: "var(--text-1)", margin: 0 }}>
             ✏️ T{turn.turn} 턴 편집
           </h2>
-          <p style={{ fontSize: 10, color: "#71717a", margin: "4px 0 0" }}>
+          <p style={{ fontSize: 10, color: "var(--text-2)", margin: "4px 0 0" }}>
             턴 타입: {ct} {action ? `· ${action}` : ""}
           </p>
-          <p style={{ fontSize: 10, color: "#a1a1aa", margin: "8px 0 0", padding: "6px 10px", borderRadius: 6, background: "#3b82f615", border: "1px solid #3b82f630" }}>
+          <p style={{ fontSize: 10, color: "var(--text-3)", margin: "8px 0 0", padding: "6px 10px", borderRadius: 6, background: "#3A6EA515", border: "1px solid #3A6EA530" }}>
             ℹ️ 숫자를 바꾸면 현금·자산·대출이 자동 재계산됩니다.
           </p>
         </div>
@@ -2416,14 +2424,14 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
 
         {/* 메모 (transaction) 공통 편집 */}
         <div style={{ marginTop: 10, marginBottom: 16 }}>
-          <label style={{ fontSize: 10, color: "#a1a1aa", display: "block", marginBottom: 4, fontWeight: 600 }}>📝 메모 (기록 설명)</label>
+          <label style={{ fontSize: 10, color: "var(--text-3)", display: "block", marginBottom: 4, fontWeight: 600 }}>📝 메모 (기록 설명)</label>
           <textarea
             value={transaction}
             onChange={e => setTransaction(e.target.value)}
             rows={2}
             style={{
-              width: "100%", padding: "8px 10px", borderRadius: 6, border: "1px solid #27272a",
-              background: "#0a0a0f", color: "#e4e4e7", fontSize: 11, outline: "none", boxSizing: "border-box",
+              width: "100%", padding: "8px 10px", borderRadius: 6, border: "1px solid var(--border)",
+              background: "var(--bg)", color: "var(--text-1b)", fontSize: 11, outline: "none", boxSizing: "border-box",
               fontFamily: "inherit", resize: "vertical",
             }}
           />
@@ -2431,12 +2439,12 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
 
         <div style={{ display: "flex", gap: 8 }}>
           <button onClick={onClose} style={{
-            flex: 1, padding: "10px", borderRadius: 8, border: "1px solid #27272a",
-            background: "transparent", color: "#a1a1aa", fontSize: 12, fontWeight: 700, cursor: "pointer",
+            flex: 1, padding: "10px", borderRadius: 8, border: "1px solid var(--border)",
+            background: "transparent", color: "var(--text-3)", fontSize: 12, fontWeight: 700, cursor: "pointer",
           }}>❌ 취소</button>
           <button onClick={handleSave} style={{
             flex: 2, padding: "10px", borderRadius: 8, border: "none",
-            background: "#3b82f6", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer",
+            background: "#3A6EA5", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer",
           }}>💾 저장 (자동 재계산)</button>
         </div>
       </div>
@@ -3690,15 +3698,15 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           <div style={{
             padding: 28,
             borderRadius: 16,
-            background: "linear-gradient(135deg, #1e3a8a20, #3b82f620)",
-            border: "2px solid #3b82f6",
+            background: "linear-gradient(135deg, #2F5F8F20, #3A6EA520)",
+            border: "2px solid #3A6EA5",
             textAlign: "center",
           }}>
             <div style={{ fontSize: 40, marginBottom: 8 }}>🎮</div>
-            <h2 style={{ fontSize: 20, fontWeight: 900, color: "#fafafa", margin: "0 0 8px 0" }}>
+            <h2 style={{ fontSize: 20, fontWeight: 900, color: "var(--text-1)", margin: "0 0 8px 0" }}>
               진행 중인 게임이 있습니다
             </h2>
-            <p style={{ fontSize: 13, color: "#a1a1aa", margin: "0 0 16px 0", lineHeight: 1.6 }}>
+            <p style={{ fontSize: 13, color: "var(--text-3)", margin: "0 0 16px 0", lineHeight: 1.6 }}>
               이전에 진행하던 게임을 이어서 할 수 있어요.
             </p>
             
@@ -3707,27 +3715,27 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               flexDirection: "column",
               gap: 6,
               padding: 14, 
-              background: "#0a0a0f", 
+              background: "var(--bg)", 
               borderRadius: 10,
               marginBottom: 20,
               textAlign: "left",
             }}>
-              <div style={{ fontSize: 12, color: "#71717a" }}>
-                <span style={{ color: "#a1a1aa" }}>직업:</span> {state.job || "미선택"}
+              <div style={{ fontSize: 12, color: "var(--text-2)" }}>
+                <span style={{ color: "var(--text-3)" }}>직업:</span> {state.job || "미선택"}
               </div>
-              <div style={{ fontSize: 12, color: "#71717a" }}>
-                <span style={{ color: "#a1a1aa" }}>진행 턴:</span> {state.turnLog?.length || 0}턴
+              <div style={{ fontSize: 12, color: "var(--text-2)" }}>
+                <span style={{ color: "var(--text-3)" }}>진행 턴:</span> {state.turnLog?.length || 0}턴
               </div>
-              <div style={{ fontSize: 12, color: "#71717a" }}>
-                <span style={{ color: "#a1a1aa" }}>현재 현금:</span> ${state.cash?.toLocaleString() || 0}
+              <div style={{ fontSize: 12, color: "var(--text-2)" }}>
+                <span style={{ color: "var(--text-3)" }}>현재 현금:</span> ${state.cash?.toLocaleString() || 0}
               </div>
               {pendingRestoreData.is_contest && (
-                <div style={{ fontSize: 12, color: "#fca5a5" }}>
+                <div style={{ fontSize: 12, color: "#B4574A" }}>
                   🏆 대회 모드
                 </div>
               )}
               {savedAt && (
-                <div style={{ fontSize: 10, color: "#52525b", marginTop: 4 }}>
+                <div style={{ fontSize: 10, color: "var(--text-3b)", marginTop: 4 }}>
                   마지막 저장: {savedAt}
                 </div>
               )}
@@ -3740,9 +3748,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   flex: 1,
                   padding: "12px",
                   borderRadius: 10,
-                  border: "1px solid #27272a",
+                  border: "1px solid var(--border)",
                   background: "transparent",
-                  color: "#a1a1aa",
+                  color: "var(--text-3)",
                   fontSize: 13,
                   fontWeight: 600,
                   cursor: "pointer",
@@ -3757,7 +3765,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   padding: "12px",
                   borderRadius: 10,
                   border: "none",
-                  background: "linear-gradient(135deg, #3b82f6, #2563eb)",
+                  background: "linear-gradient(135deg, #3A6EA5, #2F5F8F)",
                   color: "#fff",
                   fontSize: 13,
                   fontWeight: 800,
@@ -3776,17 +3784,17 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       <div>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
           <div style={{ fontSize: 28, marginBottom: 6 }}>👔</div>
-          <h3 style={{ fontSize: 18, fontWeight: 900, color: "#fafafa", margin: 0 }}>직업 선택</h3>
-          <p style={{ fontSize: 12, color: "#71717a", marginTop: 4 }}>게임에서 뽑은 직업 카드를 선택하세요</p>
+          <h3 style={{ fontSize: 18, fontWeight: 900, color: "var(--text-1)", margin: 0 }}>직업 선택</h3>
+          <p style={{ fontSize: 12, color: "var(--text-2)", marginTop: 4 }}>게임에서 뽑은 직업 카드를 선택하세요</p>
         </div>
 
         {/* 타이머 토글 — 대회 모드에서는 숨김 + 강제 ON */}
         {!isContestMode && (
-          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10, marginBottom: 16, padding: "10px 16px", borderRadius: 10, background: "#111118", border: "1px solid #27272a" }}>
-            <span style={{ fontSize: 12, color: timerOn ? "#f59e0b" : "#52525b" }}>⏱ 시간 측정</span>
+          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10, marginBottom: 16, padding: "10px 16px", borderRadius: 10, background: "var(--surface)", border: "1px solid var(--border)" }}>
+            <span style={{ fontSize: 12, color: timerOn ? "#B87A14" : "var(--text-3b)" }}>⏱ 시간 측정</span>
             <button onClick={() => setTimerOn(!timerOn)} style={{
               width: 44, height: 24, borderRadius: 12, border: "none", cursor: "pointer",
-              background: timerOn ? "#f59e0b" : "#27272a", position: "relative", transition: "background 0.2s",
+              background: timerOn ? "#B87A14" : "var(--border)", position: "relative", transition: "background 0.2s",
             }}>
               <div style={{
                 width: 18, height: 18, borderRadius: 9, background: "#fff",
@@ -3794,20 +3802,20 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 left: timerOn ? 23 : 3, transition: "left 0.2s",
               }}></div>
             </button>
-            <span style={{ fontSize: 10, color: "#71717a" }}>{timerOn ? "켜짐" : "꺼짐"}</span>
+            <span style={{ fontSize: 10, color: "var(--text-2)" }}>{timerOn ? "켜짐" : "꺼짐"}</span>
           </div>
         )}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
           {JOBS.map(j => (
             <button key={j.name} onClick={() => { setJob(j.name); setTimerOn(true); setStartTime(Date.now()); setPlaySessionId(`play-${Date.now()}`); }} style={{
-              padding: "14px 12px", borderRadius: 12, border: "1px solid #27272a",
-              background: "#111118", cursor: "pointer", textAlign: "left",
+              padding: "14px 12px", borderRadius: 12, border: "1px solid var(--border)",
+              background: "var(--surface)", cursor: "pointer", textAlign: "left",
             }}>
-              <div style={{ fontSize: 14, fontWeight: 800, color: "#fafafa" }}>{j.name}</div>
-              <div style={{ fontSize: 11, color: "#71717a", marginTop: 4 }}>월급 ${fmtNum(j.salary)}</div>
-              <div style={{ fontSize: 11, color: "#86efac" }}>현금흐름 ${fmtNum(j.cashflow)}</div>
-              <div style={{ fontSize: 10, color: "#71717a" }}>총지출 ${fmtNum(j.expense)} · 양육비 ${fmtNum(j.childCost)}</div>
-              <div style={{ fontSize: 10, color: "#fde68a" }}>시작 현금 ${fmtNum((j.savings + j.cashflow))} (저축 ${fmtNum(j.savings)} + CF ${fmtNum(j.cashflow)})</div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)" }}>{j.name}</div>
+              <div style={{ fontSize: 11, color: "var(--text-2)", marginTop: 4 }}>월급 ${fmtNum(j.salary)}</div>
+              <div style={{ fontSize: 11, color: "#3F7C61" }}>현금흐름 ${fmtNum(j.cashflow)}</div>
+              <div style={{ fontSize: 10, color: "var(--text-2)" }}>총지출 ${fmtNum(j.expense)} · 양육비 ${fmtNum(j.childCost)}</div>
+              <div style={{ fontSize: 10, color: "#8C6412" }}>시작 현금 ${fmtNum((j.savings + j.cashflow))} (저축 ${fmtNum(j.savings)} + CF ${fmtNum(j.cashflow)})</div>
             </button>
           ))}
         </div>
@@ -3818,25 +3826,25 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
   return (
     <div>
       {/* 재무 요약 */}
-      <div style={{ padding: "14px 16px", borderRadius: 14, background: escaped ? "#14532d20" : "#111118", border: `1px solid ${escaped ? "#22c55e50" : "#27272a"}`, marginBottom: 12 }}>
+      <div style={{ padding: "14px 16px", borderRadius: 14, background: escaped ? "#2E6F5E20" : "var(--surface)", border: `1px solid ${escaped ? "#2E7D6350" : "var(--border)"}`, marginBottom: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
           <div>
-            <span style={{ fontSize: 13, fontWeight: 700, color: "#fafafa" }}>{job}</span>
-            <span style={{ fontSize: 11, color: "#71717a", marginLeft: 8 }}>T{currentTurn} · 자녀 {babies}명</span>
+            <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text-1)" }}>{job}</span>
+            <span style={{ fontSize: 11, color: "var(--text-2)", marginLeft: 8 }}>T{currentTurn} · 자녀 {babies}명</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            {escaped && <span style={{ fontSize: 10, fontWeight: 800, padding: "3px 10px", borderRadius: 20, background: "#22c55e", color: "#fff" }}>쥐 경주 탈출!</span>}
-            {timerOn && <span style={{ fontSize: 14, fontWeight: 800, color: "#f59e0b", fontVariantNumeric: "tabular-nums" }}>⏱ {fmtTime(elapsed)}</span>}
+            {escaped && <span style={{ fontSize: 10, fontWeight: 800, padding: "3px 10px", borderRadius: 20, background: "#2E7D63", color: "#fff" }}>쥐 경주 탈출!</span>}
+            {timerOn && <span style={{ fontSize: 14, fontWeight: 800, color: "#B87A14", fontVariantNumeric: "tabular-nums" }}>⏱ {fmtTime(elapsed)}</span>}
           </div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginBottom: 4 }}>
           {[
-            { label: "현금", val: `$${fmtNum(cash)}`, color: cash > 0 ? "#fde68a" : "#fca5a5" },
-            { label: "패시브 인컴", val: `$${fmtNum(totalCF)}`, color: totalCF >= 0 ? "#86efac" : "#fca5a5" },
-            { label: "총지출", val: `$${fmtNum(totalExpense)}`, color: "#fca5a5" },
+            { label: "현금", val: `$${fmtNum(cash)}`, color: cash > 0 ? "#8C6412" : "#B4574A" },
+            { label: "패시브 인컴", val: `$${fmtNum(totalCF)}`, color: totalCF >= 0 ? "#3F7C61" : "#B4574A" },
+            { label: "총지출", val: `$${fmtNum(totalExpense)}`, color: "#B4574A" },
           ].map((s, i) => (
             <div key={i} style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 9, color: "#71717a" }}>{s.label}</div>
+              <div style={{ fontSize: 9, color: "var(--text-2)" }}>{s.label}</div>
               <div style={{ fontSize: 13, fontWeight: 700, color: s.color }}>{s.val}</div>
             </div>
           ))}
@@ -3844,96 +3852,88 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
         {/* 월별 현금흐름 계산 = salary + totalCF - totalExpense (부채 상환 반영) */}
         {/* 🆕 jobData.cashflow는 원본 직업 카드 값이라 부채 상환을 반영하지 않음.
             대신 totalExpense(부채 상환된 후 지출) 기반으로 재계산 */}
-        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, padding: "6px 0", marginBottom: 4, borderTop: "1px solid #27272a" }}>
-          <span style={{ fontSize: 10, color: "#71717a" }}>월별 현금흐름</span>
-          <span style={{ fontSize: 14, fontWeight: 900, color: (jobData ? (jobData.salary || 0) + totalCF - totalExpense : 0) >= 0 ? "#22c55e" : "#ef4444" }}>
+        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, padding: "6px 0", marginBottom: 4, borderTop: "1px solid var(--border)" }}>
+          <span style={{ fontSize: 10, color: "var(--text-2)" }}>월별 현금흐름</span>
+          <span style={{ fontSize: 14, fontWeight: 900, color: (jobData ? (jobData.salary || 0) + totalCF - totalExpense : 0) >= 0 ? "#2E7D63" : "#C0392B" }}>
             ${fmtNum((jobData ? (jobData.salary || 0) + totalCF - totalExpense : 0))}/월
           </span>
-          <span style={{ fontSize: 9, color: "#52525b" }}>
+          <span style={{ fontSize: 9, color: "var(--text-3b)" }}>
             (월급 ${fmtNum(jobData?.salary || 0)}
             {totalCF >= 0 ? " +" : " "}${fmtNum(totalCF)}패시브
             {totalExpense > 0 ? ` -${fmtNum(totalExpense)}지출` : ""})
           </span>
         </div>
         {bankLoan > 0 && (
-          <div style={{ display: "flex", justifyContent: "center", gap: 12, paddingTop: 4, borderTop: "1px solid #27272a" }}>
-            <span style={{ fontSize: 10, color: "#fca5a5" }}>은행 대출 ${fmtNum(bankLoan)}</span>
-            <span style={{ fontSize: 10, color: "#fca5a5" }}>월 이자 ${fmtNum(loanInterest)}</span>
+          <div style={{ display: "flex", justifyContent: "center", gap: 12, paddingTop: 4, borderTop: "1px solid var(--border)" }}>
+            <span style={{ fontSize: 10, color: "#B4574A" }}>은행 대출 ${fmtNum(bankLoan)}</span>
+            <span style={{ fontSize: 10, color: "#B4574A" }}>월 이자 ${fmtNum(loanInterest)}</span>
           </div>
         )}
       </div>
 
       {/* ═══ 쥐경주 탈출 — 게임 종료 ═══ */}
       {gameEnded && (
-        <div style={{ textAlign: "center", padding: "30px 20px", marginBottom: 16, borderRadius: 16, background: "linear-gradient(135deg, #14532d30, #22c55e10)", border: "2px solid #22c55e50" }}>
+        <div style={{ textAlign: "center", padding: "30px 20px", marginBottom: 16, borderRadius: 16, background: "linear-gradient(135deg, #2E6F5E30, #2E7D6310)", border: "2px solid #2E7D6350" }}>
           <div style={{ fontSize: 48, marginBottom: 12 }}>🎉</div>
-          <h2 style={{ fontSize: 22, fontWeight: 900, color: "#22c55e", margin: 0 }}>쥐 경주 탈출 성공!</h2>
-          <p style={{ fontSize: 14, color: "#86efac", marginTop: 8 }}>패시브 인컴 ${fmtNum(totalCF)}/월 &gt; 총지출 ${fmtNum(totalExpense)}/월</p>
-          <p style={{ fontSize: 12, color: "#a1a1aa", marginTop: 4 }}>{currentTurn - 1}턴 만에 경제적 자유를 달성했습니다!</p>
-          <p style={{ fontSize: 11, color: "#71717a", marginTop: 8 }}>아래 디브리핑에서 당신의 인생 여정을 분석해보세요.</p>
+          <h2 style={{ fontSize: 22, fontWeight: 900, color: "#2E7D63", margin: 0 }}>쥐 경주 탈출 성공!</h2>
+          <p style={{ fontSize: 14, color: "#3F7C61", marginTop: 8 }}>패시브 인컴 ${fmtNum(totalCF)}/월 &gt; 총지출 ${fmtNum(totalExpense)}/월</p>
+          <p style={{ fontSize: 12, color: "var(--text-3)", marginTop: 4 }}>{currentTurn - 1}턴 만에 경제적 자유를 달성했습니다!</p>
+          <p style={{ fontSize: 11, color: "var(--text-2)", marginTop: 8 }}>아래 디브리핑에서 당신의 인생 여정을 분석해보세요.</p>
           <div style={{ display: "flex", gap: 8, marginTop: 16, justifyContent: "center" }}>
-            <button onClick={() => setViewTab("assets")} style={{ padding: "8px 16px", borderRadius: 8, border: "1px solid #3b82f630", background: "#3b82f610", color: "#93c5fd", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>💼 자산 확인</button>
-            <button onClick={() => setViewTab("history")} style={{ padding: "8px 16px", borderRadius: 8, border: "1px solid #f59e0b30", background: "#f59e0b10", color: "#fde68a", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>📋 기록 확인</button>
+            <button onClick={() => setViewTab("assets")} style={{ padding: "8px 16px", borderRadius: 8, border: "1px solid #3A6EA530", background: "#3A6EA510", color: "#4A76A0", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>💼 자산 확인</button>
+            <button onClick={() => setViewTab("history")} style={{ padding: "8px 16px", borderRadius: 8, border: "1px solid #B87A1430", background: "#B87A1410", color: "#8C6412", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>📋 기록 확인</button>
           </div>
         </div>
       )}
 
       {/* 입력 / 자산 / 기록 탭 */}
       {!gameEnded && (
-      <div style={{ display: "flex", gap: 0, marginBottom: 16, borderRadius: 10, overflow: "hidden", border: "1px solid #27272a" }}>
+      <div className="cf-tabs" style={{ marginBottom: 16 }}>
         {[
           { key: "input", label: "턴 입력", icon: "🎯" },
           { key: "assets", label: `자산 (${assets.length})`, icon: "💼" },
           { key: "history", label: `기록 (${turnLog.length})`, icon: "📋" },
         ].map(t => (
-          <button key={t.key} onClick={() => setViewTab(t.key)} style={{
-            flex: 1, padding: "10px 8px", border: "none", cursor: "pointer",
-            background: viewTab === t.key ? "#3b82f615" : "#0d0d14",
-            borderBottom: viewTab === t.key ? "2px solid #3b82f6" : "2px solid transparent",
-            color: viewTab === t.key ? "#93c5fd" : "#52525b",
-            fontSize: 11, fontWeight: 700,
-          }}>{t.icon} {t.label}</button>
+          <button key={t.key} onClick={() => setViewTab(t.key)}
+            className="cf-tab" data-accent="blue" data-active={viewTab === t.key}
+            style={{ fontSize: 11 }}>{t.icon} {t.label}</button>
         ))}
       </div>
       )}
 
       {/* 게임 종료 후에도 자산/기록 탭은 볼 수 있음 */}
       {gameEnded && (viewTab === "assets" || viewTab === "history") && (
-        <div style={{ display: "flex", gap: 0, marginBottom: 16, borderRadius: 10, overflow: "hidden", border: "1px solid #27272a" }}>
+        <div className="cf-tabs" style={{ marginBottom: 16 }}>
           {[
             { key: "assets", label: `자산 (${assets.length})`, icon: "💼" },
             { key: "history", label: `기록 (${turnLog.length})`, icon: "📋" },
           ].map(t => (
-            <button key={t.key} onClick={() => setViewTab(t.key)} style={{
-              flex: 1, padding: "10px 8px", border: "none", cursor: "pointer",
-              background: viewTab === t.key ? "#3b82f615" : "#0d0d14",
-              borderBottom: viewTab === t.key ? "2px solid #3b82f6" : "2px solid transparent",
-              color: viewTab === t.key ? "#93c5fd" : "#52525b",
-              fontSize: 11, fontWeight: 700,
-            }}>{t.icon} {t.label}</button>
+            <button key={t.key} onClick={() => setViewTab(t.key)}
+              className="cf-tab" data-accent="blue" data-active={viewTab === t.key}
+              style={{ fontSize: 11 }}>{t.icon} {t.label}</button>
           ))}
         </div>
       )}
 
       {/* ═══ 턴 입력 탭 ═══ */}
       {viewTab === "input" && !gameEnded && (
-        <div style={{ padding: "16px", borderRadius: 14, background: "#111118", border: "1px solid #27272a", marginBottom: 16 }}>
+        <div style={{ padding: "16px", borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "#fafafa" }}>턴 {currentTurn}</div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-1)" }}>턴 {currentTurn}</div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              {boardPos > 0 && <span style={{ fontSize: 10, color: "#71717a" }}>칸 {boardPos}</span>}
-              {charityTurns > 0 && <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#a855f720", color: "#d8b4fe" }}>🤝 주사위2개 ({charityTurns}턴)</span>}
-              {downsizeRestTurns > 0 && <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#ef444420", color: "#fca5a5" }}>⬇️ 휴식 ({downsizeRestTurns}턴 남음)</span>}
+              {boardPos > 0 && <span style={{ fontSize: 10, color: "var(--text-2)" }}>칸 {boardPos}</span>}
+              {charityTurns > 0 && <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#7C5AA620", color: "#8C6FA8" }}>🤝 주사위2개 ({charityTurns}턴)</span>}
+              {downsizeRestTurns > 0 && <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#C0392B20", color: "#B4574A" }}>⬇️ 휴식 ({downsizeRestTurns}턴 남음)</span>}
             </div>
           </div>
 
           {/* 다운사이즈 이후 강제 휴식 턴 (지출/카드 없이 턴만 소비) */}
           {downsizeRestTurns > 0 && (
             <div>
-              <div style={{ padding: "14px 16px", borderRadius: 10, background: "#7f1d1d15", border: "1px solid #ef444440", marginBottom: 12 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#fca5a5", marginBottom: 4 }}>⬇️ 다운사이즈 휴식 턴</div>
-                <p style={{ fontSize: 11, color: "#a1a1aa", margin: 0, lineHeight: 1.5 }}>
-                  주사위를 굴리지 않고 턴을 넘깁니다. 지출 차감 없음. 남은 휴식 턴 <b style={{ color: "#fca5a5" }}>{downsizeRestTurns}턴</b>.
+              <div style={{ padding: "14px 16px", borderRadius: 10, background: "#9E443615", border: "1px solid #C0392B40", marginBottom: 12 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#B4574A", marginBottom: 4 }}>⬇️ 다운사이즈 휴식 턴</div>
+                <p style={{ fontSize: 11, color: "var(--text-3)", margin: 0, lineHeight: 1.5 }}>
+                  주사위를 굴리지 않고 턴을 넘깁니다. 지출 차감 없음. 남은 휴식 턴 <b style={{ color: "#B4574A" }}>{downsizeRestTurns}턴</b>.
                 </p>
               </div>
               <button onClick={() => {
@@ -3948,7 +3948,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 setTurnLog(prev => [...prev, restEntry]);
                 setCurrentTurn(prev => prev + 1);
                 // downsizeRestTurns와 charityTurns는 파생 상태이므로 엔진이 자동으로 감소시킴.
-              }} style={{ width: "100%", padding: "14px", borderRadius: 12, border: "none", cursor: "pointer", background: "#ef4444", color: "#fff", fontSize: 14, fontWeight: 800, marginBottom: 12 }}>
+              }} style={{ width: "100%", padding: "14px", borderRadius: 12, border: "none", cursor: "pointer", background: "#C0392B", color: "#fff", fontSize: 14, fontWeight: 800, marginBottom: 12 }}>
                 ⬇️ 턴 {currentTurn} 휴식 (지출 없음)
               </button>
             </div>
@@ -3957,20 +3957,20 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           {/* 주사위 입력 (휴식 턴이 아닐 때) */}
           {downsizeRestTurns === 0 && !diceConfirmed && (
             <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 11, color: "#71717a", display: "block", marginBottom: 6 }}>
+              <label style={{ fontSize: 11, color: "var(--text-2)", display: "block", marginBottom: 6 }}>
                 🎲 주사위 {charityTurns > 0 ? "(2개 합계)" : ""} 입력
               </label>
               <div style={{ display: "flex", gap: 8 }}>
                 <input type="number" min={charityTurns > 0 ? 2 : 1} max={charityTurns > 0 ? 12 : 6} value={diceInput}
                   onChange={e => setDiceInput(e.target.value)}
                   placeholder={charityTurns > 0 ? "2~12" : "1~6"}
-                  style={{ flex: 1, padding: "14px", borderRadius: 10, border: "1px solid #27272a", background: "#18181b", color: "#fafafa", fontSize: 20, fontWeight: 800, textAlign: "center", outline: "none" }}
+                  style={{ flex: 1, padding: "14px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1)", fontSize: 20, fontWeight: 800, textAlign: "center", outline: "none" }}
                 />
                 <button onClick={confirmDice} disabled={!diceInput || parseInt(diceInput) < (charityTurns > 0 ? 2 : 1) || parseInt(diceInput) > (charityTurns > 0 ? 12 : 6)} style={{
                   padding: "14px 24px", borderRadius: 10, border: "none", cursor: "pointer",
-                  background: diceInput && parseInt(diceInput) >= 1 ? "linear-gradient(135deg, #3b82f6, #8b5cf6)" : "#27272a",
-                  color: "#fff", fontSize: 14, fontWeight: 800,
-                  opacity: diceInput && parseInt(diceInput) >= 1 ? 1 : 0.4,
+                  background: diceInput && parseInt(diceInput) >= 1 ? "linear-gradient(135deg, #3A6EA5, #6B5AA6)" : "var(--surface-3)",
+                  color: diceInput && parseInt(diceInput) >= 1 ? "#fff" : "var(--text-3)", fontSize: 14, fontWeight: 800,
+                  opacity: 1,
                 }}>이동</button>
               </div>
               {/* 미니맵 미리보기 */}
@@ -3997,10 +3997,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               <div style={{ padding: "10px 14px", borderRadius: 10, background: cc.bg, border: `1px solid ${cc.border}`, marginBottom: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span style={{ fontSize: 14, fontWeight: 800, color: cc.text }}>{landedCell.icon} 칸 {boardPos} — {landedCell.label}</span>
-                  <span style={{ fontSize: 11, color: "#71717a" }}>🎲 {diceInput}</span>
+                  <span style={{ fontSize: 11, color: "var(--text-2)" }}>🎲 {diceInput}</span>
                 </div>
                 {passedPaydays > 0 && (
-                  <div style={{ marginTop: 6, fontSize: 11, color: "#86efac" }}>
+                  <div style={{ marginTop: 6, fontSize: 11, color: "#3F7C61" }}>
                     💰 페이데이 {passedPaydays}번 통과 → +${((jobData?.cashflow || 0) + totalCF - loanInterest) * passedPaydays > 0 ? ((jobData?.cashflow || 0) + totalCF - loanInterest) * passedPaydays : 0} 현금 추가
                   </div>
                 )}
@@ -4009,18 +4009,18 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               {/* 특수 칸: 즉시 기록 (PAYDAY/BABY/DOWNSIZED) */}
               {["PAYDAY", "BABY", "DOWNSIZED"].includes(cellType) && (
                 <div style={{ marginBottom: 12 }}>
-                  {cellType === "PAYDAY" && <p style={{ fontSize: 12, color: "#86efac", margin: "0 0 8px" }}>💰 월급날! 현금흐름이 현금에 추가됩니다.</p>}
+                  {cellType === "PAYDAY" && <p style={{ fontSize: 12, color: "#3F7C61", margin: "0 0 8px" }}>💰 월급날! 현금흐름이 현금에 추가됩니다.</p>}
                   {cellType === "BABY" && babies >= 3 && (
-                    <p style={{ fontSize: 12, color: "#a1a1aa", margin: "0 0 8px" }}>
+                    <p style={{ fontSize: 12, color: "var(--text-3)", margin: "0 0 8px" }}>
                       👶 베이비 칸이지만 자녀가 이미 3명입니다. 더 이상의 출산은 불가능하며, 이 턴은 기록만 남습니다.
                     </p>
                   )}
                   {cellType === "BABY" && babies < 3 && (
-                    <p style={{ fontSize: 12, color: "#f9a8d4", margin: "0 0 8px" }}>
+                    <p style={{ fontSize: 12, color: "#B06C91", margin: "0 0 8px" }}>
                       👶 아기 탄생! 양육비 ${fmtNum(jobData?.childCost)}/월이 총지출에 추가됩니다. (현재 자녀 {babies}명 → {babies + 1}명)
                     </p>
                   )}
-                  {cellType === "DOWNSIZED" && <p style={{ fontSize: 12, color: "#fca5a5", margin: "0 0 8px" }}>⬇️ 다운사이즈! 이번 턴에 총지출 ${fmtNum(totalExpense)}을 지불하고, 이후 2턴은 휴식합니다.</p>}
+                  {cellType === "DOWNSIZED" && <p style={{ fontSize: 12, color: "#B4574A", margin: "0 0 8px" }}>⬇️ 다운사이즈! 이번 턴에 총지출 ${fmtNum(totalExpense)}을 지불하고, 이후 2턴은 휴식합니다.</p>}
                 </div>
               )}
 
@@ -4030,13 +4030,13 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 const charityAmount = Math.round(totalIncome * 0.1);
                 return (
                 <div style={{ marginBottom: 12 }}>
-                  <p style={{ fontSize: 12, color: "#d8b4fe", margin: "0 0 8px" }}>🤝 기부 칸! 총수입의 10%를 기부하면 다음 3턴간 주사위 2개를 사용할 수 있습니다.</p>
-                  <div style={{ padding: "10px 12px", borderRadius: 8, background: "#581c8720", border: "1px solid #a855f730", marginBottom: 8 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#d8b4fe" }}>
+                  <p style={{ fontSize: 12, color: "#8C6FA8", margin: "0 0 8px" }}>🤝 기부 칸! 총수입의 10%를 기부하면 다음 3턴간 주사위 2개를 사용할 수 있습니다.</p>
+                  <div style={{ padding: "10px 12px", borderRadius: 8, background: "#581c8720", border: "1px solid #7C5AA630", marginBottom: 8 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#8C6FA8" }}>
                       <span>총수입 (월급 ${fmtNum(jobData?.salary)} + 패시브 ${fmtNum(totalCF)})</span>
                       <span>${fmtNum(totalIncome)}</span>
                     </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700, color: "#d8b4fe", marginTop: 4 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700, color: "#8C6FA8", marginTop: 4 }}>
                       <span>기부금 (10%)</span>
                       <span>${fmtNum(charityAmount)}</span>
                     </div>
@@ -4044,20 +4044,20 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   <div style={{ display: "flex", gap: 8 }}>
                     <button onClick={() => setAction("charity_yes")} style={{
                       flex: 1, padding: "10px", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer",
-                      border: action === "charity_yes" ? "2px solid #a855f7" : "1px solid #27272a",
-                      background: action === "charity_yes" ? "#a855f720" : "#18181b",
-                      color: action === "charity_yes" ? "#d8b4fe" : "#71717a",
+                      border: action === "charity_yes" ? "2px solid #7C5AA6" : "1px solid var(--border)",
+                      background: action === "charity_yes" ? "#7C5AA620" : "var(--surface-2)",
+                      color: action === "charity_yes" ? "#8C6FA8" : "var(--text-2)",
                     }}>기부한다 (-${fmtNum(charityAmount)})</button>
                     <button onClick={() => setAction("charity_no")} style={{
                       flex: 1, padding: "10px", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer",
-                      border: action === "charity_no" ? "2px solid #52525b" : "1px solid #27272a",
-                      background: action === "charity_no" ? "#27272a20" : "#18181b",
-                      color: action === "charity_no" ? "#a1a1aa" : "#71717a",
+                      border: action === "charity_no" ? "2px solid var(--text-3b)" : "1px solid var(--border)",
+                      background: action === "charity_no" ? "var(--border-soft)" : "var(--surface-2)",
+                      color: action === "charity_no" ? "var(--text-3)" : "var(--text-2)",
                     }}>안한다</button>
                   </div>
                   {action === "charity_yes" && cash < charityAmount && (
-                    <div style={{ padding: "6px 10px", borderRadius: 6, background: "#ef444415", marginTop: 6 }}>
-                      <span style={{ fontSize: 10, color: "#fca5a5" }}>⚠️ 현금 부족 (보유 ${fmtNum(cash)} / 필요 ${fmtNum(charityAmount)})</span>
+                    <div style={{ padding: "6px 10px", borderRadius: 6, background: "#C0392B15", marginTop: 6 }}>
+                      <span style={{ fontSize: 10, color: "#B4574A" }}>⚠️ 현금 부족 (보유 ${fmtNum(cash)} / 필요 ${fmtNum(charityAmount)})</span>
                     </div>
                   )}
                 </div>
@@ -4067,14 +4067,14 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               {/* 기회칸: 딜 타입 선택 */}
               {cellType === "OPPORTUNITY" && (
                 <div style={{ marginBottom: 12 }}>
-                  <label style={{ fontSize: 11, color: "#71717a", display: "block", marginBottom: 4 }}>딜 타입</label>
+                  <label style={{ fontSize: 11, color: "var(--text-2)", display: "block", marginBottom: 4 }}>딜 타입</label>
                   <div style={{ display: "flex", gap: 8 }}>
-                    {[{ k: "deal1", c: "#10b981" }, { k: "deal2", c: "#3b82f6" }].map(d => (
+                    {[{ k: "deal1", c: "#2E7D63" }, { k: "deal2", c: "#3A6EA5" }].map(d => (
                       <button key={d.k} onClick={() => { setDealType(d.k); setSelectedCard(null); setCardCategory(null); setCardSubtype(null); }} style={{
                         flex: 1, padding: "8px", borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: "pointer",
-                        border: dealType === d.k ? `1.5px solid ${d.c}` : "1px solid #27272a",
-                        background: dealType === d.k ? d.c + "20" : "#18181b",
-                        color: dealType === d.k ? d.c : "#71717a",
+                        border: dealType === d.k ? `1.5px solid ${d.c}` : "1px solid var(--border)",
+                        background: dealType === d.k ? d.c + "20" : "var(--surface-2)",
+                        color: dealType === d.k ? d.c : "var(--text-2)",
                       }}>{d.k === "deal1" ? deck.deal1Name : deck.deal2Name}</button>
                     ))}
                   </div>
@@ -4084,16 +4084,16 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           {/* 카드 선택 — OPPORTUNITY는 드릴다운 3단계 */}
           {cellType === "OPPORTUNITY" && (
             <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 11, color: "#71717a", display: "block", marginBottom: 6 }}>카드 선택</label>
+              <label style={{ fontSize: 11, color: "var(--text-2)", display: "block", marginBottom: 6 }}>카드 선택</label>
 
               {/* Step 1: 카테고리 */}
               {!cardCategory && (
                 <div>
-                  <div style={{ fontSize: 10, color: "#52525b", marginBottom: 6 }}>1단계 · 어떤 종류의 카드인가요?</div>
+                  <div style={{ fontSize: 10, color: "var(--text-3b)", marginBottom: 6 }}>1단계 · 어떤 종류의 카드인가요?</div>
                   <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(cardCategoriesWithCounts.length, 4)}, 1fr)`, gap: 6 }}>
                     {cardCategoriesWithCounts.map(({ key, count }) => {
                       const emoji = key === "주식" ? "📈" : key === "부동산" ? "🏠" : key === "사업" ? "💼" : "❓";
-                      const color = key === "주식" ? "#10b981" : key === "부동산" ? "#3b82f6" : key === "사업" ? "#f59e0b" : "#71717a";
+                      const color = key === "주식" ? "#2E7D63" : key === "부동산" ? "#3A6EA5" : key === "사업" ? "#B87A14" : "var(--text-2)";
                       return (
                         <button key={key} onClick={() => { setCardCategory(key); setCardSubtype(null); setSelectedCard(null); }} style={{
                           padding: "14px 8px", borderRadius: 10, border: "1px solid " + color + "40",
@@ -4102,7 +4102,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         }}>
                           <div style={{ fontSize: 20, marginBottom: 4 }}>{emoji}</div>
                           {key}
-                          <div style={{ fontSize: 10, color: "#71717a", marginTop: 2, fontWeight: 500 }}>({count}장)</div>
+                          <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 2, fontWeight: 500 }}>({count}장)</div>
                         </button>
                       );
                     })}
@@ -4115,19 +4115,19 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
                     <button onClick={() => { setCardCategory(null); setCardSubtype(null); setSelectedCard(null); }} style={{
-                      padding: "3px 8px", borderRadius: 4, border: "1px solid #27272a",
-                      background: "#18181b", color: "#71717a", cursor: "pointer", fontSize: 10,
+                      padding: "3px 8px", borderRadius: 4, border: "1px solid var(--border)",
+                      background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 10,
                     }}>← 뒤로</button>
-                    <span style={{ fontSize: 10, color: "#52525b" }}>2단계 · {cardCategory} 중 어떤 것?</span>
+                    <span style={{ fontSize: 10, color: "var(--text-3b)" }}>2단계 · {cardCategory} 중 어떤 것?</span>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 6 }}>
                     {cardSubtypesWithCounts.map(({ key, count }) => (
                       <button key={key} onClick={() => { setCardSubtype(key); setSelectedCard(null); }} style={{
-                        padding: "10px", borderRadius: 8, border: "1px solid #27272a",
-                        background: "#18181b", color: "#e4e4e7", cursor: "pointer",
+                        padding: "10px", borderRadius: 8, border: "1px solid var(--border)",
+                        background: "var(--surface-2)", color: "var(--text-1b)", cursor: "pointer",
                         fontSize: 12, fontWeight: 600, textAlign: "left",
                       }}>
-                        {key} <span style={{ fontSize: 10, color: "#71717a", fontWeight: 500 }}>({count}장)</span>
+                        {key} <span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 500 }}>({count}장)</span>
                       </button>
                     ))}
                   </div>
@@ -4146,19 +4146,19 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         setCardSubtype(null); setSelectedCard(null);
                       }
                     }} style={{
-                      padding: "3px 8px", borderRadius: 4, border: "1px solid #27272a",
-                      background: "#18181b", color: "#71717a", cursor: "pointer", fontSize: 10,
+                      padding: "3px 8px", borderRadius: 4, border: "1px solid var(--border)",
+                      background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 10,
                     }}>← 뒤로</button>
-                    <span style={{ fontSize: 10, color: "#52525b" }}>{cardSubtypesWithCounts.length <= 1 ? "2단계 ·" : "3단계 ·"}</span>
-                    <span style={{ fontSize: 11, color: "#e4e4e7", fontWeight: 600 }}>
+                    <span style={{ fontSize: 10, color: "var(--text-3b)" }}>{cardSubtypesWithCounts.length <= 1 ? "2단계 ·" : "3단계 ·"}</span>
+                    <span style={{ fontSize: 11, color: "var(--text-1b)", fontWeight: 600 }}>
                       {cardCategory}{cardSubtypesWithCounts.length > 1 ? ` / ${cardSubtype}` : ""}
                     </span>
-                    <span style={{ fontSize: 10, color: "#71717a" }}>({filteredCards.length}장)</span>
+                    <span style={{ fontSize: 10, color: "var(--text-2)" }}>({filteredCards.length}장)</span>
                   </div>
                   <select
                     value={selectedCard ? cardList.indexOf(selectedCard) : ""}
                     onChange={e => { const idx = parseInt(e.target.value); const c = idx >= 0 ? cardList[idx] : null; setSelectedCard(c); setShares(""); setSellPriceInput(c ? parseNum(c.price) : 0); setAction(c && isSplitCard(c) ? "split" : null); }}
-                    style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid #27272a", background: "#18181b", color: "#e4e4e7", fontSize: 13, outline: "none", appearance: "auto" }}
+                    style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1b)", fontSize: 13, outline: "none", appearance: "auto" }}
                   >
                     <option value="">카드를 선택하세요</option>
                     {filteredCards.map((c) => {
@@ -4178,16 +4178,16 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           {/* MARKET 카드 — 드릴다운 3단계 */}
           {cellType === "MARKET" && (
             <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 11, color: "#71717a", display: "block", marginBottom: 6 }}>카드 선택</label>
+              <label style={{ fontSize: 11, color: "var(--text-2)", display: "block", marginBottom: 6 }}>카드 선택</label>
 
               {/* Step 1: 카테고리 */}
               {!marketCategory && (
                 <div>
-                  <div style={{ fontSize: 10, color: "#52525b", marginBottom: 6 }}>1단계 · 어떤 카드인가요?</div>
+                  <div style={{ fontSize: 10, color: "var(--text-3b)", marginBottom: 6 }}>1단계 · 어떤 카드인가요?</div>
                   <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(marketCategoriesWithCounts.length, 3)}, 1fr)`, gap: 6 }}>
                     {marketCategoriesWithCounts.map(({ key, count }) => {
                       const emoji = key === "부동산" ? "🏠" : key === "사업" ? "💼" : "⚠️";
-                      const color = key === "부동산" ? "#3b82f6" : key === "사업" ? "#f59e0b" : "#ef4444";
+                      const color = key === "부동산" ? "#3A6EA5" : key === "사업" ? "#B87A14" : "#C0392B";
                       const label = key === "이벤트" ? "이벤트/특수" : `${key} 제안`;
                       return (
                         <button key={key} onClick={() => { setMarketCategory(key); setMarketSubtype(null); setSelectedCard(null); }} style={{
@@ -4197,7 +4197,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         }}>
                           <div style={{ fontSize: 20, marginBottom: 4 }}>{emoji}</div>
                           {label}
-                          <div style={{ fontSize: 10, color: "#71717a", marginTop: 2, fontWeight: 500 }}>({count}장)</div>
+                          <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 2, fontWeight: 500 }}>({count}장)</div>
                         </button>
                       );
                     })}
@@ -4210,19 +4210,19 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
                     <button onClick={() => { setMarketCategory(null); setMarketSubtype(null); setSelectedCard(null); }} style={{
-                      padding: "3px 8px", borderRadius: 4, border: "1px solid #27272a",
-                      background: "#18181b", color: "#71717a", cursor: "pointer", fontSize: 10,
+                      padding: "3px 8px", borderRadius: 4, border: "1px solid var(--border)",
+                      background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 10,
                     }}>← 뒤로</button>
-                    <span style={{ fontSize: 10, color: "#52525b" }}>2단계 · {marketCategory} 종류</span>
+                    <span style={{ fontSize: 10, color: "var(--text-3b)" }}>2단계 · {marketCategory} 종류</span>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 6 }}>
                     {marketSubtypesWithCounts.map(({ key, count }) => (
                       <button key={key} onClick={() => { setMarketSubtype(key); setSelectedCard(null); }} style={{
-                        padding: "10px", borderRadius: 8, border: "1px solid #27272a",
-                        background: "#18181b", color: "#e4e4e7", cursor: "pointer",
+                        padding: "10px", borderRadius: 8, border: "1px solid var(--border)",
+                        background: "var(--surface-2)", color: "var(--text-1b)", cursor: "pointer",
                         fontSize: 12, fontWeight: 600, textAlign: "left",
                       }}>
-                        {key} <span style={{ fontSize: 10, color: "#71717a", fontWeight: 500 }}>({count}장)</span>
+                        {key} <span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 500 }}>({count}장)</span>
                       </button>
                     ))}
                   </div>
@@ -4234,17 +4234,17 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6, flexWrap: "wrap" }}>
                     <button onClick={() => { setMarketSubtype(null); setSelectedCard(null); }} style={{
-                      padding: "3px 8px", borderRadius: 4, border: "1px solid #27272a",
-                      background: "#18181b", color: "#71717a", cursor: "pointer", fontSize: 10,
+                      padding: "3px 8px", borderRadius: 4, border: "1px solid var(--border)",
+                      background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 10,
                     }}>← 뒤로</button>
-                    <span style={{ fontSize: 10, color: "#52525b" }}>3단계 ·</span>
-                    <span style={{ fontSize: 11, color: "#e4e4e7", fontWeight: 600 }}>{marketCategory} / {marketSubtype}</span>
-                    <span style={{ fontSize: 10, color: "#71717a" }}>({filteredMarketCards.length}장)</span>
+                    <span style={{ fontSize: 10, color: "var(--text-3b)" }}>3단계 ·</span>
+                    <span style={{ fontSize: 11, color: "var(--text-1b)", fontWeight: 600 }}>{marketCategory} / {marketSubtype}</span>
+                    <span style={{ fontSize: 10, color: "var(--text-2)" }}>({filteredMarketCards.length}장)</span>
                   </div>
                   <select
                     value={selectedCard ? cardList.indexOf(selectedCard) : ""}
                     onChange={e => { const idx = parseInt(e.target.value); const c = idx >= 0 ? cardList[idx] : null; setSelectedCard(c); setShares(""); setSellPriceInput(c ? parseNum(c.price) : 0); setAction(c && isSplitCard(c) ? "split" : null); }}
-                    style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid #27272a", background: "#18181b", color: "#e4e4e7", fontSize: 13, outline: "none", appearance: "auto" }}
+                    style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1b)", fontSize: 13, outline: "none", appearance: "auto" }}
                   >
                     <option value="">카드를 선택하세요</option>
                     {filteredMarketCards.map((c) => {
@@ -4264,7 +4264,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           {/* DOODAD 카드 — 기존 드롭다운 유지 (43장, 단순 구조) */}
           {cellType === "DOODAD" && (
             <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 11, color: "#71717a", display: "block", marginBottom: 4 }}>카드 선택</label>
+              <label style={{ fontSize: 11, color: "var(--text-2)", display: "block", marginBottom: 4 }}>카드 선택</label>
               <select
                 value={selectedCard ? cardList.indexOf(selectedCard) : ""}
                 onChange={e => {
@@ -4277,7 +4277,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   // 🆕 부채발생 카드면 기본값 "debt"(카드 텍스트 그대로), 아니면 null
                   setDebtCardPayment(c && parseDebtOptionCard(c) ? "debt" : null);
                 }}
-                style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid #27272a", background: "#18181b", color: "#e4e4e7", fontSize: 13, outline: "none", appearance: "auto" }}
+                style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1b)", fontSize: 13, outline: "none", appearance: "auto" }}
               >
                 <option value="">카드를 선택하세요</option>
                 {cardList.map((c, i) => (
@@ -4303,24 +4303,24 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             const isOppCard = cellType === "OPPORTUNITY";
             const isStockCard = isStock(selectedCard);
             return (
-            <div style={{ padding: "12px 14px", borderRadius: 10, background: "#1a1a2e", marginBottom: 12 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "#93c5fd", marginBottom: 6 }}>{selectedCard.sub || selectedCard.desc?.substring(0, 30)}</div>
-              <p style={{ fontSize: 11, color: "#a1a1aa", margin: "0 0 8px", lineHeight: 1.5 }}>{selectedCard.desc}</p>
+            <div style={{ padding: "12px 14px", borderRadius: 10, background: "var(--surface-2)", marginBottom: 12 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "#4A76A0", marginBottom: 6 }}>{selectedCard.sub || selectedCard.desc?.substring(0, 30)}</div>
+              <p style={{ fontSize: 11, color: "var(--text-3)", margin: "0 0 8px", lineHeight: 1.5 }}>{selectedCard.desc}</p>
 
               {/* 재무 정보 테이블 — 기회카드(부동산/사업) */}
               {isOppCard && !isStockCard && (cardPrice > 0 || cardDown > 0 || cardCF !== 0) && (
-                <div style={{ borderRadius: 8, overflow: "hidden", border: "1px solid #27272a" }}>
+                <div style={{ borderRadius: 8, overflow: "hidden", border: "1px solid var(--border)" }}>
                   {[
                     // 🆕 cardPrice가 있으면 착수금/대출도 항상 표시 ($0이어도)
                     // 카드의 전체 재무 구조를 한눈에 파악하기 위함
-                    cardPrice > 0 && { label: "💰 총 가격", value: `$${fmtNum(cardPrice)}`, color: "#fafafa", bg: "#ffffff08" },
-                    cardPrice > 0 && { label: "💵 착수금", value: `$${fmtNum(cardDown)}`, color: "#fde68a", bg: "#f59e0b08" },
-                    cardPrice > 0 && { label: "🏦 은행 대출", value: `$${fmtNum(cardLoan)}`, color: "#fca5a5", bg: "#ef444408" },
-                    cardCF !== 0 && { label: "📊 월 현금흐름", value: `${cardCF >= 0 ? "+" : ""}$${fmtNum(cardCF)}`, color: cardCF >= 0 ? "#86efac" : "#fca5a5", bg: cardCF >= 0 ? "#22c55e08" : "#ef444408" },
-                    selectedCard.roi && { label: "📈 ROI", value: selectedCard.roi, color: "#93c5fd", bg: "#3b82f608" },
+                    cardPrice > 0 && { label: "💰 총 가격", value: `$${fmtNum(cardPrice)}`, color: "var(--text-1)", bg: "#ffffff08" },
+                    cardPrice > 0 && { label: "💵 착수금", value: `$${fmtNum(cardDown)}`, color: "#8C6412", bg: "#B87A1408" },
+                    cardPrice > 0 && { label: "🏦 은행 대출", value: `$${fmtNum(cardLoan)}`, color: "#B4574A", bg: "#C0392B08" },
+                    cardCF !== 0 && { label: "📊 월 현금흐름", value: `${cardCF >= 0 ? "+" : ""}$${fmtNum(cardCF)}`, color: cardCF >= 0 ? "#3F7C61" : "#B4574A", bg: cardCF >= 0 ? "#2E7D6308" : "#C0392B08" },
+                    selectedCard.roi && { label: "📈 ROI", value: selectedCard.roi, color: "#4A76A0", bg: "#3A6EA508" },
                   ].filter(Boolean).map((row, i) => (
-                    <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "6px 10px", background: row.bg, borderBottom: "1px solid #27272a20" }}>
-                      <span style={{ fontSize: 11, color: "#71717a" }}>{row.label}</span>
+                    <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "6px 10px", background: row.bg, borderBottom: "1px solid var(--border-soft)" }}>
+                      <span style={{ fontSize: 11, color: "var(--text-2)" }}>{row.label}</span>
                       <span style={{ fontSize: 12, fontWeight: 700, color: row.color }}>{row.value}</span>
                     </div>
                   ))}
@@ -4329,10 +4329,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
               {/* 재무 정보 — 주식 카드 */}
               {isOppCard && isStockCard && cardPrice > 0 && (
-                <div style={{ padding: "6px 10px", borderRadius: 8, background: "#10b98110", border: "1px solid #10b98130" }}>
+                <div style={{ padding: "6px 10px", borderRadius: 8, background: "#2E7D6310", border: "1px solid #2E7D6330" }}>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ fontSize: 11, color: "#71717a" }}>주당 가격</span>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "#86efac" }}>{selectedCard.price}</span>
+                    <span style={{ fontSize: 11, color: "var(--text-2)" }}>주당 가격</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "#3F7C61" }}>{selectedCard.price}</span>
                   </div>
                 </div>
               )}
@@ -4340,25 +4340,25 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               {/* 재무 정보 — MARKET 카드 */}
               {cellType === "MARKET" && (selectedCard.sell || selectedCard.special) && (
                 <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
-                  {selectedCard.sell && <span style={{ fontSize: 10, padding: "2px 6px", borderRadius: 4, background: "#f59e0b15", color: "#fde68a" }}>매각가: {selectedCard.sell}</span>}
-                  {selectedCard.special && <span style={{ fontSize: 10, padding: "2px 6px", borderRadius: 4, background: "#ef444415", color: "#fca5a5" }}>{selectedCard.special}</span>}
+                  {selectedCard.sell && <span style={{ fontSize: 10, padding: "2px 6px", borderRadius: 4, background: "#B87A1415", color: "#8C6412" }}>매각가: {selectedCard.sell}</span>}
+                  {selectedCard.special && <span style={{ fontSize: 10, padding: "2px 6px", borderRadius: 4, background: "#C0392B15", color: "#B4574A" }}>{selectedCard.special}</span>}
                 </div>
               )}
 
               {/* 재무 정보 — DOODAD 카드 */}
               {cellType === "DOODAD" && selectedCard.amount && (
-                <div style={{ padding: "6px 10px", borderRadius: 8, background: "#f59e0b08", border: "1px solid #f59e0b20", marginTop: 6 }}>
+                <div style={{ padding: "6px 10px", borderRadius: 8, background: "#B87A1408", border: "1px solid #B87A1420", marginTop: 6 }}>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ fontSize: 11, color: "#71717a" }}>지출</span>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "#fca5a5" }}>{selectedCard.amount}</span>
+                    <span style={{ fontSize: 11, color: "var(--text-2)" }}>지출</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "#B4574A" }}>{selectedCard.amount}</span>
                   </div>
                 </div>
               )}
 
               {/* DOODAD 자녀 조건부 */}
               {isChildDoodad && (
-                <div style={{ marginTop: 6, padding: "6px 10px", borderRadius: 6, background: babies > 0 ? "#ec489920" : "#22c55e15", border: `1px solid ${babies > 0 ? "#ec489930" : "#22c55e30"}` }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: babies > 0 ? "#f9a8d4" : "#86efac" }}>
+                <div style={{ marginTop: 6, padding: "6px 10px", borderRadius: 6, background: babies > 0 ? "#B44C7B20" : "#2E7D6315", border: `1px solid ${babies > 0 ? "#B44C7B30" : "#2E7D6330"}` }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: babies > 0 ? "#B06C91" : "#3F7C61" }}>
                     👶 자녀 {babies}명 × ${fmtNum(doodadAmt)} = ${fmtNum(actualDoodadCost)} {babies === 0 && "(자녀 없음 — 지출 없음)"}
                   </span>
                 </div>
@@ -4379,14 +4379,14 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         disabled={insufficientCash}
                         style={{
                           padding: "10px 12px", borderRadius: 8, cursor: insufficientCash ? "not-allowed" : "pointer",
-                          border: debtCardPayment === "cash" ? "2px solid #22c55e" : "1px solid #27272a",
-                          background: debtCardPayment === "cash" ? "#22c55e15" : "#18181b",
+                          border: debtCardPayment === "cash" ? "2px solid #2E7D63" : "1px solid var(--border)",
+                          background: debtCardPayment === "cash" ? "#2E7D6315" : "var(--surface-2)",
                           textAlign: "left", opacity: insufficientCash ? 0.5 : 1,
                         }}>
-                        <div style={{ fontSize: 12, fontWeight: 700, color: debtCardPayment === "cash" ? "#86efac" : "#e4e4e7", marginBottom: 2 }}>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: debtCardPayment === "cash" ? "#3F7C61" : "var(--text-1b)", marginBottom: 2 }}>
                           💵 현금 일시불 (-${fmtNum(opt.fullCashAmount)})
                         </div>
-                        <div style={{ fontSize: 10, color: "#71717a" }}>
+                        <div style={{ fontSize: 10, color: "var(--text-2)" }}>
                           {insufficientCash
                             ? `현금 부족 (현재 $${fmtNum(cash)}, 필요 $${fmtNum(opt.fullCashAmount)})`
                             : "부채/이자 증가 없음 — 깨끗하게 지불"}
@@ -4397,15 +4397,15 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         onClick={() => setDebtCardPayment("debt")}
                         style={{
                           padding: "10px 12px", borderRadius: 8, cursor: "pointer",
-                          border: debtCardPayment === "debt" ? "2px solid #ef4444" : "1px solid #27272a",
-                          background: debtCardPayment === "debt" ? "#ef444415" : "#18181b",
+                          border: debtCardPayment === "debt" ? "2px solid #C0392B" : "1px solid var(--border)",
+                          background: debtCardPayment === "debt" ? "#C0392B15" : "var(--surface-2)",
                           textAlign: "left",
                         }}>
-                        <div style={{ fontSize: 12, fontWeight: 700, color: debtCardPayment === "debt" ? "#fca5a5" : "#e4e4e7", marginBottom: 2 }}>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: debtCardPayment === "debt" ? "#B4574A" : "var(--text-1b)", marginBottom: 2 }}>
                           💳 신용카드/대출 사용
                           {opt.cashUpfront > 0 && ` (선불 -$${fmtNum(opt.cashUpfront)})`}
                         </div>
-                        <div style={{ fontSize: 10, color: "#71717a" }}>
+                        <div style={{ fontSize: 10, color: "var(--text-2)" }}>
                           부채 +${fmtNum(opt.debtAmount)} · 월 이자 +${fmtNum(opt.monthlyInterest)} (카드 명시 이자율)
                         </div>
                       </button>
@@ -4420,27 +4420,27 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           {/* 주식 수량 입력 (무상증자/감자 카드는 자동 적용이므로 입력칸 숨김) */}
           {selectedCard && isStock(selectedCard) && cellType === "OPPORTUNITY" && !isSplitCard(selectedCard) && (
             <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 11, color: "#71717a", display: "block", marginBottom: 4 }}>주식 수량 (주)</label>
+              <label style={{ fontSize: 11, color: "var(--text-2)", display: "block", marginBottom: 4 }}>주식 수량 (주)</label>
               <div style={{ display: "flex", gap: 6 }}>
                 <input type="number" min={1} max={1000} value={shares}
                   onChange={e => { const v = e.target.value; setShares(v === "" ? "" : Math.max(1, Math.min(1000, parseInt(v) || 0))); }}
-                  style={{ flex: 1, padding: "10px 12px", borderRadius: 10, border: "1px solid #27272a", background: "#18181b", color: "#fafafa", fontSize: 16, fontWeight: 800, textAlign: "center", boxSizing: "border-box", outline: "none" }}
+                  style={{ flex: 1, padding: "10px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1)", fontSize: 16, fontWeight: 800, textAlign: "center", boxSizing: "border-box", outline: "none" }}
                 />
                 {action === "sell" && (() => {
                   const owned = getOwnedShares(selectedCard);
                   return owned > 0 ? (
                     <button onClick={() => setShares(owned)} style={{
-                      padding: "10px 14px", borderRadius: 10, border: "1px solid #f59e0b40", cursor: "pointer",
-                      background: "#f59e0b15", color: "#fde68a", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap",
+                      padding: "10px 14px", borderRadius: 10, border: "1px solid #B87A1440", cursor: "pointer",
+                      background: "#B87A1415", color: "#8C6412", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap",
                     }}>전부 ({owned})</button>
                   ) : null;
                 })()}
               </div>
-              <div style={{ fontSize: 10, color: "#71717a", marginTop: 4, textAlign: "center" }}>
+              <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 4, textAlign: "center" }}>
                 {action === "sell" ? `보유 ${fmtNum(getOwnedShares(selectedCard))}주` : "최대 1,000주"}
               </div>
               {selectedCard.price && action !== "sell" && (
-                <div style={{ fontSize: 11, color: "#71717a", marginTop: 4, textAlign: "center" }}>
+                <div style={{ fontSize: 11, color: "var(--text-2)", marginTop: 4, textAlign: "center" }}>
                   {shares || 0}주 × {selectedCard.price} = ${fmtNum((parseInt(shares) || 0) * parseNum(selectedCard.price))}
                 </div>
               )}
@@ -4454,16 +4454,16 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             const sellValid = ownedShares >= (parseInt(shares) || 0) && ownedShares > 0;
             return (
             <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 11, color: "#71717a", display: "block", marginBottom: 4 }}>매각 단가 ($)</label>
+              <label style={{ fontSize: 11, color: "var(--text-2)", display: "block", marginBottom: 4 }}>매각 단가 ($)</label>
               <input type="number" min={1} value={sellPriceInput}
                 onChange={e => setSellPriceInput(Math.max(1, parseInt(e.target.value) || 1))}
-                style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid #f59e0b40", background: "#18181b", color: "#fde68a", fontSize: 16, fontWeight: 800, textAlign: "center", boxSizing: "border-box", outline: "none" }}
+                style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid #B87A1440", background: "var(--surface-2)", color: "#8C6412", fontSize: 16, fontWeight: 800, textAlign: "center", boxSizing: "border-box", outline: "none" }}
               />
-              <div style={{ fontSize: 11, color: "#71717a", marginTop: 4, textAlign: "center" }}>
-                {shares || 0}주 × ${sellPriceInput} = <span style={{ color: "#fde68a", fontWeight: 700 }}>${fmtNum((parseInt(shares) || 0) * sellPriceInput)}</span>
+              <div style={{ fontSize: 11, color: "var(--text-2)", marginTop: 4, textAlign: "center" }}>
+                {shares || 0}주 × ${sellPriceInput} = <span style={{ color: "#8C6412", fontWeight: 700 }}>${fmtNum((parseInt(shares) || 0) * sellPriceInput)}</span>
               </div>
-              <div style={{ padding: "6px 10px", borderRadius: 6, background: sellValid ? "#22c55e10" : "#ef444415", marginTop: 6, border: `1px solid ${sellValid ? "#22c55e30" : "#ef444430"}` }}>
-                <span style={{ fontSize: 10, color: sellValid ? "#86efac" : "#fca5a5", fontWeight: 600 }}>
+              <div style={{ padding: "6px 10px", borderRadius: 6, background: sellValid ? "#2E7D6310" : "#C0392B15", marginTop: 6, border: `1px solid ${sellValid ? "#2E7D6330" : "#C0392B30"}` }}>
+                <span style={{ fontSize: 10, color: sellValid ? "#3F7C61" : "#B4574A", fontWeight: 600 }}>
                   {ownedShares > 0 ? `보유 ${ownedShares}주 / 매각 ${parseInt(shares) || 0}주 → ${sellValid ? "매각 가능" : `${(parseInt(shares) || 0) - ownedShares}주 부족`}` : "⚠️ 보유 중인 주식이 없습니다"}
                 </span>
               </div>
@@ -4476,10 +4476,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             <div style={{ marginBottom: 12 }}>
               <div style={{ display: "flex", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
                 {(isStock(selectedCard) && getOwnedShares(selectedCard) > 0
-                  ? [{ k: "buy", label: "구매", c: "#22c55e" }, { k: "sell", label: "매각", c: "#f59e0b" }, { k: "pass", label: "패스", c: "#ef4444" }]
+                  ? [{ k: "buy", label: "구매", c: "#2E7D63" }, { k: "sell", label: "매각", c: "#B87A14" }, { k: "pass", label: "패스", c: "#C0392B" }]
                   : isStock(selectedCard)
-                  ? [{ k: "buy", label: "구매", c: "#22c55e" }, { k: "pass", label: "패스", c: "#ef4444" }]
-                  : [{ k: "buy", label: "구매", c: "#22c55e" }, { k: "rights", label: "권리판매", c: "#8b5cf6" }, { k: "pass", label: "패스", c: "#ef4444" }]
+                  ? [{ k: "buy", label: "구매", c: "#2E7D63" }, { k: "pass", label: "패스", c: "#C0392B" }]
+                  : [{ k: "buy", label: "구매", c: "#2E7D63" }, { k: "rights", label: "권리판매", c: "#6B5AA6" }, { k: "pass", label: "패스", c: "#C0392B" }]
                 ).map(a => (
                   <button key={a.k} onClick={() => {
                     setAction(a.k);
@@ -4489,9 +4489,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     }
                   }} style={{
                     flex: 1, minWidth: 60, padding: "10px 6px", borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: "pointer",
-                    border: action === a.k ? `2px solid ${a.c}` : "1px solid #27272a",
-                    background: action === a.k ? a.c + "20" : "#18181b",
-                    color: action === a.k ? a.c : "#71717a",
+                    border: action === a.k ? `2px solid ${a.c}` : "1px solid var(--border)",
+                    background: action === a.k ? a.c + "20" : "var(--surface-2)",
+                    color: action === a.k ? a.c : "var(--text-2)",
                   }}>{a.label}</button>
                 ))}
               </div>
@@ -4501,19 +4501,19 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 const down = isStock(selectedCard) ? parseNum(selectedCard.price) * shares : extractDown(selectedCard);
                 const guideline = Math.round(down * 0.1);
                 return (
-                <div style={{ padding: "10px 12px", borderRadius: 10, background: "#8b5cf610", border: "1px solid #8b5cf630", marginBottom: 8 }}>
-                  <label style={{ fontSize: 11, color: "#c4b5fd", display: "block", marginBottom: 4 }}>권리금 ($)</label>
+                <div style={{ padding: "10px 12px", borderRadius: 10, background: "#6B5AA610", border: "1px solid #6B5AA630", marginBottom: 8 }}>
+                  <label style={{ fontSize: 11, color: "#7E6FB0", display: "block", marginBottom: 4 }}>권리금 ($)</label>
                   <input type="number" min={0} value={rightsPrice}
                     onChange={e => setRightsPrice(Math.max(0, parseInt(e.target.value) || 0))}
-                    style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #8b5cf640", background: "#18181b", color: "#c4b5fd", fontSize: 16, fontWeight: 800, textAlign: "center", boxSizing: "border-box", outline: "none" }}
+                    style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #6B5AA640", background: "var(--surface-2)", color: "#7E6FB0", fontSize: 16, fontWeight: 800, textAlign: "center", boxSizing: "border-box", outline: "none" }}
                   />
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 6 }}>
-                    <span style={{ fontSize: 10, color: "#71717a" }}>가이드라인: 착수금 ${fmtNum(down)} × 10% = <span style={{ color: "#c4b5fd", fontWeight: 700 }}>${fmtNum(guideline)}</span></span>
+                    <span style={{ fontSize: 10, color: "var(--text-2)" }}>가이드라인: 착수금 ${fmtNum(down)} × 10% = <span style={{ color: "#7E6FB0", fontWeight: 700 }}>${fmtNum(guideline)}</span></span>
                     {rightsPrice !== guideline && (
-                      <button onClick={() => setRightsPrice(guideline)} style={{ padding: "2px 8px", borderRadius: 4, border: "1px solid #8b5cf630", background: "#8b5cf610", color: "#c4b5fd", fontSize: 9, cursor: "pointer" }}>기본값</button>
+                      <button onClick={() => setRightsPrice(guideline)} style={{ padding: "2px 8px", borderRadius: 4, border: "1px solid #6B5AA630", background: "#6B5AA610", color: "#7E6FB0", fontSize: 9, cursor: "pointer" }}>기본값</button>
                     )}
                   </div>
-                  <p style={{ fontSize: 10, color: "#71717a", margin: "4px 0 0", textAlign: "center" }}>
+                  <p style={{ fontSize: 10, color: "var(--text-2)", margin: "4px 0 0", textAlign: "center" }}>
                     다른 플레이어에게 이 카드의 구매 권리를 ${fmtNum(rightsPrice)}에 판매합니다
                   </p>
                 </div>
@@ -4521,9 +4521,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               })()}
               {/* 현금 체크 + 대출 시스템 */}
               {action === "buy" && buyCost > 0 && (
-                <div style={{ borderRadius: 10, overflow: "hidden", border: `1px solid ${cashCheck.enough ? "#22c55e30" : "#f59e0b30"}` }}>
-                  <div style={{ padding: "8px 12px", background: cashCheck.enough ? "#22c55e10" : "#f59e0b10" }}>
-                    <p style={{ fontSize: 11, color: cashCheck.enough ? "#86efac" : "#fde68a", margin: 0, fontWeight: 600 }}>
+                <div style={{ borderRadius: 10, overflow: "hidden", border: `1px solid ${cashCheck.enough ? "#2E7D6330" : "#B87A1430"}` }}>
+                  <div style={{ padding: "8px 12px", background: cashCheck.enough ? "#2E7D6310" : "#B87A1410" }}>
+                    <p style={{ fontSize: 11, color: cashCheck.enough ? "#3F7C61" : "#8C6412", margin: 0, fontWeight: 600 }}>
                       {cashCheck.enough ? "✓" : "💰"} {cashCheck.message}
                     </p>
                   </div>
@@ -4558,20 +4558,20 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             const after = Math.floor(owned * mult);
             const isSplit = mult >= 1;
             return (
-              <div style={{ padding: "12px 14px", borderRadius: 10, marginBottom: 12, background: isSplit ? "#22c55e10" : "#ef444410", border: `1px solid ${isSplit ? "#22c55e30" : "#ef444430"}` }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: isSplit ? "#86efac" : "#fca5a5", marginBottom: 4 }}>
+              <div style={{ padding: "12px 14px", borderRadius: 10, marginBottom: 12, background: isSplit ? "#2E7D6310" : "#C0392B10", border: `1px solid ${isSplit ? "#2E7D6330" : "#C0392B30"}` }}>
+                <div style={{ fontSize: 12, fontWeight: 700, color: isSplit ? "#3F7C61" : "#B4574A", marginBottom: 4 }}>
                   {isSplit ? "📈" : "📉"} {selectedCard.special || (isSplit ? "무상증자" : "감자")} — 자동 적용
                 </div>
                 {owned > 0 ? (
-                  <div style={{ fontSize: 11, color: "#a1a1aa" }}>
-                    보유 {stockName} {fmtNum(owned)}주 → <span style={{ fontWeight: 700, color: isSplit ? "#86efac" : "#fca5a5" }}>{fmtNum(after)}주</span> (×{mult})
+                  <div style={{ fontSize: 11, color: "var(--text-3)" }}>
+                    보유 {stockName} {fmtNum(owned)}주 → <span style={{ fontWeight: 700, color: isSplit ? "#3F7C61" : "#B4574A" }}>{fmtNum(after)}주</span> (×{mult})
                   </div>
                 ) : (
-                  <div style={{ fontSize: 11, color: "#71717a" }}>
+                  <div style={{ fontSize: 11, color: "var(--text-2)" }}>
                     {stockName} 미보유 → 해당 없음 (자동 패스)
                   </div>
                 )}
-                <div style={{ fontSize: 10, color: "#52525b", marginTop: 4 }}>턴 기록 버튼을 누르면 자동으로 적용됩니다</div>
+                <div style={{ fontSize: 10, color: "var(--text-3b)", marginTop: 4 }}>턴 기록 버튼을 누르면 자동으로 적용됩니다</div>
               </div>
             );
           })()}
@@ -4604,10 +4604,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             let actions;
             if (isPlumbing) {
               actions = hasMultiFamily
-                ? [{ k: "damage", label: `배관 수리 지불 (-$${fmtNum(perUnit)})`, c: "#ef4444" }]
-                : [{ k: "na", label: "다가구 주택 미보유 — 해당없음", c: "#52525b" }];
+                ? [{ k: "damage", label: `배관 수리 지불 (-$${fmtNum(perUnit)})`, c: "#C0392B" }]
+                : [{ k: "na", label: "다가구 주택 미보유 — 해당없음", c: "var(--text-3b)" }];
             } else if (isDamageCard) {
-              actions = [{ k: "damage", label: totalUnits > 0 ? `손상 지불 ($${fmtNum(damageTotal)})` : "해당 자산 없음 — 건너뛰기", c: "#ef4444" }];
+              actions = [{ k: "damage", label: totalUnits > 0 ? `손상 지불 ($${fmtNum(damageTotal)})` : "해당 자산 없음 — 건너뛰기", c: "#C0392B" }];
             } else {
               // 🆕 MARKET 판매 카드: 카드의 sell 필드에서 고정 매각가 추출
               let cardSellPrice = 0;
@@ -4621,9 +4621,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 ? `판매 ($${fmtNum(cardSellPrice)})`
                 : "판매";
               actions = [
-                { k: "sell", label: sellBtnLabel, c: "#f59e0b" },
-                { k: "hold", label: "홀딩", c: "#3b82f6" },
-                { k: "na", label: "해당없음", c: "#52525b" }
+                { k: "sell", label: sellBtnLabel, c: "#B87A14" },
+                { k: "hold", label: "홀딩", c: "#3A6EA5" },
+                { k: "na", label: "해당없음", c: "var(--text-3b)" }
               ];
             }
 
@@ -4633,9 +4633,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   {actions.map(a => (
                     <button key={a.k} onClick={() => setAction(a.k)} style={{
                       flex: 1, padding: "10px", borderRadius: 10, fontSize: 12, fontWeight: 700, cursor: "pointer",
-                      border: action === a.k ? `2px solid ${a.c}` : "1px solid #27272a",
-                      background: action === a.k ? a.c + "20" : "#18181b",
-                      color: action === a.k ? (a.k === "na" ? "#a1a1aa" : a.c) : "#71717a",
+                      border: action === a.k ? `2px solid ${a.c}` : "1px solid var(--border)",
+                      background: action === a.k ? a.c + "20" : "var(--surface-2)",
+                      color: action === a.k ? (a.k === "na" ? "var(--text-3)" : a.c) : "var(--text-2)",
                     }}>{a.label}</button>
                   ))}
                 </div>
@@ -4678,48 +4678,48 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   const assetLoan = sellAsset?.loan || 0;
 
                   return (
-                    <div style={{ padding: "12px 14px", borderRadius: 10, background: "#f59e0b10", border: "1px solid #f59e0b30", marginBottom: 12 }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: "#fde68a", marginBottom: 6 }}>
+                    <div style={{ padding: "12px 14px", borderRadius: 10, background: "#B87A1410", border: "1px solid #B87A1430", marginBottom: 12 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#8C6412", marginBottom: 6 }}>
                         📋 카드의 정해진 매각 조건
                       </div>
                       <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "4px 10px", fontSize: 11 }}>
-                        <span style={{ color: "#a1a1aa" }}>매각 대상:</span>
-                        <span style={{ color: "#fafafa", fontWeight: 600 }}>
+                        <span style={{ color: "var(--text-3)" }}>매각 대상:</span>
+                        <span style={{ color: "var(--text-1)", fontWeight: 600 }}>
                           {sellAsset ? `${sellAsset.name} (${sellAsset.type})` : "⚠️ 보유 자산 없음"}
                         </span>
                         {isRateDrop ? (
                           <>
-                            <span style={{ color: "#a1a1aa" }}>계산식:</span>
-                            <span style={{ color: "#93c5fd", fontSize: 10 }}>
+                            <span style={{ color: "var(--text-3)" }}>계산식:</span>
+                            <span style={{ color: "#4A76A0", fontSize: 10 }}>
                               주택가격 + $50,000 − 대출
                             </span>
                             {sellAsset && (
                               <>
-                                <span style={{ color: "#a1a1aa" }}>대입:</span>
-                                <span style={{ color: "#93c5fd", fontSize: 10 }}>{formulaText}</span>
+                                <span style={{ color: "var(--text-3)" }}>대입:</span>
+                                <span style={{ color: "#4A76A0", fontSize: 10 }}>{formulaText}</span>
                               </>
                             )}
                           </>
                         ) : (
                           <>
-                            <span style={{ color: "#a1a1aa" }}>매각가:</span>
-                            <span style={{ color: "#fde68a", fontWeight: 800 }}>${fmtNum(cardSellPrice)}</span>
+                            <span style={{ color: "var(--text-3)" }}>매각가:</span>
+                            <span style={{ color: "#8C6412", fontWeight: 800 }}>${fmtNum(cardSellPrice)}</span>
                             {sellAsset && assetLoan > 0 && (
                               <>
-                                <span style={{ color: "#a1a1aa" }}>기존 대출 상환:</span>
-                                <span style={{ color: "#fca5a5", fontWeight: 700 }}>-${fmtNum(assetLoan)}</span>
+                                <span style={{ color: "var(--text-3)" }}>기존 대출 상환:</span>
+                                <span style={{ color: "#B4574A", fontWeight: 700 }}>-${fmtNum(assetLoan)}</span>
                               </>
                             )}
                           </>
                         )}
                         {sellAsset && (
                           <>
-                            <span style={{ color: "#a1a1aa", borderTop: "1px solid #27272a", paddingTop: 4 }}>수령 순익:</span>
-                            <span style={{ color: "#86efac", fontWeight: 800, fontSize: 14, borderTop: "1px solid #27272a", paddingTop: 4 }}>+${fmtNum(netProceeds)}</span>
+                            <span style={{ color: "var(--text-3)", borderTop: "1px solid var(--border)", paddingTop: 4 }}>수령 순익:</span>
+                            <span style={{ color: "#3F7C61", fontWeight: 800, fontSize: 14, borderTop: "1px solid var(--border)", paddingTop: 4 }}>+${fmtNum(netProceeds)}</span>
                           </>
                         )}
                       </div>
-                      <div style={{ fontSize: 9, color: "#71717a", marginTop: 6, fontStyle: "italic" }}>
+                      <div style={{ fontSize: 9, color: "var(--text-2)", marginTop: 6, fontStyle: "italic" }}>
                         ℹ️ 매각가는 카드에 정해진 금액으로 자동 적용됩니다 (수정 불가)
                       </div>
                     </div>
@@ -4730,21 +4730,21 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 {isPlumbing && (
                   <div style={{
                     padding: "8px 12px", borderRadius: 8,
-                    background: hasMultiFamily ? "#7f1d1d15" : "#27272a50",
-                    border: `1px solid ${hasMultiFamily ? "#ef444430" : "#3f3f46"}`,
+                    background: hasMultiFamily ? "#9E443615" : "var(--surface-3)",
+                    border: `1px solid ${hasMultiFamily ? "#C0392B30" : "var(--surface-3)"}`,
                     marginBottom: 12,
                   }}>
                     {hasMultiFamily ? (
                       <>
-                        <p style={{ fontSize: 11, color: "#fca5a5", margin: 0, fontWeight: 600 }}>
-                          🔧 다가구 주택 보유 중 → 배관 수리비 <span style={{ color: "#ef4444", fontWeight: 800 }}>-${fmtNum(perUnit)}</span> 지불
+                        <p style={{ fontSize: 11, color: "#B4574A", margin: 0, fontWeight: 600 }}>
+                          🔧 다가구 주택 보유 중 → 배관 수리비 <span style={{ color: "#C0392B", fontWeight: 800 }}>-${fmtNum(perUnit)}</span> 지불
                         </p>
-                        <p style={{ fontSize: 9, color: "#71717a", margin: "4px 0 0" }}>
+                        <p style={{ fontSize: 9, color: "var(--text-2)", margin: "4px 0 0" }}>
                           {multiFamilyAssets.map(a => a.name).join(" · ")}
                         </p>
                       </>
                     ) : (
-                      <p style={{ fontSize: 11, color: "#a1a1aa", margin: 0, fontWeight: 600 }}>
+                      <p style={{ fontSize: 11, color: "var(--text-3)", margin: 0, fontWeight: 600 }}>
                         ℹ️ 다가구 주택 미보유 → 해당없음으로 턴 넘김
                       </p>
                     )}
@@ -4755,36 +4755,36 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 {isRateDrop && action === "sell" && (
                   <div style={{
                     padding: "10px 12px", borderRadius: 8,
-                    background: has32House ? "#16a34a15" : "#27272a50",
-                    border: `1px solid ${has32House ? "#22c55e30" : "#3f3f46"}`,
+                    background: has32House ? "#27695115" : "var(--surface-3)",
+                    border: `1px solid ${has32House ? "#2E7D6330" : "var(--surface-3)"}`,
                     marginBottom: 12,
                   }}>
                     {has32House ? (
                       <>
-                        <p style={{ fontSize: 11, color: "#86efac", margin: 0, fontWeight: 700 }}>
+                        <p style={{ fontSize: 11, color: "#3F7C61", margin: 0, fontWeight: 700 }}>
                           📈 3/2 주택 보유 중 — 차익 계산식 안내
                         </p>
-                        <p style={{ fontSize: 10, color: "#d4d4d8", margin: "6px 0 0", lineHeight: 1.6 }}>
-                          차익 = (주택 가격 + <span style={{ color: "#fbbf24", fontWeight: 700 }}>$50,000</span> − 대출)
+                        <p style={{ fontSize: 10, color: "var(--text-body)", margin: "6px 0 0", lineHeight: 1.6 }}>
+                          차익 = (주택 가격 + <span style={{ color: "#BC841B", fontWeight: 700 }}>$50,000</span> − 대출)
                         </p>
-                        <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #27272a" }}>
+                        <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--border)" }}>
                           {threeByTwoAssets.map((a, i) => {
                             const price = parseNum(a.price || a.cost || 0);
                             const loan = parseNum(a.loan || 0);
                             const profit = price + 50000 - loan;
                             return (
-                              <p key={i} style={{ fontSize: 10, color: "#a1a1aa", margin: "2px 0" }}>
-                                {a.name}: (${fmtNum(price)} + $50,000 − ${fmtNum(loan)}) = <span style={{ color: "#22c55e", fontWeight: 700 }}>+${fmtNum(profit)}</span>
+                              <p key={i} style={{ fontSize: 10, color: "var(--text-3)", margin: "2px 0" }}>
+                                {a.name}: (${fmtNum(price)} + $50,000 − ${fmtNum(loan)}) = <span style={{ color: "#2E7D63", fontWeight: 700 }}>+${fmtNum(profit)}</span>
                               </p>
                             );
                           })}
                         </div>
-                        <p style={{ fontSize: 9, color: "#52525b", margin: "6px 0 0" }}>
+                        <p style={{ fontSize: 9, color: "var(--text-3b)", margin: "6px 0 0" }}>
                           ℹ️ 차익은 위 공식으로 자동 계산되어 매각됩니다.
                         </p>
                       </>
                     ) : (
-                      <p style={{ fontSize: 11, color: "#a1a1aa", margin: 0, fontWeight: 600 }}>
+                      <p style={{ fontSize: 11, color: "var(--text-3)", margin: 0, fontWeight: 600 }}>
                         ℹ️ 3/2 주택 미보유 → 매각 대상 없음
                       </p>
                     )}
@@ -4793,12 +4793,12 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
                 {/* 기존 임차인 자산 손상 카드 안내 */}
                 {isDamageCard && !isPlumbing && (
-                  <div style={{ padding: "8px 12px", borderRadius: 8, background: "#7f1d1d15", border: "1px solid #ef444430", marginBottom: 12 }}>
-                    <p style={{ fontSize: 11, color: "#fca5a5", margin: 0, fontWeight: 600 }}>
-                      📋 보유 부동산 {realEstateAssets_.length}개 / 총 {totalUnits}채 × ${fmtNum(perUnit)} = <span style={{ color: "#ef4444", fontWeight: 800 }}>-${fmtNum(damageTotal)}</span>
+                  <div style={{ padding: "8px 12px", borderRadius: 8, background: "#9E443615", border: "1px solid #C0392B30", marginBottom: 12 }}>
+                    <p style={{ fontSize: 11, color: "#B4574A", margin: 0, fontWeight: 600 }}>
+                      📋 보유 부동산 {realEstateAssets_.length}개 / 총 {totalUnits}채 × ${fmtNum(perUnit)} = <span style={{ color: "#C0392B", fontWeight: 800 }}>-${fmtNum(damageTotal)}</span>
                     </p>
                     {realEstateAssets_.length > 0 && (
-                      <p style={{ fontSize: 9, color: "#71717a", margin: "4px 0 0" }}>
+                      <p style={{ fontSize: 9, color: "var(--text-2)", margin: "4px 0 0" }}>
                         {realEstateAssets_.map(a => `${a.name}(${getAssetUnits(a)}채)`).join(" · ")}
                       </p>
                     )}
@@ -4810,9 +4810,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
           {/* 판매 불가 경고 */}
           {cellType === "MARKET" && action === "sell" && !sellCheck.eligible && (
-            <div style={{ padding: "10px 14px", borderRadius: 10, background: "#ef444415", border: "1px solid #ef444430", marginBottom: 12 }}>
-              <p style={{ fontSize: 12, color: "#fca5a5", margin: 0, fontWeight: 600 }}>⚠️ {sellCheck.message}</p>
-              <p style={{ fontSize: 10, color: "#71717a", margin: "4px 0 0" }}>해당 자산을 보유하고 있어야 판매할 수 있습니다. "해당없음"을 선택하세요.</p>
+            <div style={{ padding: "10px 14px", borderRadius: 10, background: "#C0392B15", border: "1px solid #C0392B30", marginBottom: 12 }}>
+              <p style={{ fontSize: 12, color: "#B4574A", margin: 0, fontWeight: 600 }}>⚠️ {sellCheck.message}</p>
+              <p style={{ fontSize: 10, color: "var(--text-2)", margin: "4px 0 0" }}>해당 자산을 보유하고 있어야 판매할 수 있습니다. "해당없음"을 선택하세요.</p>
             </div>
           )}
 
@@ -4834,7 +4834,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             ))
           } style={{
             width: "100%", padding: "14px", borderRadius: 12, border: "none", cursor: "pointer",
-            background: "linear-gradient(135deg, #3b82f6, #8b5cf6)", color: "#fff",
+            background: "linear-gradient(135deg, #3A6EA5, #6B5AA6)", color: "#fff",
             fontSize: 14, fontWeight: 800,
             opacity: !diceConfirmed || (["OPPORTUNITY","MARKET","DOODAD"].includes(cellType) && !selectedCard) || (cellType === "MARKET" && action === "sell" && !sellCheck.eligible) || !cashCheck.enough || (cellType === "OPPORTUNITY" && action === "sell" && isStock(selectedCard) && (getOwnedShares(selectedCard) < (parseInt(shares) || 0) || getOwnedShares(selectedCard) === 0)) || (cellType === "DOODAD" && parseDebtOptionCard(selectedCard) && (!debtCardPayment || (debtCardPayment === "cash" && cash < parseDebtOptionCard(selectedCard).fullCashAmount) || (debtCardPayment === "debt" && cash < parseDebtOptionCard(selectedCard).cashUpfront))) ? 0.4 : 1,
           }}>턴 {currentTurn} 기록 (칸 {boardPos})</button>
@@ -4850,22 +4850,22 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           {/* 자산 요약 카드 */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 12 }}>
             {[
-              { label: "부동산", count: realEstateAssets.length, cf: reCF, color: "#3b82f6", icon: "🏠" },
-              { label: "주식", count: totalStockShares + "주", cf: 0, color: "#10b981", icon: "📈" },
-              { label: "사업", count: bizAssets.length, cf: bizCF, color: "#f59e0b", icon: "🏪" },
+              { label: "부동산", count: realEstateAssets.length, cf: reCF, color: "#3A6EA5", icon: "🏠" },
+              { label: "주식", count: totalStockShares + "주", cf: 0, color: "#2E7D63", icon: "📈" },
+              { label: "사업", count: bizAssets.length, cf: bizCF, color: "#B87A14", icon: "🏪" },
             ].map((c, i) => (
-              <div key={i} style={{ padding: "12px 10px", borderRadius: 12, background: "#111118", border: "1px solid #27272a", textAlign: "center" }}>
+              <div key={i} style={{ padding: "12px 10px", borderRadius: 12, background: "var(--surface)", border: "1px solid var(--border)", textAlign: "center" }}>
                 <div style={{ fontSize: 18 }}>{c.icon}</div>
                 <div style={{ fontSize: 14, fontWeight: 900, color: c.color }}>{c.count}</div>
-                <div style={{ fontSize: 9, color: "#71717a" }}>{c.label}</div>
-                {c.cf > 0 && <div style={{ fontSize: 10, color: "#86efac", marginTop: 2 }}>+${fmtNum(c.cf)}/월</div>}
+                <div style={{ fontSize: 9, color: "var(--text-2)" }}>{c.label}</div>
+                {c.cf > 0 && <div style={{ fontSize: 10, color: "#3F7C61", marginTop: 2 }}>+${fmtNum(c.cf)}/월</div>}
               </div>
             ))}
           </div>
 
           {/* 📣 타인 카드 대응 — 자산 탭 상단 빠른 접근 */}
-          <div style={{ padding: "10px 12px", borderRadius: 12, background: "#0a0a0f", border: "1px dashed #3f3f46", marginBottom: 10 }}>
-            <div style={{ fontSize: 10, color: "#a1a1aa", marginBottom: 6, fontWeight: 600 }}>📣 다른 플레이어 카드 대응 (내 턴 아닐 때도 즉시 반영)</div>
+          <div style={{ padding: "10px 12px", borderRadius: 12, background: "var(--bg)", border: "1px dashed var(--surface-3)", marginBottom: 10 }}>
+            <div style={{ fontSize: 10, color: "var(--text-3)", marginBottom: 6, fontWeight: 600 }}>📣 다른 플레이어 카드 대응 (내 턴 아닐 때도 즉시 반영)</div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
               <button
                 onClick={() => {
@@ -4873,7 +4873,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   setExtraTool("split");
                   setTimeout(() => dealerToolsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
                 }}
-                style={{ padding: "8px", borderRadius: 8, border: "1px solid #a78bfa40", background: "#a78bfa10", color: "#c4b5fd", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+                style={{ padding: "8px", borderRadius: 8, border: "1px solid #7361A840", background: "#7361A810", color: "#7E6FB0", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
               >📈 증자/감자</button>
               <button
                 onClick={() => {
@@ -4881,7 +4881,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   setExtraTool("wipe");
                   setTimeout(() => dealerToolsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
                 }}
-                style={{ padding: "8px", borderRadius: 8, border: "1px solid #ef444440", background: "#ef444410", color: "#fca5a5", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+                style={{ padding: "8px", borderRadius: 8, border: "1px solid #C0392B40", background: "#C0392B10", color: "#B4574A", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
               >📉 상장폐지</button>
               <button
                 onClick={() => {
@@ -4889,32 +4889,32 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   setExtraTool("buy");
                   setTimeout(() => dealerToolsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
                 }}
-                style={{ padding: "8px", borderRadius: 8, border: "1px solid #8b5cf640", background: "#8b5cf610", color: "#c4b5fd", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
+                style={{ padding: "8px", borderRadius: 8, border: "1px solid #6B5AA640", background: "#6B5AA610", color: "#7E6FB0", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
               >💼 권리금 인수</button>
             </div>
           </div>
 
           {/* 부동산 */}
           {realEstateAssets.length > 0 && (
-            <div style={{ padding: "14px 16px", borderRadius: 14, background: "#111118", border: "1px solid #27272a", marginBottom: 10 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#3b82f6", marginBottom: 8 }}>🏠 부동산 ({realEstateAssets.length}개)</div>
+            <div style={{ padding: "14px 16px", borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 10 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#3A6EA5", marginBottom: 8 }}>🏠 부동산 ({realEstateAssets.length}개)</div>
               {realEstateAssets.map((a, i) => (
-                <div key={i} style={{ padding: "6px 0", borderBottom: i < realEstateAssets.length - 1 ? "1px solid #1e1e2e" : "none" }}>
+                <div key={i} style={{ padding: "6px 0", borderBottom: i < realEstateAssets.length - 1 ? "1px solid var(--surface-2)" : "none" }}>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ fontSize: 11, color: "#a1a1aa" }}>T{a.turn} {a.name} {a.time != null && <span style={{ color: "#f59e0b" }}>⏱{fmtTime(a.time)}</span>}</span>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: a.cf >= 0 ? "#86efac" : "#fca5a5" }}>{a.cf >= 0 ? "+" : ""}${a.cf}/월</span>
+                    <span style={{ fontSize: 11, color: "var(--text-3)" }}>T{a.turn} {a.name} {a.time != null && <span style={{ color: "#B87A14" }}>⏱{fmtTime(a.time)}</span>}</span>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: a.cf >= 0 ? "#3F7C61" : "#B4574A" }}>{a.cf >= 0 ? "+" : ""}${a.cf}/월</span>
                   </div>
-                  {a.loan > 0 && <div style={{ fontSize: 9, color: "#71717a" }}>대출 ${fmtNum(a.loan)}</div>}
+                  {a.loan > 0 && <div style={{ fontSize: 9, color: "var(--text-2)" }}>대출 ${fmtNum(a.loan)}</div>}
                 </div>
               ))}
-              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, paddingTop: 6, borderTop: "1px solid #27272a" }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "#fafafa" }}>소계</span>
-                <span style={{ fontSize: 12, fontWeight: 900, color: "#3b82f6" }}>+${fmtNum(reCF)}/월</span>
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, paddingTop: 6, borderTop: "1px solid var(--border)" }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-1)" }}>소계</span>
+                <span style={{ fontSize: 12, fontWeight: 900, color: "#3A6EA5" }}>+${fmtNum(reCF)}/월</span>
               </div>
 
               {/* 타인이 뽑은 마켓카드 — 부동산 매도 */}
-              <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #27272a" }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "#f59e0b", marginBottom: 6 }}>📊 타인이 뽑은 마켓카드 (내 턴이 아닌 매도)</div>
+              <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
+                <div style={{ fontSize: 10, fontWeight: 700, color: "#B87A14", marginBottom: 6 }}>📊 타인이 뽑은 마켓카드 (내 턴이 아닌 매도)</div>
                 {(() => {
                   // 선택된 자산에 해당하는 MARKET 카드의 매도가 목록 추출
                   const asset = realEstateAssets[reSellIdx];
@@ -5134,7 +5134,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   return (
                     <>
                       {/* 자산 선택 */}
-                      <select value={reSellIdx} onChange={e => { setReSellIdx(parseInt(e.target.value) || 0); setReSellPrice(""); }} style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #27272a", background: "#18181b", color: "#e4e4e7", fontSize: 11, outline: "none", marginBottom: 6 }}>
+                      <select value={reSellIdx} onChange={e => { setReSellIdx(parseInt(e.target.value) || 0); setReSellPrice(""); }} style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1b)", fontSize: 11, outline: "none", marginBottom: 6 }}>
                         {realEstateAssets.map((a, i) => (
                           <option key={i} value={i}>{a.name} (대출 ${fmtNum((a.loan||0))})</option>
                         ))}
@@ -5143,11 +5143,11 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       {/* 매도가 선택 (카드 고정 가격들 중) */}
                       {priceOptions.length > 0 ? (
                         <>
-                          <div style={{ fontSize: 9, color: "#71717a", marginBottom: 4 }}>💰 마켓카드 매도 제안 중 선택:</div>
+                          <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 4 }}>💰 마켓카드 매도 제안 중 선택:</div>
                           <select
                             value={reSellPrice || ""}
                             onChange={e => setReSellPrice(e.target.value)}
-                            style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #f59e0b40", background: "#18181b", color: "#fde68a", fontSize: 11, outline: "none", marginBottom: 6 }}
+                            style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #B87A1440", background: "var(--surface-2)", color: "#8C6412", fontSize: 11, outline: "none", marginBottom: 6 }}
                           >
                             <option value="">-- 매도 가격 선택 --</option>
                             {priceOptions.map((o, i) => (
@@ -5156,15 +5156,15 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           </select>
                         </>
                       ) : (
-                        <div style={{ fontSize: 10, color: "#71717a", padding: "6px 8px", background: "#18181b", borderRadius: 6, marginBottom: 6, textAlign: "center" }}>
+                        <div style={{ fontSize: 10, color: "var(--text-2)", padding: "6px 8px", background: "var(--surface-2)", borderRadius: 6, marginBottom: 6, textAlign: "center" }}>
                           이 자산 유형에 맞는 마켓카드가 없습니다
                         </div>
                       )}
 
                       {/* 매도 미리보기 + 실행 버튼 */}
                       {sellPrice > 0 && asset && (
-                        <div style={{ padding: "6px 8px", borderRadius: 6, background: "#f59e0b10", border: "1px solid #f59e0b30", fontSize: 10, color: "#fde68a", marginBottom: 6 }}>
-                          매도 ${fmtNum(sellPrice)} − 대출 ${fmtNum(assetLoan)} = <strong style={{ color: "#86efac" }}>+${fmtNum(netPreview)}</strong>
+                        <div style={{ padding: "6px 8px", borderRadius: 6, background: "#B87A1410", border: "1px solid #B87A1430", fontSize: 10, color: "#8C6412", marginBottom: 6 }}>
+                          매도 ${fmtNum(sellPrice)} − 대출 ${fmtNum(assetLoan)} = <strong style={{ color: "#3F7C61" }}>+${fmtNum(netPreview)}</strong>
                         </div>
                       )}
 
@@ -5195,8 +5195,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       disabled={!sellPrice || !asset}
                       style={{
                         width: "100%", padding: "8px 12px", borderRadius: 6, border: "none",
-                        background: (sellPrice && asset) ? "#f59e0b" : "#3f3f46",
-                        color: (sellPrice && asset) ? "#000" : "#71717a",
+                        background: (sellPrice && asset) ? "#B87A14" : "var(--surface-3)",
+                        color: (sellPrice && asset) ? "#000" : "var(--text-2)",
                         fontSize: 11, fontWeight: 700, cursor: (sellPrice && asset) ? "pointer" : "not-allowed",
                         whiteSpace: "nowrap"
                       }}>💰 매도 실행</button>
@@ -5209,9 +5209,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
           {/* 주식 */}
           {stockAssets.length > 0 && (
-            <div style={{ padding: "14px 16px", borderRadius: 14, background: "#111118", border: "1px solid #27272a", marginBottom: 10 }}>
+            <div style={{ padding: "14px 16px", borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 10 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 6 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#10b981" }}>📈 주식 ({totalStockShares}주)</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#2E7D63" }}>📈 주식 ({totalStockShares}주)</div>
                 <div style={{ display: "flex", gap: 4 }}>
                   <button
                     onClick={() => {
@@ -5220,7 +5220,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       setTimeout(() => dealerToolsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
                     }}
                     title="타인 카드의 무상증자/감자를 내 보유 주식에 적용"
-                    style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid #a78bfa40", background: "#a78bfa10", color: "#c4b5fd", fontSize: 10, fontWeight: 700, cursor: "pointer" }}
+                    style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid #7361A840", background: "#7361A810", color: "#7E6FB0", fontSize: 10, fontWeight: 700, cursor: "pointer" }}
                   >📈 증자/감자</button>
                   <button
                     onClick={() => {
@@ -5229,32 +5229,32 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       setTimeout(() => dealerToolsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
                     }}
                     title="전 주식 상장폐지 ($0 처리)"
-                    style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid #ef444440", background: "#ef444410", color: "#fca5a5", fontSize: 10, fontWeight: 700, cursor: "pointer" }}
+                    style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid #C0392B40", background: "#C0392B10", color: "#B4574A", fontSize: 10, fontWeight: 700, cursor: "pointer" }}
                   >📉 상장폐지</button>
                 </div>
               </div>
               {stockAssets.map((a, i) => {
                 const buyPrice = parseNum(a.price);
                 return (
-                <div key={i} style={{ padding: "8px 0", borderBottom: i < stockAssets.length - 1 ? "1px solid #1e1e2e" : "none" }}>
+                <div key={i} style={{ padding: "8px 0", borderBottom: i < stockAssets.length - 1 ? "1px solid var(--surface-2)" : "none" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div>
-                      <span style={{ fontSize: 11, color: "#a1a1aa" }}>T{a.turn} {a.name}</span>
-                      {a.time != null && <span style={{ fontSize: 9, color: "#f59e0b", marginLeft: 4 }}>⏱{fmtTime(a.time)}</span>}
+                      <span style={{ fontSize: 11, color: "var(--text-3)" }}>T{a.turn} {a.name}</span>
+                      {a.time != null && <span style={{ fontSize: 9, color: "#B87A14", marginLeft: 4 }}>⏱{fmtTime(a.time)}</span>}
                     </div>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "#86efac" }}>{a.shares}주 @${buyPrice} (구매가)</span>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: "#3F7C61" }}>{a.shares}주 @${buyPrice} (구매가)</span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 6 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
-                      <span style={{ fontSize: 9, color: "#71717a" }}>수량</span>
+                      <span style={{ fontSize: 9, color: "var(--text-2)" }}>수량</span>
                       <input type="number" min={1} max={a.shares}
                         value={stockSellQty[i] ?? a.shares}
                         onChange={e => setStockSellQty(prev => ({ ...prev, [i]: e.target.value }))}
-                        style={{ width: 50, padding: "4px 6px", borderRadius: 6, border: "1px solid #27272a", background: "#18181b", color: "#fafafa", fontSize: 11, textAlign: "center", outline: "none" }}
+                        style={{ width: 50, padding: "4px 6px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1)", fontSize: 11, textAlign: "center", outline: "none" }}
                       />
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
-                      <span style={{ fontSize: 9, color: "#71717a" }}>매각가$</span>
+                      <span style={{ fontSize: 9, color: "var(--text-2)" }}>매각가$</span>
                       {(() => {
                         // 🆕 종목별 실제 카드에 있는 가격만 추출
                         // 주식명(a.name)으로 deck.deal1 + deck.deal2의 모든 카드를 검색
@@ -5278,7 +5278,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           <select
                             value={stockSellPrice[i] ?? ""}
                             onChange={e => setStockSellPrice(prev => ({ ...prev, [i]: e.target.value }))}
-                            style={{ width: 70, padding: "4px 2px", borderRadius: 6, border: "1px solid #27272a", background: "#18181b", color: "#fafafa", fontSize: 11, textAlign: "center", outline: "none" }}
+                            style={{ width: 70, padding: "4px 2px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1)", fontSize: 11, textAlign: "center", outline: "none" }}
                           >
                             <option value="">선택</option>
                             {stockPrices.length > 0 ? (
@@ -5318,7 +5318,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       setStockSellPrice(prev => { const c = { ...prev }; delete c[i]; return c; });
                     }} style={{
                       flex: 1, padding: "6px 8px", borderRadius: 6, border: "none", cursor: "pointer",
-                      background: "#f59e0b", color: "#000", fontSize: 11, fontWeight: 700,
+                      background: "#B87A14", color: "#000", fontSize: 11, fontWeight: 700,
                     }}>
                       매각
                     </button>
@@ -5331,46 +5331,46 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
           {/* 사업 */}
           {bizAssets.length > 0 && (
-            <div style={{ padding: "14px 16px", borderRadius: 14, background: "#111118", border: "1px solid #27272a", marginBottom: 10 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#f59e0b", marginBottom: 8 }}>🏪 사업 ({bizAssets.length}개)</div>
+            <div style={{ padding: "14px 16px", borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 10 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#B87A14", marginBottom: 8 }}>🏪 사업 ({bizAssets.length}개)</div>
               {bizAssets.map((a, i) => (
-                <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: i < bizAssets.length - 1 ? "1px solid #1e1e2e" : "none" }}>
-                  <span style={{ fontSize: 11, color: "#a1a1aa" }}>T{a.turn} {a.name}</span>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: a.cf >= 0 ? "#86efac" : "#fca5a5" }}>{a.cf >= 0 ? "+" : ""}${a.cf}/월</span>
+                <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: i < bizAssets.length - 1 ? "1px solid var(--surface-2)" : "none" }}>
+                  <span style={{ fontSize: 11, color: "var(--text-3)" }}>T{a.turn} {a.name}</span>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: a.cf >= 0 ? "#3F7C61" : "#B4574A" }}>{a.cf >= 0 ? "+" : ""}${a.cf}/월</span>
                 </div>
               ))}
-              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, paddingTop: 6, borderTop: "1px solid #27272a" }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "#fafafa" }}>소계</span>
-                <span style={{ fontSize: 12, fontWeight: 900, color: "#f59e0b" }}>+${fmtNum(bizCF)}/월</span>
+              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, paddingTop: 6, borderTop: "1px solid var(--border)" }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-1)" }}>소계</span>
+                <span style={{ fontSize: 12, fontWeight: 900, color: "#B87A14" }}>+${fmtNum(bizCF)}/월</span>
               </div>
             </div>
           )}
 
           {/* 기타 */}
           {otherAssets.length > 0 && (
-            <div style={{ padding: "14px 16px", borderRadius: 14, background: "#111118", border: "1px solid #27272a", marginBottom: 10 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#71717a", marginBottom: 8 }}>기타 ({otherAssets.length}개)</div>
+            <div style={{ padding: "14px 16px", borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 10 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-2)", marginBottom: 8 }}>기타 ({otherAssets.length}개)</div>
               {otherAssets.map((a, i) => (
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0" }}>
-                  <span style={{ fontSize: 11, color: "#a1a1aa" }}>T{a.turn} {a.name}</span>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: "#86efac" }}>{a.cf >= 0 ? "+" : ""}${a.cf}/월</span>
+                  <span style={{ fontSize: 11, color: "var(--text-3)" }}>T{a.turn} {a.name}</span>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: "#3F7C61" }}>{a.cf >= 0 ? "+" : ""}${a.cf}/월</span>
                 </div>
               ))}
             </div>
           )}
 
           {assets.length === 0 && (
-            <div style={{ textAlign: "center", padding: "30px 0", color: "#52525b", fontSize: 13 }}>아직 보유 자산이 없습니다</div>
+            <div style={{ textAlign: "center", padding: "30px 0", color: "var(--text-3b)", fontSize: 13 }}>아직 보유 자산이 없습니다</div>
           )}
 
           {/* 전체 합계 */}
           {assets.length > 0 && (
-            <div style={{ padding: "14px 16px", borderRadius: 14, background: "linear-gradient(135deg, #22c55e10, #3b82f610)", border: "1px solid #22c55e30" }}>
+            <div style={{ padding: "14px 16px", borderRadius: 14, background: "linear-gradient(135deg, #2E7D6310, #3A6EA510)", border: "1px solid #2E7D6330" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: 13, fontWeight: 700, color: "#fafafa" }}>총 패시브 인컴</span>
-                <span style={{ fontSize: 18, fontWeight: 900, color: "#22c55e" }}>+${fmtNum(totalCF)}/월</span>
+                <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text-1)" }}>총 패시브 인컴</span>
+                <span style={{ fontSize: 18, fontWeight: 900, color: "#2E7D63" }}>+${fmtNum(totalCF)}/월</span>
               </div>
-              <div style={{ fontSize: 11, color: "#71717a", marginTop: 4 }}>
+              <div style={{ fontSize: 11, color: "var(--text-2)", marginTop: 4 }}>
                 탈출 조건: 패시브 인컴(${fmtNum(totalCF)}) {'>'} 총지출(${fmtNum(totalExpense)}) → {escaped ? "달성!" : `부족 $${fmtNum((totalExpense - totalCF))}`}
               </div>
             </div>
@@ -5384,10 +5384,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             // 대출 가능 여부: 월CF > 0 + 한도 >= 1000
             const canBorrow = monthlyCFNow > 0 && maxCreditLoan >= 1000;
             return (
-              <div style={{ padding: "14px 16px", borderRadius: 14, background: "#7f1d1d10", border: "1px solid #ef444430", marginTop: 10 }}>
+              <div style={{ padding: "14px 16px", borderRadius: 14, background: "#9E443610", border: "1px solid #C0392B30", marginTop: 10 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#fca5a5" }}>🏦 은행 대출</span>
-                  <span style={{ fontSize: 9, color: "#71717a" }}>내 턴이 아니어도 사용 가능</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#B4574A" }}>🏦 은행 대출</span>
+                  <span style={{ fontSize: 9, color: "var(--text-2)" }}>내 턴이 아니어도 사용 가능</span>
                 </div>
 
                 {/* 직업 카드 부채 목록 — 각 부채 전액 상환 버튼 */}
@@ -5406,8 +5406,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   });
                   if (activeDebts.length === 0) return null;
                   return (
-                    <div style={{ padding: "10px 12px", borderRadius: 8, background: "#0a0a0f", marginBottom: 8 }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: "#c4b5fd", marginBottom: 6 }}>📋 직업 카드 부채 (전액 상환)</div>
+                    <div style={{ padding: "10px 12px", borderRadius: 8, background: "var(--bg)", marginBottom: 8 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#7E6FB0", marginBottom: 6 }}>📋 직업 카드 부채 (전액 상환)</div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                         {activeDebts.map(({ key, label, icon }) => {
                           const d = jobData.liabilities[key];
@@ -5417,20 +5417,20 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                             <div key={key} style={{
                               display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8,
                               padding: "6px 8px", borderRadius: 6,
-                              background: isRepaid ? "#14532d15" : "#18181b",
-                              border: `1px solid ${isRepaid ? "#22c55e40" : "#27272a"}`,
+                              background: isRepaid ? "#2E6F5E15" : "var(--surface-2)",
+                              border: `1px solid ${isRepaid ? "#2E7D6340" : "var(--border)"}`,
                               opacity: isRepaid ? 0.7 : 1,
                             }}>
                               <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ fontSize: 11, color: isRepaid ? "#86efac" : "#e4e4e7", fontWeight: 600 }}>
+                                <div style={{ fontSize: 11, color: isRepaid ? "#3F7C61" : "var(--text-1b)", fontWeight: 600 }}>
                                   {icon} {label} {isRepaid && "✅"}
                                 </div>
-                                <div style={{ fontSize: 9, color: "#71717a" }}>
+                                <div style={{ fontSize: 9, color: "var(--text-2)" }}>
                                   원금 ${fmtNum(d.principal)} · 월 -${fmtNum(d.payment)}
                                 </div>
                               </div>
                               {isRepaid ? (
-                                <span style={{ fontSize: 10, fontWeight: 700, color: "#86efac" }}>상환 완료</span>
+                                <span style={{ fontSize: 10, fontWeight: 700, color: "#3F7C61" }}>상환 완료</span>
                               ) : (
                                 <button
                                   onClick={() => {
@@ -5453,8 +5453,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                   style={{
                                     padding: "5px 10px", borderRadius: 6, border: "none",
                                     cursor: canAfford ? "pointer" : "not-allowed",
-                                    background: canAfford ? "#22c55e" : "#27272a",
-                                    color: canAfford ? "#000" : "#52525b",
+                                    background: canAfford ? "#2E7D63" : "var(--border)",
+                                    color: canAfford ? "#000" : "var(--text-3b)",
                                     fontSize: 10, fontWeight: 800, whiteSpace: "nowrap",
                                   }}
                                 >💵 상환</button>
@@ -5469,19 +5469,19 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
                 {/* 잔액 & 이자 표시 */}
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                  <span style={{ fontSize: 11, color: "#a1a1aa" }}>신용 대출 잔액</span>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: bankLoan > 0 ? "#ef4444" : "#52525b" }}>${fmtNum(bankLoan)}</span>
+                  <span style={{ fontSize: 11, color: "var(--text-3)" }}>신용 대출 잔액</span>
+                  <span style={{ fontSize: 13, fontWeight: 800, color: bankLoan > 0 ? "#C0392B" : "var(--text-3b)" }}>${fmtNum(bankLoan)}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
-                  <span style={{ fontSize: 11, color: "#a1a1aa" }}>월 이자 (10%)</span>
-                  <span style={{ fontSize: 11, fontWeight: 700, color: loanInterest > 0 ? "#fca5a5" : "#52525b" }}>-${fmtNum(loanInterest)}/월</span>
+                  <span style={{ fontSize: 11, color: "var(--text-3)" }}>월 이자 (10%)</span>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: loanInterest > 0 ? "#B4574A" : "var(--text-3b)" }}>-${fmtNum(loanInterest)}/월</span>
                 </div>
 
                 {/* 신용 대출 받기 (상시 가능) */}
-                <div style={{ padding: "10px 12px", borderRadius: 8, background: "#0a0a0f", marginBottom: 8 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "#fde68a", marginBottom: 4 }}>💰 신용 대출 받기 ($1,000 단위)</div>
-                  <div style={{ fontSize: 9, color: "#71717a", marginBottom: 8 }}>
-                    월별 현금흐름의 10배까지 가능 · 현재 한도 <span style={{ color: "#fde68a", fontWeight: 700 }}>${fmtNum(maxCreditLoan)}</span>
+                <div style={{ padding: "10px 12px", borderRadius: 8, background: "var(--bg)", marginBottom: 8 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "#8C6412", marginBottom: 4 }}>💰 신용 대출 받기 ($1,000 단위)</div>
+                  <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 8 }}>
+                    월별 현금흐름의 10배까지 가능 · 현재 한도 <span style={{ color: "#8C6412", fontWeight: 700 }}>${fmtNum(maxCreditLoan)}</span>
                   </div>
                   {canBorrow ? (
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -5500,15 +5500,15 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           loanEntry.transaction = `은행 대출 +$${fmtNum(amt)} (월 이자 +$${fmtNum(Math.round(amt * 0.1))})`;
                           setTurnLog(prev => [...prev, loanEntry]);
                         }} style={{
-                          flex: "1 1 60px", padding: "8px", borderRadius: 8, border: "1px solid #f59e0b40",
-                          background: "#f59e0b15", color: "#fde68a", fontSize: 11, fontWeight: 700, cursor: "pointer",
+                          flex: "1 1 60px", padding: "8px", borderRadius: 8, border: "1px solid #B87A1440",
+                          background: "#B87A1415", color: "#8C6412", fontSize: 11, fontWeight: 700, cursor: "pointer",
                         }}>
                           +${fmtNum(amt)}
                         </button>
                       ))}
                     </div>
                   ) : (
-                    <p style={{ fontSize: 10, color: "#71717a", margin: 0 }}>
+                    <p style={{ fontSize: 10, color: "var(--text-2)", margin: 0 }}>
                       ⚠️ 월별 현금흐름이 부족하여 신규 대출 불가 (현금흐름 ${fmtNum(monthlyCFNow)} × 10 = ${fmtNum(maxCreditLoan)})
                     </p>
                   )}
@@ -5516,10 +5516,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
                 {/* 대출 상환 (잔액 있을 때만) */}
                 {bankLoan > 0 && (
-                  <div style={{ padding: "10px 12px", borderRadius: 8, background: "#0a0a0f" }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: "#86efac", marginBottom: 4 }}>💵 대출 상환 ($1,000 단위)</div>
-                    <div style={{ fontSize: 9, color: "#71717a", marginBottom: 8 }}>
-                      현재 보유 현금 <span style={{ color: "#86efac", fontWeight: 700 }}>${fmtNum(cash)}</span>
+                  <div style={{ padding: "10px 12px", borderRadius: 8, background: "var(--bg)" }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: "#3F7C61", marginBottom: 4 }}>💵 대출 상환 ($1,000 단위)</div>
+                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 8 }}>
+                      현재 보유 현금 <span style={{ color: "#3F7C61", fontWeight: 700 }}>${fmtNum(cash)}</span>
                     </div>
                     {cash >= 1000 ? (
                       <div style={{ display: "flex", gap: 6 }}>
@@ -5534,15 +5534,15 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                             repayEntry.transaction = `은행 대출 $${fmtNum(amt)} 상환 (잔액 $${fmtNum((bankLoan - amt))})`;
                             setTurnLog(prev => [...prev, repayEntry]);
                           }} style={{
-                            flex: 1, padding: "8px", borderRadius: 8, border: "1px solid #22c55e30",
-                            background: "#22c55e10", color: "#86efac", fontSize: 11, fontWeight: 700, cursor: "pointer",
+                            flex: 1, padding: "8px", borderRadius: 8, border: "1px solid #2E7D6330",
+                            background: "#2E7D6310", color: "#3F7C61", fontSize: 11, fontWeight: 700, cursor: "pointer",
                           }}>
                             -${fmtNum(amt)}
                           </button>
                         ))}
                       </div>
                     ) : (
-                      <p style={{ fontSize: 10, color: "#71717a", margin: 0 }}>현금 $1,000 이상 보유 시 상환 가능</p>
+                      <p style={{ fontSize: 10, color: "var(--text-2)", margin: 0 }}>현금 $1,000 이상 보유 시 상환 가능</p>
                     )}
                   </div>
                 )}
@@ -5551,17 +5551,17 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           })()}
 
           {/* ═══ 딜러 도구 (2차 작업) ═══ */}
-          <div ref={dealerToolsRef} style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "#18181b", border: "1px solid #27272a" }}>
+          <div ref={dealerToolsRef} style={{ marginTop: 10, padding: "12px 14px", borderRadius: 14, background: "var(--surface-2)", border: "1px solid var(--border)" }}>
             <button
               onClick={() => setDealerToolsOpen(v => !v)}
               style={{
                 width: "100%", background: "transparent", border: "none",
                 display: "flex", justifyContent: "space-between", alignItems: "center",
-                padding: 0, cursor: "pointer", color: "#e4e4e7",
+                padding: 0, cursor: "pointer", color: "var(--text-1b)",
               }}
             >
               <span style={{ fontSize: 12, fontWeight: 700 }}>🔧 딜러 도구 (타인카드·보정)</span>
-              <span style={{ fontSize: 10, color: "#71717a" }}>{dealerToolsOpen ? "▼ 접기" : "▶ 펼치기"}</span>
+              <span style={{ fontSize: 10, color: "var(--text-2)" }}>{dealerToolsOpen ? "▼ 접기" : "▶ 펼치기"}</span>
             </button>
             {dealerToolsOpen && (
               <div style={{ marginTop: 10 }}>
@@ -5577,9 +5577,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       key={tool.key}
                       onClick={() => setExtraTool(extraTool === tool.key ? null : tool.key)}
                       style={{
-                        padding: "8px 4px", borderRadius: 8, border: "1px solid " + (extraTool === tool.key ? "#8b5cf6" : "#27272a"),
-                        background: extraTool === tool.key ? "#8b5cf620" : "#0a0a0f",
-                        color: extraTool === tool.key ? "#c4b5fd" : "#a1a1aa",
+                        padding: "8px 4px", borderRadius: 8, border: "1px solid " + (extraTool === tool.key ? "#6B5AA6" : "var(--border)"),
+                        background: extraTool === tool.key ? "#6B5AA620" : "var(--bg)",
+                        color: extraTool === tool.key ? "#7E6FB0" : "var(--text-3)",
                         fontSize: 10, fontWeight: 600, cursor: "pointer", lineHeight: 1.3,
                       }}
                     >
@@ -5591,15 +5591,15 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
                 {/* ── ④ 증자/감자 폼 ── */}
                 {extraTool === "split" && (
-                  <div style={{ padding: 10, borderRadius: 8, background: "#0a0a0f", border: "1px dashed #3f3f46" }}>
-                    <p style={{ fontSize: 10, color: "#a1a1aa", margin: "0 0 8px 0", lineHeight: 1.5 }}>
+                  <div style={{ padding: 10, borderRadius: 8, background: "var(--bg)", border: "1px dashed var(--surface-3)" }}>
+                    <p style={{ fontSize: 10, color: "var(--text-3)", margin: "0 0 8px 0", lineHeight: 1.5 }}>
                       다른 사람이 뽑은 기회카드의 증자/감자를 내 보유 주식에 적용합니다.
                     </p>
                     <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
                       <select
                         value={extraSplitName}
                         onChange={e => setExtraSplitName(e.target.value)}
-                        style={{ flex: 1, padding: "6px 8px", borderRadius: 6, border: "1px solid #27272a", background: "#18181b", color: "#e4e4e7", fontSize: 11, outline: "none" }}
+                        style={{ flex: 1, padding: "6px 8px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1b)", fontSize: 11, outline: "none" }}
                       >
                         <option value="">종목 선택</option>
                         {stockAssets.map((a, i) => (
@@ -5609,7 +5609,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       <select
                         value={extraSplitMultiplier}
                         onChange={e => setExtraSplitMultiplier(e.target.value)}
-                        style={{ width: 100, padding: "6px 8px", borderRadius: 6, border: "1px solid #27272a", background: "#18181b", color: "#e4e4e7", fontSize: 11, outline: "none" }}
+                        style={{ width: 100, padding: "6px 8px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1b)", fontSize: 11, outline: "none" }}
                       >
                         <option value="2">무상증자 ×2</option>
                         <option value="0.5">1/2 감자</option>
@@ -5635,7 +5635,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       disabled={!extraSplitName}
                       style={{
                         width: "100%", padding: "8px", borderRadius: 8, border: "none", cursor: extraSplitName ? "pointer" : "not-allowed",
-                        background: extraSplitName ? "#8b5cf6" : "#27272a", color: extraSplitName ? "#fff" : "#71717a",
+                        background: extraSplitName ? "#6B5AA6" : "var(--border)", color: extraSplitName ? "#fff" : "var(--text-2)",
                         fontSize: 11, fontWeight: 700,
                       }}
                     >적용</button>
@@ -5644,12 +5644,12 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
                 {/* ── ⑥ 상장폐지 폼 ── */}
                 {extraTool === "wipe" && (
-                  <div style={{ padding: 10, borderRadius: 8, background: "#0a0a0f", border: "1px dashed #3f3f46" }}>
-                    <p style={{ fontSize: 10, color: "#fca5a5", margin: "0 0 8px 0", lineHeight: 1.5 }}>
+                  <div style={{ padding: 10, borderRadius: 8, background: "var(--bg)", border: "1px dashed var(--surface-3)" }}>
+                    <p style={{ fontSize: 10, color: "#B4574A", margin: "0 0 8px 0", lineHeight: 1.5 }}>
                       ⚠️ 국제금융위기 등으로 보유 중인 <b>모든 주식이 $0 처리</b>됩니다. 부동산·사업은 영향 없음.
                     </p>
-                    <div style={{ padding: 8, background: "#7f1d1d15", borderRadius: 6, marginBottom: 8 }}>
-                      <span style={{ fontSize: 10, color: "#fca5a5" }}>
+                    <div style={{ padding: 8, background: "#9E443615", borderRadius: 6, marginBottom: 8 }}>
+                      <span style={{ fontSize: 10, color: "#B4574A" }}>
                         현재 보유 주식: {totalStockShares > 0 ? `${stockAssets.length}종목 ${totalStockShares}주 → 전량 제거됨` : "없음"}
                       </span>
                     </div>
@@ -5668,8 +5668,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       disabled={totalStockShares === 0}
                       style={{
                         width: "100%", padding: "8px", borderRadius: 8, border: "none", cursor: totalStockShares > 0 ? "pointer" : "not-allowed",
-                        background: totalStockShares > 0 ? "#ef4444" : "#27272a",
-                        color: totalStockShares > 0 ? "#fff" : "#71717a",
+                        background: totalStockShares > 0 ? "#C0392B" : "var(--border)",
+                        color: totalStockShares > 0 ? "#fff" : "var(--text-2)",
                         fontSize: 11, fontWeight: 700,
                       }}
                     >전 주식 상장폐지 실행</button>
@@ -5678,8 +5678,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
                 {/* ── ⑦ 권리금 인수 폼 (드릴다운) ── */}
                 {extraTool === "buy" && (
-                  <div style={{ padding: 10, borderRadius: 8, background: "#0a0a0f", border: "1px dashed #3f3f46" }}>
-                    <p style={{ fontSize: 10, color: "#a1a1aa", margin: "0 0 8px 0", lineHeight: 1.5 }}>
+                  <div style={{ padding: 10, borderRadius: 8, background: "var(--bg)", border: "1px dashed var(--surface-3)" }}>
+                    <p style={{ fontSize: 10, color: "var(--text-3)", margin: "0 0 8px 0", lineHeight: 1.5 }}>
                       다른 플레이어가 뽑은 스몰딜/빅딜 카드(주식 제외)의 권리를 사서 내 자산으로 추가합니다. 내 턴이 아닐 때도 즉시 반영됩니다.
                     </p>
 
@@ -5689,11 +5689,11 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     {/* Step 1: 카테고리 */}
                     {!extraBuyCategory && (
                       <div>
-                        <div style={{ fontSize: 10, color: "#52525b", marginBottom: 6 }}>1단계 · 어떤 자산인가요?</div>
+                        <div style={{ fontSize: 10, color: "var(--text-3b)", marginBottom: 6 }}>1단계 · 어떤 자산인가요?</div>
                         <div style={{ display: "grid", gridTemplateColumns: `repeat(${extraBuyCategoriesWithCounts.length}, 1fr)`, gap: 6 }}>
                           {extraBuyCategoriesWithCounts.map(({ key, count }) => {
                             const emoji = key === "부동산" ? "🏠" : "💼";
-                            const color = key === "부동산" ? "#3b82f6" : "#f59e0b";
+                            const color = key === "부동산" ? "#3A6EA5" : "#B87A14";
                             return (
                               <button key={key} onClick={() => { setExtraBuyCategory(key); setExtraBuySubtype(null); setExtraBuySelectedCard(null); }} style={{
                                 padding: "12px 8px", borderRadius: 8, border: "1px solid " + color + "40",
@@ -5702,7 +5702,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                               }}>
                                 <div style={{ fontSize: 18, marginBottom: 2 }}>{emoji}</div>
                                 {key}
-                                <div style={{ fontSize: 9, color: "#71717a", marginTop: 2, fontWeight: 500 }}>({count}장)</div>
+                                <div style={{ fontSize: 9, color: "var(--text-2)", marginTop: 2, fontWeight: 500 }}>({count}장)</div>
                               </button>
                             );
                           })}
@@ -5715,19 +5715,19 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       <div>
                         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
                           <button onClick={() => { setExtraBuyCategory(null); setExtraBuySubtype(null); setExtraBuySelectedCard(null); }} style={{
-                            padding: "3px 8px", borderRadius: 4, border: "1px solid #27272a",
-                            background: "#18181b", color: "#71717a", cursor: "pointer", fontSize: 10,
+                            padding: "3px 8px", borderRadius: 4, border: "1px solid var(--border)",
+                            background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 10,
                           }}>← 뒤로</button>
-                          <span style={{ fontSize: 10, color: "#52525b" }}>2단계 · {extraBuyCategory} 종류</span>
+                          <span style={{ fontSize: 10, color: "var(--text-3b)" }}>2단계 · {extraBuyCategory} 종류</span>
                         </div>
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 6 }}>
                           {extraBuySubtypesWithCounts.map(({ key, count }) => (
                             <button key={key} onClick={() => { setExtraBuySubtype(key); setExtraBuySelectedCard(null); }} style={{
-                              padding: "8px 10px", borderRadius: 6, border: "1px solid #27272a",
-                              background: "#18181b", color: "#e4e4e7", cursor: "pointer",
+                              padding: "8px 10px", borderRadius: 6, border: "1px solid var(--border)",
+                              background: "var(--surface-2)", color: "var(--text-1b)", cursor: "pointer",
                               fontSize: 11, fontWeight: 600, textAlign: "left",
                             }}>
-                              {key} <span style={{ fontSize: 9, color: "#71717a", fontWeight: 500 }}>({count}장)</span>
+                              {key} <span style={{ fontSize: 9, color: "var(--text-2)", fontWeight: 500 }}>({count}장)</span>
                             </button>
                           ))}
                         </div>
@@ -5739,12 +5739,12 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       <div>
                         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6, flexWrap: "wrap" }}>
                           <button onClick={() => { setExtraBuySubtype(null); setExtraBuySelectedCard(null); }} style={{
-                            padding: "3px 8px", borderRadius: 4, border: "1px solid #27272a",
-                            background: "#18181b", color: "#71717a", cursor: "pointer", fontSize: 10,
+                            padding: "3px 8px", borderRadius: 4, border: "1px solid var(--border)",
+                            background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 10,
                           }}>← 뒤로</button>
-                          <span style={{ fontSize: 10, color: "#52525b" }}>3단계 ·</span>
-                          <span style={{ fontSize: 11, color: "#e4e4e7", fontWeight: 600 }}>{extraBuyCategory} / {extraBuySubtype}</span>
-                          <span style={{ fontSize: 10, color: "#71717a" }}>({extraBuyFilteredCards.length}장)</span>
+                          <span style={{ fontSize: 10, color: "var(--text-3b)" }}>3단계 ·</span>
+                          <span style={{ fontSize: 11, color: "var(--text-1b)", fontWeight: 600 }}>{extraBuyCategory} / {extraBuySubtype}</span>
+                          <span style={{ fontSize: 10, color: "var(--text-2)" }}>({extraBuyFilteredCards.length}장)</span>
                         </div>
                         <select
                           value={extraBuySelectedCard ? extraBuyFilteredCards.findIndex(x => x.card === extraBuySelectedCard) : ""}
@@ -5771,7 +5771,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                               setExtraBuyType(classifyCardCategory(c) === "부동산" ? "부동산" : "사업");
                             }
                           }}
-                          style={{ width: "100%", padding: "8px 10px", borderRadius: 6, border: "1px solid #27272a", background: "#18181b", color: "#e4e4e7", fontSize: 11, outline: "none", appearance: "auto" }}
+                          style={{ width: "100%", padding: "8px 10px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1b)", fontSize: 11, outline: "none", appearance: "auto" }}
                         >
                           <option value="">카드를 선택하세요</option>
                           {extraBuyFilteredCards.map((entry, i) => {
@@ -5786,11 +5786,11 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
                         {/* 선택된 카드 요약 + 권리금 조정 */}
                         {extraBuySelectedCard && (
-                          <div style={{ marginTop: 8, padding: 8, borderRadius: 6, background: "#1a1a2e" }}>
-                            <p style={{ fontSize: 10, color: "#a1a1aa", margin: "0 0 6px", lineHeight: 1.5 }}>
+                          <div style={{ marginTop: 8, padding: 8, borderRadius: 6, background: "var(--surface-2)" }}>
+                            <p style={{ fontSize: 10, color: "var(--text-3)", margin: "0 0 6px", lineHeight: 1.5 }}>
                               {extraBuySelectedCard.desc}
                             </p>
-                            <p style={{ fontSize: 9, color: "#71717a", margin: "0 0 8px" }}>
+                            <p style={{ fontSize: 9, color: "var(--text-2)", margin: "0 0 8px" }}>
                               카드 기본값: 착수금 ${fmtNum(extractDown(extraBuySelectedCard))} / CF {extraBuySelectedCard.cf || "$0"}/월
                               {(() => {
                                 const price = parseNum(extraBuySelectedCard.price);
@@ -5800,13 +5800,13 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                 return loan > 0 ? ` / 대출 $${fmtNum(loan)}` : "";
                               })()}
                             </p>
-                            <div style={{ fontSize: 10, color: "#c4b5fd", marginBottom: 4, fontWeight: 600 }}>
+                            <div style={{ fontSize: 10, color: "#7E6FB0", marginBottom: 4, fontWeight: 600 }}>
                               💰 실제 지불한 권리금(협상가) — 기본값은 착수금의 10%, 필요 시 조정
                             </div>
                             <input
                               type="number" min={0} placeholder="권리금 $" value={extraBuyCost}
                               onChange={e => setExtraBuyCost(e.target.value)}
-                              style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #8b5cf640", background: "#18181b", color: "#fde68a", fontSize: 12, fontWeight: 700, textAlign: "center", outline: "none", boxSizing: "border-box" }}
+                              style={{ width: "100%", padding: "6px 8px", borderRadius: 6, border: "1px solid #6B5AA640", background: "var(--surface-2)", color: "#8C6412", fontSize: 12, fontWeight: 700, textAlign: "center", outline: "none", boxSizing: "border-box" }}
                             />
                           </div>
                         )}
@@ -5833,8 +5833,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         style={{
                           width: "100%", marginTop: 10, padding: "10px", borderRadius: 8, border: "none",
                           cursor: extraBuySelectedCard ? "pointer" : "not-allowed",
-                          background: extraBuySelectedCard ? "#8b5cf6" : "#27272a",
-                          color: extraBuySelectedCard ? "#fff" : "#71717a",
+                          background: extraBuySelectedCard ? "#6B5AA6" : "var(--border)",
+                          color: extraBuySelectedCard ? "#fff" : "var(--text-2)",
                           fontSize: 12, fontWeight: 700,
                         }}
                       >{extraBuySelectedCard ? "💰 권리금 지불 → 다음 단계" : "카드를 선택하세요"}</button>
@@ -5857,59 +5857,59 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       const maxExtraLoan = Math.floor(remainingCF / 0.1 / 1000) * 1000;
                       const canBuy = shortageAfterDeposit === 0;
                       return (
-                        <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: "#1a1a2e", border: "1px solid #8b5cf650" }}>
-                          <div style={{ fontSize: 11, color: "#c4b5fd", fontWeight: 700, marginBottom: 6 }}>
+                        <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: "var(--surface-2)", border: "1px solid #6B5AA650" }}>
+                          <div style={{ fontSize: 11, color: "#7E6FB0", fontWeight: 700, marginBottom: 6 }}>
                             ✅ 권리금 ${fmtNum(extraBuyDeposit)} 지불 완료
                           </div>
-                          <p style={{ fontSize: 10, color: "#a1a1aa", margin: "0 0 8px", lineHeight: 1.5 }}>
+                          <p style={{ fontSize: 10, color: "var(--text-3)", margin: "0 0 8px", lineHeight: 1.5 }}>
                             이제 카드에 적힌 착수금을 지불하고 자산을 실제로 인수할지 결정하세요.
                           </p>
 
                           {/* 착수금/대출 정보 */}
-                          <div style={{ borderRadius: 6, overflow: "hidden", border: "1px solid #27272a", marginBottom: 8 }}>
+                          <div style={{ borderRadius: 6, overflow: "hidden", border: "1px solid var(--border)", marginBottom: 8 }}>
                             <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 10px", fontSize: 10, background: "#ffffff05" }}>
-                              <span style={{ color: "#71717a" }}>카드 착수금</span>
-                              <span style={{ color: "#fde68a", fontWeight: 700 }}>${fmtNum(cardDown)}</span>
+                              <span style={{ color: "var(--text-2)" }}>카드 착수금</span>
+                              <span style={{ color: "#8C6412", fontWeight: 700 }}>${fmtNum(cardDown)}</span>
                             </div>
                             {cardLoan > 0 && (
                               <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 10px", fontSize: 10, background: "#ffffff05" }}>
-                                <span style={{ color: "#71717a" }}>카드 대출 (자동)</span>
-                                <span style={{ color: "#fca5a5", fontWeight: 700 }}>${fmtNum(cardLoan)}</span>
+                                <span style={{ color: "var(--text-2)" }}>카드 대출 (자동)</span>
+                                <span style={{ color: "#B4574A", fontWeight: 700 }}>${fmtNum(cardLoan)}</span>
                               </div>
                             )}
                             <div style={{ display: "flex", justifyContent: "space-between", padding: "6px 10px", fontSize: 10, background: "#ffffff05" }}>
-                              <span style={{ color: "#71717a" }}>권리금 낸 후 현금</span>
-                              <span style={{ color: cashAfterDeposit >= cardDown ? "#86efac" : "#fca5a5", fontWeight: 700 }}>${fmtNum(cashAfterDeposit)}</span>
+                              <span style={{ color: "var(--text-2)" }}>권리금 낸 후 현금</span>
+                              <span style={{ color: cashAfterDeposit >= cardDown ? "#3F7C61" : "#B4574A", fontWeight: 700 }}>${fmtNum(cashAfterDeposit)}</span>
                             </div>
                           </div>
 
                           {/* 부족 시 추가 대출 UI */}
                           {shortageAfterDeposit > 0 && (
-                            <div style={{ padding: 8, borderRadius: 6, background: "#f59e0b10", border: "1px solid #f59e0b30", marginBottom: 8 }}>
-                              <p style={{ fontSize: 10, color: "#fde68a", margin: "0 0 6px", fontWeight: 600 }}>
+                            <div style={{ padding: 8, borderRadius: 6, background: "#B87A1410", border: "1px solid #B87A1430", marginBottom: 8 }}>
+                              <p style={{ fontSize: 10, color: "#8C6412", margin: "0 0 6px", fontWeight: 600 }}>
                                 ⚠️ 착수금 ${fmtNum(shortageAfterDeposit)} 부족
                               </p>
                               {maxExtraLoan >= 1000 ? (
                                 <>
-                                  <p style={{ fontSize: 9, color: "#a1a1aa", margin: "0 0 6px" }}>
+                                  <p style={{ fontSize: 9, color: "var(--text-3)", margin: "0 0 6px" }}>
                                     $1,000 단위 추가 대출 (최대 ${fmtNum(maxExtraLoan)})
                                   </p>
                                   <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                                     <button onClick={() => setExtraBuyExtraLoan(Math.max(0, extraBuyExtraLoan - 1000))} style={{
-                                      padding: "6px 10px", borderRadius: 6, border: "1px solid #27272a",
-                                      background: "#18181b", color: "#fde68a", cursor: "pointer", fontSize: 11, fontWeight: 700,
+                                      padding: "6px 10px", borderRadius: 6, border: "1px solid var(--border)",
+                                      background: "var(--surface-2)", color: "#8C6412", cursor: "pointer", fontSize: 11, fontWeight: 700,
                                     }}>-$1K</button>
-                                    <div style={{ flex: 1, textAlign: "center", fontSize: 12, color: "#fde68a", fontWeight: 800 }}>
+                                    <div style={{ flex: 1, textAlign: "center", fontSize: 12, color: "#8C6412", fontWeight: 800 }}>
                                       추가 대출 ${fmtNum(extraBuyExtraLoan)}
                                     </div>
                                     <button onClick={() => setExtraBuyExtraLoan(Math.min(maxExtraLoan, extraBuyExtraLoan + 1000))} style={{
-                                      padding: "6px 10px", borderRadius: 6, border: "1px solid #27272a",
-                                      background: "#18181b", color: "#fde68a", cursor: "pointer", fontSize: 11, fontWeight: 700,
+                                      padding: "6px 10px", borderRadius: 6, border: "1px solid var(--border)",
+                                      background: "var(--surface-2)", color: "#8C6412", cursor: "pointer", fontSize: 11, fontWeight: 700,
                                     }}>+$1K</button>
                                   </div>
                                 </>
                               ) : (
-                                <p style={{ fontSize: 10, color: "#fca5a5", margin: 0 }}>
+                                <p style={{ fontSize: 10, color: "#B4574A", margin: 0 }}>
                                   대출 여력 없음 — 구매 불가 (포기만 가능)
                                 </p>
                               )}
@@ -5945,8 +5945,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                               style={{
                                 flex: 1, padding: "10px", borderRadius: 8, border: "none",
                                 cursor: canBuy ? "pointer" : "not-allowed",
-                                background: canBuy ? "#22c55e" : "#27272a",
-                                color: canBuy ? "#000" : "#71717a",
+                                background: canBuy ? "#2E7D63" : "var(--border)",
+                                color: canBuy ? "#000" : "var(--text-2)",
                                 fontSize: 12, fontWeight: 800,
                               }}
                             >✅ 구매 확정</button>
@@ -5971,9 +5971,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                 setExtraTool(null);
                               }}
                               style={{
-                                flex: 1, padding: "10px", borderRadius: 8, border: "1px solid #ef444440",
+                                flex: 1, padding: "10px", borderRadius: 8, border: "1px solid #C0392B40",
                                 cursor: "pointer",
-                                background: "#ef444415", color: "#fca5a5",
+                                background: "#C0392B15", color: "#B4574A",
                                 fontSize: 12, fontWeight: 700,
                               }}
                             >❌ 포기</button>
@@ -5986,20 +5986,20 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
                 {/* ── ⑧ 현금 보정 폼 ── */}
                 {extraTool === "cash" && (
-                  <div style={{ padding: 10, borderRadius: 8, background: "#0a0a0f", border: "1px dashed #3f3f46" }}>
-                    <p style={{ fontSize: 10, color: "#a1a1aa", margin: "0 0 8px 0", lineHeight: 1.5 }}>
+                  <div style={{ padding: 10, borderRadius: 8, background: "var(--bg)", border: "1px dashed var(--surface-3)" }}>
+                    <p style={{ fontSize: 10, color: "var(--text-3)", margin: "0 0 8px 0", lineHeight: 1.5 }}>
                       딜러가 실수로 잘못 준 현금 조정, 기록 누락 보정 등에 사용합니다. 양수=입금, 음수=출금.
                     </p>
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                       <input
                         type="number" placeholder="금액 $ (예: +500 또는 -300)" value={extraCashAmount}
                         onChange={e => setExtraCashAmount(e.target.value)}
-                        style={{ padding: "6px 8px", borderRadius: 6, border: "1px solid #27272a", background: "#18181b", color: "#fde68a", fontSize: 11, outline: "none", textAlign: "center" }}
+                        style={{ padding: "6px 8px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-2)", color: "#8C6412", fontSize: 11, outline: "none", textAlign: "center" }}
                       />
                       <input
                         type="text" placeholder="사유 (예: 딜러 실수 보정)" value={extraCashReason}
                         onChange={e => setExtraCashReason(e.target.value)}
-                        style={{ padding: "6px 8px", borderRadius: 6, border: "1px solid #27272a", background: "#18181b", color: "#e4e4e7", fontSize: 11, outline: "none" }}
+                        style={{ padding: "6px 8px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1b)", fontSize: 11, outline: "none" }}
                       />
                     </div>
                     <button
@@ -6018,7 +6018,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       }}
                       style={{
                         width: "100%", marginTop: 8, padding: "8px", borderRadius: 8, border: "none", cursor: "pointer",
-                        background: "#f59e0b", color: "#000", fontSize: 11, fontWeight: 700,
+                        background: "#B87A14", color: "#000", fontSize: 11, fontWeight: 700,
                       }}
                     >보정 실행</button>
                   </div>
@@ -6042,7 +6042,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               onDeleteTurn={handleDeleteTurn}
             />
           ) : (
-            <div style={{ textAlign: "center", padding: "30px 0", color: "#52525b", fontSize: 13 }}>아직 기록된 턴이 없습니다</div>
+            <div style={{ textAlign: "center", padding: "30px 0", color: "var(--text-3b)", fontSize: 13 }}>아직 기록된 턴이 없습니다</div>
           )}
         </div>
       )}
@@ -6053,14 +6053,14 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           marginTop: 20,
           padding: 16,
           borderRadius: 12,
-          background: "#18181b",
-          border: "1px dashed #3f3f46",
+          background: "var(--surface-2)",
+          border: "1px dashed var(--surface-3)",
           textAlign: "center",
         }}>
-          <div style={{ fontSize: 13, color: "#a1a1aa", fontWeight: 700, marginBottom: 4 }}>
+          <div style={{ fontSize: 13, color: "var(--text-3)", fontWeight: 700, marginBottom: 4 }}>
             🔒 디브리핑 분석
           </div>
-          <div style={{ fontSize: 11, color: "#71717a" }}>
+          <div style={{ fontSize: 11, color: "var(--text-2)" }}>
             게임을 저장한 후, 프로필 탭에서 디브리핑 분석을 진행할 수 있습니다
           </div>
         </div>
@@ -6070,19 +6070,19 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           marginTop: 20,
           padding: 18,
           borderRadius: 12,
-          background: "linear-gradient(135deg, #16a34a15, #22c55e10)",
-          border: "1px solid #22c55e40",
+          background: "linear-gradient(135deg, #27695115, #2E7D6310)",
+          border: "1px solid #2E7D6340",
           textAlign: "center",
         }}>
           <div style={{ fontSize: 22, marginBottom: 6 }}>✅</div>
-          <div style={{ fontSize: 14, color: "#86efac", fontWeight: 800, marginBottom: 6 }}>
+          <div style={{ fontSize: 14, color: "#3F7C61", fontWeight: 800, marginBottom: 6 }}>
             게임이 저장되었습니다
           </div>
-          <div style={{ fontSize: 11, color: "#a1a1aa", lineHeight: 1.6, marginBottom: 10 }}>
+          <div style={{ fontSize: 11, color: "var(--text-3)", lineHeight: 1.6, marginBottom: 10 }}>
             아래 버튼으로 바로 디브리핑 분석을 시작하거나,<br/>
-            나중에 <strong style={{ color: "#fbbf24" }}>👤 프로필</strong> 탭에서 진행할 수 있습니다.
+            나중에 <strong style={{ color: "#BC841B" }}>👤 프로필</strong> 탭에서 진행할 수 있습니다.
           </div>
-          <div style={{ fontSize: 10, color: "#71717a", padding: "6px 10px", background: "#0a0a0f", borderRadius: 6, display: "inline-block" }}>
+          <div style={{ fontSize: 10, color: "var(--text-2)", padding: "6px 10px", background: "var(--bg)", borderRadius: 6, display: "inline-block" }}>
             💡 생성된 분석은 자동 저장되어 재호출 없이 언제든 다시 볼 수 있습니다
           </div>
         </div>
@@ -6142,14 +6142,14 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           marginTop: 20,
           padding: 18,
           borderRadius: 12,
-          background: "#18181b",
-          border: "1px solid #3f3f46",
+          background: "var(--surface-2)",
+          border: "1px solid var(--surface-3)",
           textAlign: "center",
         }}>
-          <div style={{ fontSize: 13, color: "#fbbf24", fontWeight: 800, marginBottom: 6 }}>
+          <div style={{ fontSize: 13, color: "#BC841B", fontWeight: 800, marginBottom: 6 }}>
             🔒 디브리핑 AI 분석은 로그인 후 이용할 수 있습니다
           </div>
-          <div style={{ fontSize: 11, color: "#a1a1aa", lineHeight: 1.6 }}>
+          <div style={{ fontSize: 11, color: "var(--text-3)", lineHeight: 1.6 }}>
             게스트 모드에서는 기록 저장과 AI 피드백이 지원되지 않습니다.<br />
             로그인한 뒤 다시 진행하시면 이번 게임을 저장하고 디브리핑을 받을 수 있습니다.
           </div>
@@ -6183,8 +6183,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               }}
               style={{
                 width: "100%", padding: 14, borderRadius: 12, border: "none", cursor: canEscape ? "pointer" : "not-allowed",
-                background: canEscape ? "linear-gradient(135deg, #eab308, #f59e0b)" : "#27272a",
-                color: canEscape ? "#000" : "#52525b",
+                background: canEscape ? "linear-gradient(135deg, #A87C0C, #B87A14)" : "var(--border)",
+                color: canEscape ? "#000" : "var(--text-3b)",
                 fontSize: 14, fontWeight: 800,
               }}>
               {canEscape 
@@ -6192,7 +6192,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 : `🔒 탈출 조건 미달 (패시브 $${fmtNum(passiveIncome)} / 지출 $${fmtNum(escapeExpense)})`}
             </button>
             {!canEscape && (
-              <div style={{ fontSize: 10, color: "#71717a", marginTop: 4, textAlign: "center" }}>
+              <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 4, textAlign: "center" }}>
                 빅딜/스몰딜 카드로 자산을 축적하여 패시브인컴이 총지출을 초과하면 탈출할 수 있습니다.
               </div>
             )}
@@ -6207,26 +6207,26 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           {!gameSaved && turnLog.length >= 5 && (
             <div style={{
               marginTop: 12, padding: "10px 14px", borderRadius: 10,
-              background: "linear-gradient(90deg, #f59e0b15, #ef444415)",
-              border: "1px solid #f59e0b66",
+              background: "linear-gradient(90deg, #B87A1415, #C0392B15)",
+              border: "1px solid #B87A1466",
               display: "flex", alignItems: "center", gap: 10,
               animation: "cfPulseSoft 2s ease-in-out infinite",
             }}>
               <style>{`
                 @keyframes cfPulseSoft {
-                  0%, 100% { box-shadow: 0 0 0 0 #f59e0b00; }
-                  50% { box-shadow: 0 0 0 4px #f59e0b22; }
+                  0%, 100% { box-shadow: 0 0 0 0 #B87A1400; }
+                  50% { box-shadow: 0 0 0 4px #B87A1422; }
                 }
                 @keyframes cfBtnPulse {
-                  0%, 100% { transform: scale(1); box-shadow: 0 4px 12px #3b82f640; }
-                  50% { transform: scale(1.02); box-shadow: 0 6px 20px #3b82f680; }
+                  0%, 100% { transform: scale(1); box-shadow: 0 4px 12px #3A6EA540; }
+                  50% { transform: scale(1.02); box-shadow: 0 6px 20px #3A6EA580; }
                 }
               `}</style>
               <span style={{ fontSize: 18 }}>⚠️</span>
-              <div style={{ flex: 1, fontSize: 11, color: "#fbbf24", lineHeight: 1.5 }}>
-                <strong style={{ color: "#fef3c7" }}>아직 저장 안 됨!</strong>{" "}
+              <div style={{ flex: 1, fontSize: 11, color: "#BC841B", lineHeight: 1.5 }}>
+                <strong style={{ color: "#7A5A12" }}>아직 저장 안 됨!</strong>{" "}
                 {turnLog.length}턴까지 진행했어요. 디브리핑/PDF를 받으려면{" "}
-                <strong style={{ color: "#fef3c7" }}>아래 "💾 게임 저장" 버튼</strong>을 꼭 눌러주세요.
+                <strong style={{ color: "#7A5A12" }}>아래 "💾 게임 저장" 버튼</strong>을 꼭 눌러주세요.
               </div>
             </div>
           )}
@@ -6290,7 +6290,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           style={{
             width: "100%", marginTop: 12, padding: 14, borderRadius: 12, border: "none",
             cursor: gameSaving ? "not-allowed" : "pointer",
-            background: gameSaving ? "#3f3f46" : "linear-gradient(135deg, #3b82f6, #8b5cf6)",
+            background: gameSaving ? "var(--surface-3)" : "linear-gradient(135deg, #3A6EA5, #6B5AA6)",
             color: "#fff", fontSize: 13, fontWeight: 700,
             opacity: gameSaving ? 0.7 : 1,
             display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
@@ -6324,8 +6324,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
         await deleteGameSession(authUser?.id);
         resetGame();
       }} style={{
-        width: "100%", marginTop: 8, padding: 12, borderRadius: 10, border: "1px solid #27272a",
-        background: "transparent", color: "#52525b", cursor: "pointer", fontSize: 12,
+        width: "100%", marginTop: 8, padding: 12, borderRadius: 10, border: "1px solid var(--border)",
+        background: "transparent", color: "var(--text-3b)", cursor: "pointer", fontSize: 12,
       }}>게임 초기화</button>
 
       {/* ─── 후기 버튼 (Phase A) — 게임이 어느 정도 진행됐을 때만 표시 ─── */}
@@ -6334,25 +6334,25 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           marginTop: 16,
           padding: 16,
           borderRadius: 12,
-          background: reviewClickedSessions?.has(playSessionId) ? "#14532d20" : "#7c2d1220",
-          border: `1px solid ${reviewClickedSessions?.has(playSessionId) ? "#16a34a40" : "#ea580c40"}`,
+          background: reviewClickedSessions?.has(playSessionId) ? "#2E6F5E20" : "#7c2d1220",
+          border: `1px solid ${reviewClickedSessions?.has(playSessionId) ? "#27695140" : "#B45C1C40"}`,
           textAlign: "center",
         }}>
           {reviewClickedSessions?.has(playSessionId) ? (
             <>
-              <div style={{ fontSize: 13, color: "#86efac", fontWeight: 700, marginBottom: 4 }}>
+              <div style={{ fontSize: 13, color: "#3F7C61", fontWeight: 700, marginBottom: 4 }}>
                 ✅ 후기를 작성해주셔서 감사합니다!
               </div>
-              <div style={{ fontSize: 10, color: "#71717a" }}>
+              <div style={{ fontSize: 10, color: "var(--text-2)" }}>
                 소중한 의견은 서비스 개선에 반영됩니다.
               </div>
             </>
           ) : (
             <>
-              <div style={{ fontSize: 13, color: "#fafafa", fontWeight: 700, marginBottom: 6 }}>
+              <div style={{ fontSize: 13, color: "var(--text-1)", fontWeight: 700, marginBottom: 6 }}>
                 💬 플레이 경험을 나눠주세요
               </div>
-              <div style={{ fontSize: 11, color: "#a1a1aa", marginBottom: 10 }}>
+              <div style={{ fontSize: 11, color: "var(--text-3)", marginBottom: 10 }}>
                 {gameEnded ? "🎉 탈출 축하드립니다! 소감을 들려주세요." : "지금까지의 플레이는 어떠셨나요?"}
               </div>
               <button
@@ -6361,7 +6361,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   padding: "10px 20px",
                   borderRadius: 8,
                   border: "none",
-                  background: "#ea580c",
+                  background: "#B45C1C",
                   color: "#fff",
                   fontSize: 13,
                   fontWeight: 700,
@@ -6397,6 +6397,8 @@ export default function CoachingSimulator() {
   const [authLoading, setAuthLoading] = useState(true);
   const [isGuest, setIsGuest] = useState(false);
   const [userIsAdmin, setUserIsAdmin] = useState(false);
+  // 비밀번호 재설정 링크로 돌아온 경우(PASSWORD_RECOVERY) 새 비밀번호 입력 모달
+  const [recoveryMode, setRecoveryMode] = useState(false);
 
   // ─── 게이트 인증 상태 (Phase B) ───
   const [contestUnlocked, setContestUnlocked] = useState(false);
@@ -6623,8 +6625,12 @@ export default function CoachingSimulator() {
     })();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
+      async (event, session) => {
         if (!mounted) return;
+        // 재설정 메일 링크로 돌아온 경우 → 새 비밀번호 모달
+        if (event === "PASSWORD_RECOVERY") {
+          setRecoveryMode(true);
+        }
         const user = session?.user || null;
         setAuthUser(user);
         if (user) {
@@ -6868,19 +6874,19 @@ export default function CoachingSimulator() {
     <div style={{ maxWidth: 560, margin: "0 auto", padding: "32px 16px" }}>
       <div style={{ textAlign: "center", marginBottom: 24 }}>
         <div style={{ fontSize: 36, marginBottom: 8 }}>👤</div>
-        <h2 style={{ fontSize: 22, fontWeight: 900, color: "#fafafa", margin: 0 }}>플레이어 선택</h2>
-        <p style={{ fontSize: 12, color: "#71717a", marginTop: 4 }}>이름을 등록하면 게임 기록이 저장됩니다</p>
+        <h2 style={{ fontSize: 22, fontWeight: 900, color: "var(--text-1)", margin: 0 }}>플레이어 선택</h2>
+        <p style={{ fontSize: 12, color: "var(--text-2)", marginTop: 4 }}>이름을 등록하면 게임 기록이 저장됩니다</p>
       </div>
 
       {/* 새 플레이어 등록 */}
       <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
         <input value={newPlayerName} onChange={e => setNewPlayerName(e.target.value)} placeholder="이름 입력"
           onKeyDown={e => e.key === "Enter" && registerPlayer()}
-          style={{ flex: 1, padding: "12px 16px", borderRadius: 10, border: "1px solid #27272a", background: "#18181b", color: "#fafafa", fontSize: 14, outline: "none" }}
+          style={{ flex: 1, padding: "12px 16px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1)", fontSize: 14, outline: "none" }}
         />
         <button onClick={registerPlayer} disabled={!newPlayerName.trim()} style={{
           padding: "12px 20px", borderRadius: 10, border: "none", cursor: newPlayerName.trim() ? "pointer" : "default",
-          background: newPlayerName.trim() ? "#22c55e" : "#27272a", color: newPlayerName.trim() ? "#fff" : "#52525b",
+          background: newPlayerName.trim() ? "#2E7D63" : "var(--border)", color: newPlayerName.trim() ? "#fff" : "var(--text-3b)",
           fontSize: 13, fontWeight: 700,
         }}>등록</button>
       </div>
@@ -6889,33 +6895,33 @@ export default function CoachingSimulator() {
       {Object.keys(players).length > 0 ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {Object.entries(players).map(([id, p]) => (
-            <div key={id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 16px", borderRadius: 12, background: "#111118", border: "1px solid #27272a" }}>
+            <div key={id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 16px", borderRadius: 12, background: "var(--surface)", border: "1px solid var(--border)" }}>
               <div>
-                <span style={{ fontSize: 14, fontWeight: 700, color: "#fafafa" }}>{p.name}</span>
-                <span style={{ fontSize: 10, color: "#3b82f6", marginLeft: 8, fontWeight: 700 }}>#{id}</span>
-                <div style={{ fontSize: 10, color: "#71717a", marginTop: 2 }}>{p.created} · 게임 {p.gamesPlayed || 0}회</div>
+                <span style={{ fontSize: 14, fontWeight: 700, color: "var(--text-1)" }}>{p.name}</span>
+                <span style={{ fontSize: 10, color: "#3A6EA5", marginLeft: 8, fontWeight: 700 }}>#{id}</span>
+                <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 2 }}>{p.created} · 게임 {p.gamesPlayed || 0}회</div>
               </div>
               <div style={{ display: "flex", gap: 6 }}>
                 <button onClick={() => selectPlayer(id)} style={{
                   padding: "8px 16px", borderRadius: 8, border: "none", cursor: "pointer",
-                  background: "#3b82f6", color: "#fff", fontSize: 12, fontWeight: 700,
+                  background: "#3A6EA5", color: "#fff", fontSize: 12, fontWeight: 700,
                 }}>선택</button>
                 <button onClick={() => deletePlayer(id)} style={{
-                  padding: "8px 10px", borderRadius: 8, border: "1px solid #ef444430", cursor: "pointer",
-                  background: "#ef444410", color: "#fca5a5", fontSize: 11,
+                  padding: "8px 10px", borderRadius: 8, border: "1px solid #C0392B30", cursor: "pointer",
+                  background: "#C0392B10", color: "#B4574A", fontSize: 11,
                 }}>삭제</button>
               </div>
             </div>
           ))}
         </div>
       ) : (
-        <div style={{ textAlign: "center", padding: "30px", color: "#52525b", fontSize: 13 }}>등록된 플레이어가 없습니다</div>
+        <div style={{ textAlign: "center", padding: "30px", color: "var(--text-3b)", fontSize: 13 }}>등록된 플레이어가 없습니다</div>
       )}
 
       {/* 게스트로 시작 */}
       <button onClick={() => { setCurrentPlayer(null); setAppMode("sim"); }} style={{
-        width: "100%", marginTop: 20, padding: 14, borderRadius: 12, border: "1px solid #27272a",
-        background: "transparent", color: "#71717a", cursor: "pointer", fontSize: 13, fontWeight: 600,
+        width: "100%", marginTop: 20, padding: 14, borderRadius: 12, border: "1px solid var(--border)",
+        background: "transparent", color: "var(--text-2)", cursor: "pointer", fontSize: 13, fontWeight: 600,
       }}>게스트로 시작 (저장 없이 시뮬레이션만)</button>
     </div>
   );
@@ -6925,54 +6931,54 @@ export default function CoachingSimulator() {
     <div style={{ maxWidth: 560, margin: "0 auto", padding: "32px 16px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
         <div>
-          <h2 style={{ fontSize: 20, fontWeight: 900, color: "#fafafa", margin: 0 }}>{currentPlayer?.name}</h2>
-          <span style={{ fontSize: 11, color: "#3b82f6", fontWeight: 700 }}>#{currentPlayer?.id}</span>
+          <h2 style={{ fontSize: 20, fontWeight: 900, color: "var(--text-1)", margin: 0 }}>{currentPlayer?.name}</h2>
+          <span style={{ fontSize: 11, color: "#3A6EA5", fontWeight: 700 }}>#{currentPlayer?.id}</span>
         </div>
         <button onClick={() => setAppMode("players")} style={{
-          padding: "6px 14px", borderRadius: 8, border: "1px solid #27272a", background: "#18181b", color: "#71717a", cursor: "pointer", fontSize: 11,
+          padding: "6px 14px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 11,
         }}>← 플레이어 목록</button>
       </div>
 
       {/* 새 게임 시작 */}
       <button onClick={startNewGame} style={{
         width: "100%", padding: 16, borderRadius: 14, border: "none", cursor: "pointer", marginBottom: 20,
-        background: "linear-gradient(135deg, #22c55e, #3b82f6)", color: "#fff", fontSize: 16, fontWeight: 800,
+        background: "linear-gradient(135deg, #2E7D63, #3A6EA5)", color: "#fff", fontSize: 16, fontWeight: 800,
       }}>🎮 새 게임 시작</button>
 
       {/* 게임 이력 */}
-      <div style={{ fontSize: 13, fontWeight: 700, color: "#a1a1aa", marginBottom: 10 }}>📊 게임 이력 ({playerGames.length}개)</div>
+      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-3)", marginBottom: 10 }}>📊 게임 이력 ({playerGames.length}개)</div>
       {playerGames.length > 0 ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {playerGames.map(g => (
-            <div key={g.key} style={{ padding: "14px 16px", borderRadius: 12, background: "#111118", border: `1px solid ${viewingGame?.key === g.key ? "#3b82f650" : "#27272a"}` }}>
+            <div key={g.key} style={{ padding: "14px 16px", borderRadius: 12, background: "var(--surface)", border: `1px solid ${viewingGame?.key === g.key ? "#3A6EA550" : "var(--border)"}` }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: "#fafafa" }}>CashFlow {g.version}</span>
-                  <span style={{ fontSize: 10, color: "#71717a", marginLeft: 6 }}>{g.job} · {g.turnCount || g.turns}턴</span>
-                  <div style={{ fontSize: 10, color: "#52525b", marginTop: 2 }}>{g.date} {g.time || ""}</div>
-                  {g.cash != null && <div style={{ fontSize: 10, color: "#fde68a" }}>현금 ${fmtNum(g.cash)} · CF ${fmtNum(g.totalCF)}/월</div>}
-                  {g.debrief?.analysis && <span style={{ fontSize: 9, color: "#86efac" }}>✓ 디브리핑 완료</span>}
+                  <span style={{ fontSize: 13, fontWeight: 700, color: "var(--text-1)" }}>CashFlow {g.version}</span>
+                  <span style={{ fontSize: 10, color: "var(--text-2)", marginLeft: 6 }}>{g.job} · {g.turnCount || g.turns}턴</span>
+                  <div style={{ fontSize: 10, color: "var(--text-3b)", marginTop: 2 }}>{g.date} {g.time || ""}</div>
+                  {g.cash != null && <div style={{ fontSize: 10, color: "#8C6412" }}>현금 ${fmtNum(g.cash)} · CF ${fmtNum(g.totalCF)}/월</div>}
+                  {g.debrief?.analysis && <span style={{ fontSize: 9, color: "#3F7C61" }}>✓ 디브리핑 완료</span>}
                 </div>
                 <div style={{ display: "flex", gap: 4 }}>
                   <button onClick={() => setViewingGame(viewingGame?.key === g.key ? null : g)} style={{
-                    padding: "6px 10px", borderRadius: 6, border: "1px solid #3b82f630", background: "#3b82f610", color: "#93c5fd", fontSize: 10, cursor: "pointer",
+                    padding: "6px 10px", borderRadius: 6, border: "1px solid #3A6EA530", background: "#3A6EA510", color: "#4A76A0", fontSize: 10, cursor: "pointer",
                   }}>{viewingGame?.key === g.key ? "닫기" : "상세"}</button>
                   <button onClick={() => deleteGame(g.key, currentPlayer?.id)} style={{
-                    padding: "6px 8px", borderRadius: 6, border: "1px solid #ef444430", background: "#ef444410", color: "#fca5a5", fontSize: 10, cursor: "pointer",
+                    padding: "6px 8px", borderRadius: 6, border: "1px solid #C0392B30", background: "#C0392B10", color: "#B4574A", fontSize: 10, cursor: "pointer",
                   }}>삭제</button>
                 </div>
               </div>
 
               {/* 게임 상세 보기 */}
               {viewingGame?.key === g.key && (
-                <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #27272a" }}>
+                <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
                   {/* 턴 기록 */}
                   {g.turnLog && (
                     <div style={{ marginBottom: 8 }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: "#93c5fd", marginBottom: 4 }}>턴 기록 ({g.turnLog.length})</div>
+                      <div style={{ fontSize: 10, fontWeight: 700, color: "#4A76A0", marginBottom: 4 }}>턴 기록 ({g.turnLog.length})</div>
                       <div style={{ maxHeight: 200, overflow: "auto" }}>
                         {g.turnLog.map((t, ti) => (
-                          <div key={ti} style={{ fontSize: 9, color: "#a1a1aa", padding: "2px 0", borderBottom: "1px solid #1e1e2e" }}>
+                          <div key={ti} style={{ fontSize: 9, color: "var(--text-3)", padding: "2px 0", borderBottom: "1px solid var(--surface-2)" }}>
                             T{t.turn} {t.card?.sub || t.cellType} {t.action ? `[${t.action}]` : ""} {t.transaction || ""} {t.cashSnapshot != null ? `💰$${fmtNum(t.cashSnapshot)}` : ""}
                           </div>
                         ))}
@@ -6982,21 +6988,21 @@ export default function CoachingSimulator() {
                   {/* 자산 */}
                   {g.assets && g.assets.length > 0 && (
                     <div style={{ marginBottom: 8 }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: "#86efac", marginBottom: 4 }}>보유 자산</div>
+                      <div style={{ fontSize: 10, fontWeight: 700, color: "#3F7C61", marginBottom: 4 }}>보유 자산</div>
                       {g.assets.map((a, ai) => (
-                        <div key={ai} style={{ fontSize: 9, color: "#a1a1aa" }}>{a.name} ({a.type}) {a.cf ? `CF $${a.cf}` : ""} {a.shares ? `${a.shares}주` : ""}</div>
+                        <div key={ai} style={{ fontSize: 9, color: "var(--text-3)" }}>{a.name} ({a.type}) {a.cf ? `CF $${a.cf}` : ""} {a.shares ? `${a.shares}주` : ""}</div>
                       ))}
                     </div>
                   )}
                   {/* 디브리핑 */}
                   {g.debrief?.analysis && (
                     <div style={{ marginBottom: 8 }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: "#fde68a", marginBottom: 4 }}>디브리핑</div>
+                      <div style={{ fontSize: 10, fontWeight: 700, color: "#8C6412", marginBottom: 4 }}>디브리핑</div>
                       {(g.debrief.analysis.lessons || []).map((l, li) => (
-                        <div key={li} style={{ fontSize: 9, color: "#a1a1aa" }}>{li+1}. {l}</div>
+                        <div key={li} style={{ fontSize: 9, color: "var(--text-3)" }}>{li+1}. {l}</div>
                       ))}
                       {g.debrief.feedback && (
-                        <div style={{ fontSize: 9, color: "#a1a1aa", marginTop: 4, padding: "4px 8px", background: "#22c55e08", borderRadius: 4 }}>
+                        <div style={{ fontSize: 9, color: "var(--text-3)", marginTop: 4, padding: "4px 8px", background: "#2E7D6308", borderRadius: 4 }}>
                           {g.debrief.feedback.substring(0, 300)}{g.debrief.feedback.length > 300 ? "..." : ""}
                         </div>
                       )}
@@ -7005,12 +7011,12 @@ export default function CoachingSimulator() {
 
                   {/* 유료 리포트 받기 — simText가 있으면 언제든 가능 */}
                   {g.simText && (
-                    <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 8, background: "linear-gradient(135deg, #3b82f608, #f59e0b08)", border: "1px solid #3b82f620" }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: "#a1a1aa", marginBottom: 6 }}>📝 AI 코칭 리포트 받기</div>
+                    <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 8, background: "linear-gradient(135deg, #3A6EA508, #B87A1408)", border: "1px solid #3A6EA520" }}>
+                      <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-3)", marginBottom: 6 }}>📝 AI 코칭 리포트 받기</div>
                       <div style={{ display: "flex", gap: 6 }}>
                         {[
-                          { tier: 1, label: "상세 $9", color: "#3b82f6" },
-                          { tier: 2, label: "프리미엄 $20", color: "#f59e0b" },
+                          { tier: 1, label: "상세 $9", color: "#3A6EA5" },
+                          { tier: 2, label: "프리미엄 $20", color: "#B87A14" },
                         ].map(t => (
                           <button key={t.tier} onClick={async () => {
                             try {
@@ -7052,7 +7058,7 @@ export default function CoachingSimulator() {
           ))}
         </div>
       ) : (
-        <div style={{ textAlign: "center", padding: "30px", color: "#52525b", fontSize: 13 }}>아직 게임 기록이 없습니다</div>
+        <div style={{ textAlign: "center", padding: "30px", color: "var(--text-3b)", fontSize: 13 }}>아직 게임 기록이 없습니다</div>
       )}
     </div>
   );
@@ -7097,15 +7103,31 @@ export default function CoachingSimulator() {
   // 로그인 안 됨 + 게스트 모드 아님 → 로그인 화면
   if (!authUser && !isGuest) {
     return (
-      <AuthScreen
-        onGuestMode={() => setIsGuest(true)}
-        onAuthSuccess={() => { /* 구독 콜백이 처리함 */ }}
-      />
+      <>
+        {recoveryMode && (
+          <PasswordRecoveryModal
+            onDone={async () => {
+              setRecoveryMode(false);
+              try {
+                const u = await getCurrentUser();
+                if (u) setAuthUser(u);
+              } catch { /* 구독이 처리 */ }
+            }}
+          />
+        )}
+        <AuthScreen
+          onGuestMode={() => setIsGuest(true)}
+          onAuthSuccess={() => { /* 구독 콜백이 처리함 */ }}
+        />
+      </>
     );
   }
 
   return (
-    <div style={{ minHeight: "100vh", background: "#080810", color: "#d4d4d8", fontFamily: "'Pretendard Variable', 'Noto Sans KR', -apple-system, sans-serif" }}>
+    <div style={{ minHeight: "100vh", color: "var(--text-body)" }}>
+
+      {/* ═══ 비밀번호 재설정 모달 (메일 링크 복귀 시) ═══ */}
+      {recoveryMode && <PasswordRecoveryModal onDone={() => setRecoveryMode(false)} />}
 
       {/* 🆕 인앱 브라우저 경고 배너 — 데이터 손실 방지 */}
       {/* 카카오톡/페이스북/인스타 등 인앱 브라우저는 localStorage가 휘발될 수 있고
@@ -7130,20 +7152,12 @@ export default function CoachingSimulator() {
       )}
 
       {/* ═══ 상단 사용자 바 (Phase A) ═══ */}
-      <div style={{
-        background: "#111118",
-        borderBottom: "1px solid #27272a",
-        padding: "10px 16px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        maxWidth: 560,
-        margin: "0 auto",
-      }}>
+      <div className="cf-topbar">
+        <div className="cf-topbar__inner">
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {authUser ? (
             <>
-              <span style={{ fontSize: 12, color: "#fafafa", fontWeight: 700 }}>
+              <span style={{ fontSize: 12, color: "var(--text-1)", fontWeight: 700 }}>
                 {getDisplayName(authUser)}
               </span>
               <TierBadge playCount={userTotalPlays} size="sm" showName={true} />
@@ -7154,7 +7168,7 @@ export default function CoachingSimulator() {
                   fontWeight: 800,
                   padding: "2px 6px",
                   borderRadius: 4,
-                  background: "#f59e0b",
+                  background: "#B87A14",
                   color: "#000",
                 }}>
                   🔑 ADMIN
@@ -7162,7 +7176,7 @@ export default function CoachingSimulator() {
               )}
             </>
           ) : (
-            <span style={{ fontSize: 12, color: "#a1a1aa" }}>
+            <span style={{ fontSize: 12, color: "var(--text-3)" }}>
               🎲 게스트 모드 (기록 저장 안 됨)
             </span>
           )}
@@ -7175,9 +7189,9 @@ export default function CoachingSimulator() {
                 style={{
                   padding: "4px 10px",
                   borderRadius: 6,
-                  border: `1px solid ${appMode === "admin" ? "#ef4444" : "#ef444440"}`,
-                  background: appMode === "admin" ? "#ef444420" : "transparent",
-                  color: "#fca5a5",
+                  border: `1px solid ${appMode === "admin" ? "#C0392B" : "#C0392B40"}`,
+                  background: appMode === "admin" ? "#C0392B20" : "transparent",
+                  color: "#B4574A",
                   fontSize: 11,
                   fontWeight: 700,
                   cursor: "pointer",
@@ -7191,9 +7205,9 @@ export default function CoachingSimulator() {
               style={{
                 padding: "4px 10px",
                 borderRadius: 6,
-                border: "1px solid #27272a",
+                border: "1px solid var(--border)",
                 background: "transparent",
-                color: "#a1a1aa",
+                color: "var(--text-3)",
                 fontSize: 11,
                 cursor: "pointer",
               }}
@@ -7207,9 +7221,9 @@ export default function CoachingSimulator() {
             style={{
               padding: "4px 10px",
               borderRadius: 6,
-              border: "1px solid #f59e0b",
-              background: "#f59e0b20",
-              color: "#f59e0b",
+              border: "1px solid #B87A14",
+              background: "#B87A1420",
+              color: "#B87A14",
               fontSize: 11,
               fontWeight: 700,
               cursor: "pointer",
@@ -7218,6 +7232,7 @@ export default function CoachingSimulator() {
             로그인
           </button>
         )}
+        </div>
       </div>
 
       {/* ═══ 프로필 탭 (Phase B Day 2 후반) ═══ */}
@@ -7228,9 +7243,9 @@ export default function CoachingSimulator() {
             <button onClick={() => setAppMode("sim")} style={{
               padding: "6px 12px",
               borderRadius: 6,
-              border: "1px solid #27272a",
+              border: "1px solid var(--border)",
               background: "transparent",
-              color: "#a1a1aa",
+              color: "var(--text-3)",
               fontSize: 11,
               cursor: "pointer",
             }}>
@@ -7251,9 +7266,9 @@ export default function CoachingSimulator() {
             <button onClick={() => setAppMode("sim")} style={{
               padding: "6px 12px",
               borderRadius: 6,
-              border: "1px solid #27272a",
+              border: "1px solid var(--border)",
               background: "transparent",
-              color: "#a1a1aa",
+              color: "var(--text-3)",
               fontSize: 11,
               cursor: "pointer",
             }}>
@@ -7271,9 +7286,9 @@ export default function CoachingSimulator() {
             <button onClick={() => setAppMode("sim")} style={{
               padding: "6px 12px",
               borderRadius: 6,
-              border: "1px solid #27272a",
+              border: "1px solid var(--border)",
               background: "transparent",
-              color: "#a1a1aa",
+              color: "var(--text-3)",
               fontSize: 11,
               cursor: "pointer",
             }}>
@@ -7291,9 +7306,9 @@ export default function CoachingSimulator() {
             <button onClick={() => setAppMode("sim")} style={{
               padding: "6px 12px",
               borderRadius: 6,
-              border: "1px solid #27272a",
+              border: "1px solid var(--border)",
               background: "transparent",
-              color: "#a1a1aa",
+              color: "var(--text-3)",
               fontSize: 11,
               cursor: "pointer",
             }}>
@@ -7306,24 +7321,28 @@ export default function CoachingSimulator() {
 
       {/* ═══ 시뮬레이션 / 플레이 모드 ═══ */}
       {(appMode === "sim" || appMode === "play") && (
-      <div style={{ maxWidth: 560, margin: "0 auto", padding: "32px 16px" }}>
+      <div style={{ maxWidth: 560, margin: "0 auto", padding: "24px 16px 40px" }}>
         {/* Header */}
-        <div style={{ textAlign: "center", marginBottom: 36 }}>
-          <div style={{ display: "inline-block", background: "linear-gradient(135deg, #f59e0b22, #ef444422)", borderRadius: 16, padding: "6px 20px", marginBottom: 12 }}>
-            <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: 2, color: "#f59e0b" }}>COACHING SIMULATOR</span>
+        <div className="cf-home-hero">
+          <div className="cf-home-hero__text">
+            <span className="cf-eyebrow">COACHING SIMULATOR</span>
+            <h1 className="cf-h1" style={{ marginTop: 12 }}>
+              캐쉬플로우 {version}
+            </h1>
+            <p style={{ fontSize: 12.5, color: "var(--text-2)", marginTop: 8, lineHeight: 1.65 }}>
+              24칸 쥐경주 · {deck.total}장 카드
+              <br />내 선택이 현금흐름을 바꿉니다
+            </p>
+            {currentPlayer && (
+              <div style={{ marginTop: 10, display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 12px", borderRadius: 999, background: "#fff", border: "1px solid var(--border)" }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "#33587F" }}>👤 {currentPlayer.name}</span>
+                <span style={{ fontSize: 9, color: "#4A76A0" }}>#{currentPlayer.id}</span>
+              </div>
+            )}
           </div>
-          <h1 style={{ fontSize: 28, fontWeight: 900, margin: 0, lineHeight: 1.2, color: "#fafafa" }}>
-            캐쉬플로우 {version}
-          </h1>
-          <p style={{ fontSize: 13, color: "#71717a", marginTop: 8 }}>
-            24칸 쥐경주 · {deck.total}장 카드 · 코칭 시뮬레이션
-          </p>
-          {currentPlayer && (
-            <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 14px", borderRadius: 20, background: "#3b82f615", border: "1px solid #3b82f630" }}>
-              <span style={{ fontSize: 11, fontWeight: 700, color: "#93c5fd" }}>👤 {currentPlayer.name}</span>
-              <span style={{ fontSize: 9, color: "#3b82f6" }}>#{currentPlayer.id}</span>
-            </div>
-          )}
+          <div className="cf-home-hero__art">
+            <Illustration src="/illustrations/dice-cashflow.webp" className="cf-illust--fade" alt="주사위와 동전이 흘러 새싹으로 자라는 현금흐름" />
+          </div>
         </div>
 
         {/* 버전 선택 */}
@@ -7341,15 +7360,15 @@ export default function CoachingSimulator() {
               }}
               style={{
                 flex: 1, maxWidth: 200, padding: "14px 20px", borderRadius: 14,
-                border: version === key ? `2px solid ${d.color}` : "2px solid #27272a",
-                background: version === key ? d.color + "18" : "#111118",
+                border: version === key ? `2px solid ${d.color}` : "2px solid var(--border)",
+                background: version === key ? d.color + "18" : "var(--surface)",
                 cursor: "pointer", transition: "all 0.2s",
               }}
             >
-              <div style={{ fontSize: 22, fontWeight: 900, color: version === key ? d.color : "#52525b" }}>
+              <div style={{ fontSize: 22, fontWeight: 900, color: version === key ? d.color : "var(--text-3b)" }}>
                 {d.label}
               </div>
-              <div style={{ fontSize: 11, color: version === key ? d.color : "#52525b", fontWeight: 600, marginTop: 4 }}>
+              <div style={{ fontSize: 11, color: version === key ? d.color : "var(--text-3b)", fontWeight: 600, marginTop: 4 }}>
                 {d.total}장
               </div>
             </button>
@@ -7358,22 +7377,12 @@ export default function CoachingSimulator() {
 
         {/* 1줄: 시뮬레이션 / 플레이 / 대회 / 플레이어 — 시뮬 모드에서만 표시 (플레이 중엔 방해 금지) */}
         {appMode === "sim" && (
-        <div style={{ display: "flex", gap: 0, marginBottom: 8, borderRadius: 12, overflow: "hidden", border: "1px solid #27272a" }}>
-          <button onClick={() => { setAppMode("sim"); setIsContestMode(false); }} style={{
-            flex: 1, padding: "12px", border: "none", cursor: "pointer",
-            background: appMode === "sim" ? "#3b82f620" : "#111118",
-            borderBottom: appMode === "sim" ? "2px solid #3b82f6" : "2px solid transparent",
-            color: appMode === "sim" ? "#93c5fd" : "#52525b",
-            fontSize: 13, fontWeight: 700,
-          }}>🎲 시뮬</button>
-          <button onClick={() => { if (guardAuth("play")) { setAppMode("play"); setIsContestMode(false); } }} style={{
-            flex: 1, padding: "12px", border: "none", cursor: "pointer",
-            background: appMode === "play" && !isContestMode ? "#22c55e20" : "#111118",
-            borderBottom: appMode === "play" && !isContestMode ? "2px solid #22c55e" : "2px solid transparent",
-            color: appMode === "play" && !isContestMode ? "#86efac" : "#52525b",
-            fontSize: 13, fontWeight: 700,
-            opacity: isGuest ? 0.5 : 1,
-          }}>🎮 플레이{isGuest ? " 🔒" : ""}</button>
+        <div className="cf-tabs">
+          <button onClick={() => { setAppMode("sim"); setIsContestMode(false); }}
+            className="cf-tab" data-accent="blue" data-active={appMode === "sim"}>🎲 시뮬</button>
+          <button onClick={() => { if (guardAuth("play")) { setAppMode("play"); setIsContestMode(false); } }}
+            className="cf-tab" data-accent="green" data-active={appMode === "play" && !isContestMode}
+            style={{ opacity: isGuest ? 0.55 : 1 }}>🎮 플레이{isGuest ? " 🔒" : ""}</button>
           <button onClick={async () => {
             if (!guardAuth("play")) return;
             const ok = await requireGate("contest");
@@ -7381,35 +7390,20 @@ export default function CoachingSimulator() {
               setAppMode("play");
               setIsContestMode(true);
             }
-          }} style={{
-            flex: 1, padding: "12px", border: "none", cursor: "pointer",
-            background: appMode === "play" && isContestMode ? "#dc262620" : "#111118",
-            borderBottom: appMode === "play" && isContestMode ? "2px solid #dc2626" : "2px solid transparent",
-            color: appMode === "play" && isContestMode ? "#fca5a5" : "#52525b",
-            fontSize: 13, fontWeight: 700,
-            opacity: isGuest ? 0.5 : 1,
-          }}>🏆 대회{isGuest ? " 🔒" : (!contestUnlocked && !userIsAdmin ? " 🔒" : "")}</button>
-          <button onClick={() => { if (guardAuth("play")) setAppMode("profile"); }} style={{
-            flex: 1, padding: "12px", border: "none", cursor: "pointer",
-            background: appMode === "profile" ? "#f59e0b20" : "#111118",
-            borderBottom: appMode === "profile" ? "2px solid #f59e0b" : "2px solid transparent",
-            color: appMode === "profile" ? "#fde68a" : "#52525b",
-            fontSize: 13, fontWeight: 700,
-            opacity: isGuest ? 0.5 : 1,
-          }}>👤 프로필{isGuest ? " 🔒" : ""}</button>
+          }}
+            className="cf-tab" data-accent="red" data-active={appMode === "play" && isContestMode}
+            style={{ opacity: isGuest ? 0.55 : 1 }}>🏆 대회{isGuest ? " 🔒" : (!contestUnlocked && !userIsAdmin ? " 🔒" : "")}</button>
+          <button onClick={() => { if (guardAuth("play")) setAppMode("profile"); }}
+            className="cf-tab" data-accent="gold" data-active={appMode === "profile"}
+            style={{ opacity: isGuest ? 0.55 : 1 }}>👤 프로필{isGuest ? " 🔒" : ""}</button>
         </div>
         )}
 
         {/* 2줄: 랭킹만 표시 — 시뮬 모드에서만 (내이력은 프로필로 통합, Admin은 헤더로 이동) */}
         {appMode === "sim" && (
-        <div style={{ display: "flex", gap: 0, marginBottom: 24, borderRadius: 12, overflow: "hidden", border: "1px solid #27272a" }}>
-          <button onClick={() => { setAppMode("ranking"); }} style={{
-            flex: 1, padding: "10px", border: "none", cursor: "pointer",
-            background: appMode === "ranking" ? "#eab30820" : "#111118",
-            borderBottom: appMode === "ranking" ? "2px solid #eab308" : "2px solid transparent",
-            color: appMode === "ranking" ? "#fde68a" : "#52525b",
-            fontSize: 12, fontWeight: 700,
-          }}>🏅 랭킹</button>
+        <div className="cf-tabs" style={{ marginBottom: 24 }}>
+          <button onClick={() => { setAppMode("ranking"); }}
+            className="cf-tab" data-accent="gold" data-active={appMode === "ranking"}>🏅 랭킹</button>
         </div>
         )}
 
@@ -7417,10 +7411,10 @@ export default function CoachingSimulator() {
         {appMode === "play" && (
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
             <button onClick={() => { setAppMode("sim"); setIsContestMode(false); }} style={{
-              padding: "8px 14px", borderRadius: 8, border: "1px solid #27272a",
-              background: "transparent", color: "#a1a1aa", fontSize: 12, fontWeight: 600, cursor: "pointer",
+              padding: "8px 14px", borderRadius: 8, border: "1px solid var(--border)",
+              background: "transparent", color: "var(--text-3)", fontSize: 12, fontWeight: 600, cursor: "pointer",
             }}>← 홈으로</button>
-            <span style={{ fontSize: 11, color: "#71717a" }}>
+            <span style={{ fontSize: 11, color: "var(--text-2)" }}>
               {isContestMode ? "🏆 대회 모드" : "🎮 플레이 모드"}
             </span>
           </div>
@@ -7432,8 +7426,8 @@ export default function CoachingSimulator() {
             marginBottom: 16,
             padding: 12,
             borderRadius: 10,
-            background: "linear-gradient(135deg, #7f1d1d, #dc2626)",
-            border: "1px solid #f87171",
+            background: "linear-gradient(135deg, #9E4436, #AD3427)",
+            border: "1px solid #C25A4E",
             textAlign: "center",
             color: "#fff",
           }}>
@@ -7633,14 +7627,14 @@ export default function CoachingSimulator() {
         {appMode === "sim" && (<>
 
         {/* 24칸 게임판 미니맵 */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: 4, marginBottom: 28, padding: 12, background: "#111118", borderRadius: 16, border: "1px solid #27272a" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: 4, marginBottom: 28, padding: 12, background: "var(--surface)", borderRadius: 16, border: "1px solid var(--border)" }}>
           {BOARD.map(cell => {
             const cc = CELL_COLORS[cell.type];
             const highlighted = results && results.some(r => r.pos === cell.pos);
             return (
               <div key={cell.pos} style={{
-                background: highlighted ? cc.bg : "#18181b",
-                border: `1.5px solid ${highlighted ? cc.border : "#27272a"}`,
+                background: highlighted ? cc.bg : "var(--surface-2)",
+                border: `1.5px solid ${highlighted ? cc.border : "var(--border)"}`,
                 borderRadius: 8, padding: "6px 2px", textAlign: "center",
                 opacity: highlighted ? 1 : 0.4, transition: "all 0.3s",
               }}>
@@ -7654,21 +7648,20 @@ export default function CoachingSimulator() {
         {/* 턴 입력 */}
         <div style={{ display: "flex", gap: 12, marginBottom: 32, alignItems: "stretch" }}>
           <div style={{ flex: 1 }}>
-            <label style={{ fontSize: 11, color: "#71717a", fontWeight: 700, display: "block", marginBottom: 6 }}>시뮬레이션 턴 수</label>
+            <label style={{ fontSize: 11, color: "var(--text-2)", fontWeight: 700, display: "block", marginBottom: 6 }}>시뮬레이션 턴 수</label>
             <input
               type="number" min={1} max={100} value={turns}
               onChange={e => setTurns(Math.max(1, Math.min(100, +e.target.value)))}
               style={{
-                width: "100%", padding: "14px 16px", borderRadius: 12, border: "1px solid #27272a",
-                background: "#18181b", color: "#fafafa", fontSize: 18, fontWeight: 800,
+                width: "100%", padding: "14px 16px", borderRadius: 12, border: "1px solid var(--border)",
+                background: "var(--surface-2)", color: "var(--text-1)", fontSize: 18, fontWeight: 800,
                 textAlign: "center", boxSizing: "border-box", outline: "none",
               }}
             />
           </div>
-          <button onClick={run} style={{
-            padding: "14px 28px", borderRadius: 12, border: "none", cursor: "pointer",
-            background: "linear-gradient(135deg, #f59e0b, #ef4444)", color: "#fff",
-            fontSize: 16, fontWeight: 800, letterSpacing: 1, whiteSpace: "nowrap",
+          <button onClick={run} className="cf-cta" style={{
+            padding: "14px 26px",
+            fontSize: 15.5, fontWeight: 800, letterSpacing: 0.5, whiteSpace: "nowrap",
             alignSelf: "flex-end",
           }}>
             🎲 {version} 시작
@@ -7680,22 +7673,22 @@ export default function CoachingSimulator() {
           <div ref={resultRef}>
             <div style={{
               display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, marginBottom: 24,
-              padding: 16, background: "#111118", borderRadius: 16, border: "1px solid #27272a",
+              padding: 16, background: "var(--surface)", borderRadius: 16, border: "1px solid var(--border)",
             }}>
               {[
-                { label: deck.deal1Name, val: summary.deal1, color: "#10b981" },
-                { label: deck.deal2Name, val: summary.deal2, color: "#3b82f6" },
-                { label: "MARKET", val: summary.market, color: "#8b5cf6" },
-                { label: "타인MKT", val: summary.otherMarket, color: "#a78bfa" },
-                { label: "DOODAD", val: summary.doodad, color: "#f59e0b" },
-                { label: "월급", val: summary.payday, color: "#22c55e" },
-                { label: "기부", val: summary.charity, color: "#a855f7" },
-                { label: "베이비", val: summary.baby, color: "#ec4899" },
-                { label: "다운사이즈", val: summary.downsized, color: "#ef4444" },
+                { label: deck.deal1Name, val: summary.deal1, color: "#2E7D63" },
+                { label: deck.deal2Name, val: summary.deal2, color: "#3A6EA5" },
+                { label: "MARKET", val: summary.market, color: "#6B5AA6" },
+                { label: "타인MKT", val: summary.otherMarket, color: "#7361A8" },
+                { label: "DOODAD", val: summary.doodad, color: "#B87A14" },
+                { label: "월급", val: summary.payday, color: "#2E7D63" },
+                { label: "기부", val: summary.charity, color: "#7C5AA6" },
+                { label: "베이비", val: summary.baby, color: "#B44C7B" },
+                { label: "다운사이즈", val: summary.downsized, color: "#C0392B" },
               ].map(s => (
                 <div key={s.label} style={{ textAlign: "center" }}>
                   <div style={{ fontSize: 22, fontWeight: 900, color: s.color }}>{s.val}</div>
-                  <div style={{ fontSize: 9, color: "#71717a", fontWeight: 700, marginTop: 2 }}>{s.label}</div>
+                  <div style={{ fontSize: 9, color: "var(--text-2)", fontWeight: 700, marginTop: 2 }}>{s.label}</div>
                 </div>
               ))}
             </div>
@@ -7711,7 +7704,7 @@ export default function CoachingSimulator() {
                     key={i}
                     onClick={() => setExpandedTurn(isExpanded ? null : i)}
                     style={{
-                      background: isOther ? "#3b076415" : cc.bg, border: `1.5px solid ${isOther ? "#8b5cf640" : cc.border + "40"}`,
+                      background: isOther ? "#3b076415" : cc.bg, border: `1.5px solid ${isOther ? "#6B5AA640" : cc.border + "40"}`,
                       borderRadius: 14, padding: isOther ? "10px 16px" : "14px 16px", cursor: "pointer",
                       transition: "all 0.2s",
                     }}
@@ -7720,30 +7713,30 @@ export default function CoachingSimulator() {
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <span style={{
-                          background: isOther ? "#8b5cf630" : cc.border + "30", color: isOther ? "#c4b5fd" : cc.text, borderRadius: 8,
+                          background: isOther ? "#6B5AA630" : cc.border + "30", color: isOther ? "#7E6FB0" : cc.text, borderRadius: 8,
                           padding: "4px 10px", fontSize: 12, fontWeight: 800,
                         }}>
                           {isOther ? `T${r.turn}` : `T${r.turn}`}
                         </span>
                         <span style={{ fontSize: isOther ? 16 : 20 }}>{isOther ? "👥" : r.cell.icon}</span>
-                        <span style={{ fontSize: isOther ? 12 : 14, fontWeight: 700, color: isOther ? "#a78bfa" : cc.text }}>{isOther ? "타인 마켓카드" : r.cell.label}</span>
+                        <span style={{ fontSize: isOther ? 12 : 14, fontWeight: 700, color: isOther ? "#7361A8" : cc.text }}>{isOther ? "타인 마켓카드" : r.cell.label}</span>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                        {!isOther && <span style={{ fontSize: 12, color: "#71717a" }}>
+                        {!isOther && <span style={{ fontSize: 12, color: "var(--text-2)" }}>
                           🎲 {r.dice.join("+")}={r.total} → 칸{r.pos}
                         </span>}
                         {r.dealType && (
                           <span style={{
-                            background: r.dealType === deck.deal1Name ? "#10b981" : r.dealType === deck.deal2Name ? "#3b82f6" : r.dealType === "MARKET" || r.dealType === "타인MARKET" ? "#8b5cf6" : "#f59e0b",
+                            background: r.dealType === deck.deal1Name ? "#2E7D63" : r.dealType === deck.deal2Name ? "#3A6EA5" : r.dealType === "MARKET" || r.dealType === "타인MARKET" ? "#6B5AA6" : "#B87A14",
                             color: "#fff", borderRadius: 6, padding: "2px 8px", fontSize: 9, fontWeight: 800,
                           }}>
                             {r.dealType === "타인MARKET" ? "타인MARKET" : r.dealType}
                           </span>
                         )}
                         {/* 구매/판매 뱃지 */}
-                        {r.bought && <span style={{ background: "#22c55e30", color: "#86efac", borderRadius: 6, padding: "2px 8px", fontSize: 9, fontWeight: 800 }}>구매</span>}
-                        {r.sold === true && <span style={{ background: "#f59e0b30", color: "#fde68a", borderRadius: 6, padding: "2px 8px", fontSize: 9, fontWeight: 800 }}>판매</span>}
-                        {r.sold === false && r.dealType && (r.dealType === "MARKET" || r.dealType === "타인MARKET") && <span style={{ background: "#27272a", color: "#71717a", borderRadius: 6, padding: "2px 8px", fontSize: 9, fontWeight: 800 }}>해당없음</span>}
+                        {r.bought && <span style={{ background: "#2E7D6330", color: "#3F7C61", borderRadius: 6, padding: "2px 8px", fontSize: 9, fontWeight: 800 }}>구매</span>}
+                        {r.sold === true && <span style={{ background: "#B87A1430", color: "#8C6412", borderRadius: 6, padding: "2px 8px", fontSize: 9, fontWeight: 800 }}>판매</span>}
+                        {r.sold === false && r.dealType && (r.dealType === "MARKET" || r.dealType === "타인MARKET") && <span style={{ background: "var(--border)", color: "var(--text-2)", borderRadius: 6, padding: "2px 8px", fontSize: 9, fontWeight: 800 }}>해당없음</span>}
                       </div>
                     </div>
 
@@ -7756,7 +7749,7 @@ export default function CoachingSimulator() {
                           </div>
                         )}
                         {r.card.special && (
-                          <span style={{ background: "#ef4444", color: "#fff", padding: "2px 8px", borderRadius: 4, fontSize: 10, fontWeight: 700, marginBottom: 6, display: "inline-block" }}>
+                          <span style={{ background: "#C0392B", color: "#fff", padding: "2px 8px", borderRadius: 4, fontSize: 10, fontWeight: 700, marginBottom: 6, display: "inline-block" }}>
                             ⚡ {r.card.special}
                           </span>
                         )}
@@ -7765,10 +7758,10 @@ export default function CoachingSimulator() {
                         </p>
                         {isExpanded && (r.card.cf || r.card.roi || r.card.down || r.card.condition) && (
                           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
-                            {r.card.cf && <span style={{ background: "#ffffff10", padding: "4px 10px", borderRadius: 6, fontSize: 11, color: r.card.cf.includes("-") ? "#fca5a5" : "#86efac" }}>CF: {r.card.cf}</span>}
-                            {r.card.roi && <span style={{ background: "#ffffff10", padding: "4px 10px", borderRadius: 6, fontSize: 11, color: "#93c5fd" }}>ROI: {r.card.roi}</span>}
-                            {r.card.down && <span style={{ background: "#ffffff10", padding: "4px 10px", borderRadius: 6, fontSize: 11, color: "#fde68a" }}>착수금: {r.card.down}</span>}
-                            {r.card.condition && <span style={{ background: "#ffffff10", padding: "4px 10px", borderRadius: 6, fontSize: 11, color: "#f9a8d4" }}>{r.card.condition}</span>}
+                            {r.card.cf && <span style={{ background: "#ffffff10", padding: "4px 10px", borderRadius: 6, fontSize: 11, color: r.card.cf.includes("-") ? "#B4574A" : "#3F7C61" }}>CF: {r.card.cf}</span>}
+                            {r.card.roi && <span style={{ background: "#ffffff10", padding: "4px 10px", borderRadius: 6, fontSize: 11, color: "#4A76A0" }}>ROI: {r.card.roi}</span>}
+                            {r.card.down && <span style={{ background: "#ffffff10", padding: "4px 10px", borderRadius: 6, fontSize: 11, color: "#8C6412" }}>착수금: {r.card.down}</span>}
+                            {r.card.condition && <span style={{ background: "#ffffff10", padding: "4px 10px", borderRadius: 6, fontSize: 11, color: "#B06C91" }}>{r.card.condition}</span>}
                           </div>
                         )}
                       </div>
@@ -7776,22 +7769,22 @@ export default function CoachingSimulator() {
 
                     {/* 특수 칸 메시지 */}
                     {r.cell.type === "PAYDAY" && (
-                      <div style={{ marginTop: 8, fontSize: 13, color: "#86efac", fontWeight: 700 }}>
+                      <div style={{ marginTop: 8, fontSize: 13, color: "#3F7C61", fontWeight: 700 }}>
                         💰 월급날! 월급을 받으세요.
                       </div>
                     )}
                     {r.cell.type === "CHARITY" && (
-                      <div style={{ marginTop: 8, fontSize: 13, color: "#d8b4fe", fontWeight: 700 }}>
+                      <div style={{ marginTop: 8, fontSize: 13, color: "#8C6FA8", fontWeight: 700 }}>
                         🤝 기부 칸! 기부하면 다음 3턴 동안 주사위 2개 사용 가능.
                       </div>
                     )}
                     {r.cell.type === "BABY" && (
-                      <div style={{ marginTop: 8, fontSize: 13, color: "#f9a8d4", fontWeight: 700 }}>
+                      <div style={{ marginTop: 8, fontSize: 13, color: "#B06C91", fontWeight: 700 }}>
                         👶 아기가 태어났습니다! 양육비가 총지출에 추가됩니다.
                       </div>
                     )}
                     {r.cell.type === "DOWNSIZED" && (
-                      <div style={{ marginTop: 8, fontSize: 13, color: "#fca5a5", fontWeight: 700 }}>
+                      <div style={{ marginTop: 8, fontSize: 13, color: "#B4574A", fontWeight: 700 }}>
                         ⬇️ 다운사이즈! 한 달 총지출을 지불하고 2턴 쉽니다.
                       </div>
                     )}
@@ -7802,8 +7795,8 @@ export default function CoachingSimulator() {
 
             {/* 재실행 */}
             <button onClick={run} style={{
-              width: "100%", marginTop: 24, padding: 16, borderRadius: 12, border: "1px solid #27272a",
-              background: "#18181b", color: "#a1a1aa", cursor: "pointer", fontSize: 14, fontWeight: 700,
+              width: "100%", marginTop: 24, padding: 16, borderRadius: 12, border: "1px solid var(--border)",
+              background: "var(--surface-2)", color: "var(--text-3)", cursor: "pointer", fontSize: 14, fontWeight: 700,
             }}>
               🔄 같은 설정으로 다시 시뮬레이션 ({version} · {turns}턴)
             </button>
@@ -7816,25 +7809,25 @@ export default function CoachingSimulator() {
                 marginTop: 20,
                 padding: 16,
                 borderRadius: 12,
-                background: reviewClickedSessions.has(currentSessionId) ? "#14532d20" : "#7c2d1220",
-                border: `1px solid ${reviewClickedSessions.has(currentSessionId) ? "#16a34a40" : "#ea580c40"}`,
+                background: reviewClickedSessions.has(currentSessionId) ? "#2E6F5E20" : "#7c2d1220",
+                border: `1px solid ${reviewClickedSessions.has(currentSessionId) ? "#27695140" : "#B45C1C40"}`,
                 textAlign: "center",
               }}>
                 {reviewClickedSessions.has(currentSessionId) ? (
                   <>
-                    <div style={{ fontSize: 13, color: "#86efac", fontWeight: 700, marginBottom: 4 }}>
+                    <div style={{ fontSize: 13, color: "#3F7C61", fontWeight: 700, marginBottom: 4 }}>
                       ✅ 후기를 작성해주셔서 감사합니다!
                     </div>
-                    <div style={{ fontSize: 10, color: "#71717a" }}>
+                    <div style={{ fontSize: 10, color: "var(--text-2)" }}>
                       소중한 의견은 서비스 개선에 반영됩니다.
                     </div>
                   </>
                 ) : (
                   <>
-                    <div style={{ fontSize: 13, color: "#fafafa", fontWeight: 700, marginBottom: 6 }}>
+                    <div style={{ fontSize: 13, color: "var(--text-1)", fontWeight: 700, marginBottom: 6 }}>
                       💬 시뮬레이션은 어떠셨나요?
                     </div>
-                    <div style={{ fontSize: 11, color: "#a1a1aa", marginBottom: 10 }}>
+                    <div style={{ fontSize: 11, color: "var(--text-3)", marginBottom: 10 }}>
                       짧은 후기로 더 나은 서비스를 만들어주세요!
                     </div>
                     <button
@@ -7843,7 +7836,7 @@ export default function CoachingSimulator() {
                         padding: "10px 20px",
                         borderRadius: 8,
                         border: "none",
-                        background: "#ea580c",
+                        background: "#B45C1C",
                         color: "#fff",
                         fontSize: 13,
                         fontWeight: 700,
@@ -9363,10 +9356,10 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
 
     return (
       <div style={{ marginTop: 20 }}>
-        <div style={{ fontSize: 12, fontWeight: 700, color: "#a855f7", marginBottom: 8 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: "#7C5AA6", marginBottom: 8 }}>
           📋 디브리핑 분석 — 완료 ✅
         </div>
-        <div style={{ fontSize: 10, color: "#71717a", marginBottom: 10 }}>
+        <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 10 }}>
           이 분석은 자동 저장되어 프로필 탭에서 언제든 다시 볼 수 있습니다
         </div>
         <AnalysisReport analysis={analysis} turns={turns} gameSnapshot={gameSnapshot} />
@@ -9374,21 +9367,21 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
         {/* 🆕 티어별 피드백 선택 영역 */}
         <div style={{
           marginTop: 20, padding: 16, borderRadius: 12,
-          background: "linear-gradient(135deg, #22c55e08, #3b82f608, #f59e0b08)",
-          border: "1px solid #3f3f46",
+          background: "linear-gradient(135deg, #2E7D6308, #3A6EA508, #B87A1408)",
+          border: "1px solid var(--surface-3)",
         }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: "#fafafa", marginBottom: 6 }}>
+          <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}>
             💬 AI 코칭 피드백 받기
           </div>
-          <div style={{ fontSize: 10, color: "#71717a", marginBottom: 12 }}>
+          <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 12 }}>
             원하는 단계의 피드백을 선택하세요. 한 번 생성하면 영구 저장됩니다.
           </div>
 
           <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
             {[
-              { tier: 0, label: "요약", price: "무료", icon: "💬", color: "#22c55e", key: "free" },
+              { tier: 0, label: "요약", price: "무료", icon: "💬", color: "#2E7D63", key: "free" },
               // 🆕 상세 피드백 제거 (프리미엄으로 통합)
-              { tier: 2, label: "프리미엄", price: "$15", icon: "💎", color: "#f59e0b", key: "premium" },
+              { tier: 2, label: "프리미엄", price: "$15", icon: "💎", color: "#B87A14", key: "premium" },
             ].map(t => {
               const isLoading = feedbackLoading === t.tier;
               const isActive = activeTier === t.tier;
@@ -9422,8 +9415,8 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
           {feedbackError && (
             <div style={{
               marginBottom: 10, padding: "8px 12px", borderRadius: 6,
-              background: "#dc262615", border: "1px solid #dc262650",
-              color: "#fca5a5", fontSize: 11,
+              background: "#AD342715", border: "1px solid #AD342750",
+              color: "#B4574A", fontSize: 11,
             }}>
               ❌ {feedbackError}
             </div>
@@ -9433,10 +9426,10 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
           {activeFeedbackText && (
             <div style={{
               padding: 14, borderRadius: 8,
-              background: "#0a0a0f", border: "1px solid #27272a",
+              background: "var(--bg)", border: "1px solid var(--border)",
               marginBottom: 12,
             }}>
-              <div style={{ fontSize: 10, color: "#a1a1aa", marginBottom: 8, textAlign: "right" }}>
+              <div style={{ fontSize: 10, color: "var(--text-3)", marginBottom: 8, textAlign: "right" }}>
                 {activeTier === 0 ? "💬 요약 피드백" : "💎 프리미엄 피드백"}
               </div>
               {(() => {
@@ -9455,7 +9448,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
                     ) : (
                       // 요약/상세: 기존 plain text 유지
                       <div style={{
-                        fontSize: 12, lineHeight: 1.7, color: "#e4e4e7",
+                        fontSize: 12, lineHeight: 1.7, color: "var(--text-1b)",
                         whiteSpace: "pre-wrap", wordBreak: "break-word",
                         maxHeight: 600, overflow: "auto",
                       }}>
@@ -9511,17 +9504,20 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
   return (
     <div style={{
       marginTop: 16,
-      padding: 18,
-      borderRadius: 12,
-      background: "#18181b",
-      border: "1px solid #a855f740",
+      padding: "22px 20px 20px",
+      borderRadius: 22,
+      background: "linear-gradient(160deg, #fffdf7 0%, #f8f2e4 100%)",
+      border: "1px solid var(--border)",
       textAlign: "center",
+      boxShadow: "var(--shadow-card)",
     }}>
-      <div style={{ fontSize: 22, marginBottom: 6 }}>📋</div>
-      <div style={{ fontSize: 14, color: "#c4b5fd", fontWeight: 800, marginBottom: 6 }}>
+      <div style={{ width: 168, maxWidth: "46%", margin: "-14px auto 2px" }}>
+        <Illustration src="/illustrations/coaching-note.webp" className="cf-illust--fade" alt="" />
+      </div>
+      <div style={{ fontSize: 15, color: "var(--emerald)", fontWeight: 900, marginBottom: 6 }}>
         디브리핑 분석
       </div>
-      <div style={{ fontSize: 11, color: "#a1a1aa", lineHeight: 1.6, marginBottom: 12 }}>
+      <div style={{ fontSize: 11.5, color: "var(--text-2)", lineHeight: 1.75, marginBottom: 14 }}>
         AI가 당신의 {turns}턴 플레이를 분석하여<br/>
         전 생애 자산 흐름 · 최상/최악 비교 · 5가지 교훈을 제공합니다
       </div>
@@ -9529,8 +9525,8 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
       {error && (
         <div style={{
           marginBottom: 10, padding: "8px 12px", borderRadius: 6,
-          background: "#dc262615", border: "1px solid #dc262650",
-          color: "#fca5a5", fontSize: 11, textAlign: "left",
+          background: "#AD342715", border: "1px solid #AD342750",
+          color: "#B4574A", fontSize: 11, textAlign: "left",
         }}>
           ❌ {error}
         </div>
@@ -9539,18 +9535,16 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
       <button
         onClick={() => setShowAgeModal(true)}
         disabled={loading}
+        className="cf-cta"
         style={{
-          width: "100%", padding: "12px 20px", borderRadius: 10,
-          border: "none",
-          background: loading ? "#3f3f46" : "linear-gradient(135deg, #a855f7, #8b5cf6)",
-          color: loading ? "#71717a" : "#fff",
-          fontSize: 13, fontWeight: 800, cursor: loading ? "not-allowed" : "pointer",
+          width: "100%", padding: "13px 20px", borderRadius: 14,
+          fontSize: 13.5, fontWeight: 800, cursor: loading ? "not-allowed" : "pointer",
         }}
       >
         {loading ? "🔄 분석 중... (약 1~2분)" : "📊 디브리핑 분석 시작"}
       </button>
 
-      <div style={{ fontSize: 9, color: "#52525b", marginTop: 10 }}>
+      <div style={{ fontSize: 9, color: "var(--text-3b)", marginTop: 10 }}>
         💡 무료 · 한 번 생성되면 영구 저장되어 프로필에서 다시 볼 수 있습니다
       </div>
 
@@ -9587,7 +9581,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
 // 🆕 gameSnapshot 추가: financialLevel.snapshot이 없을 때 즉석 계산용 (이전 버전 호환)
 export function AnalysisReport({ analysis: analysisRaw, turns, startAge = 20, gameSnapshot = null }) {
 const [bestWorstTab, setBestWorstTab] = useState("cf");
-const phaseColors = ["#10b981","#3b82f6","#8b5cf6","#f59e0b","#ef4444"];
+const phaseColors = ["#2E7D63","#3A6EA5","#6B5AA6","#B87A14","#C0392B"];
 if (!analysisRaw) return null;
 
   // 🆕 financialLevel이 있는데 snapshot이 없으면 자동 보강 (이전 버전 디브리핑 호환)
@@ -9709,15 +9703,15 @@ if (!analysisRaw) return null;
     <>
       {/* ── 1. 전 생애 자산 흐름 요약 (phases 있을 때만) ── */}
       {Array.isArray(analysis.phases) && analysis.phases.length > 0 && (
-        <div style={{ padding: 20, borderRadius: 14, background: "#111118", border: "1px solid #27272a", marginBottom: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "#fafafa", marginBottom: 14 }}>📋 전 생애 자산 흐름 요약</div>
+        <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 14 }}>📋 전 생애 자산 흐름 요약</div>
           {analysis.phases.map((p, i) => (
-            <div key={i} style={{ marginBottom: i < 4 ? 14 : 0, paddingBottom: i < 4 ? 14 : 0, borderBottom: i < 4 ? "1px solid #1e1e2e" : "none" }}>
+            <div key={i} style={{ marginBottom: i < 4 ? 14 : 0, paddingBottom: i < 4 ? 14 : 0, borderBottom: i < 4 ? "1px solid var(--surface-2)" : "none" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                 <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 6, background: phaseColors[i] + "20", color: phaseColors[i] }}>{p.title} ({p.age})</span>
-                <span style={{ fontSize: 10, color: "#52525b" }}>{p.turns}</span>
+                <span style={{ fontSize: 10, color: "var(--text-3b)" }}>{p.turns}</span>
               </div>
-              <p style={{ fontSize: 12, color: "#a1a1aa", margin: "4px 0", lineHeight: 1.5 }}>{p.cards}</p>
+              <p style={{ fontSize: 12, color: "var(--text-3)", margin: "4px 0", lineHeight: 1.5 }}>{p.cards}</p>
               <p style={{ fontSize: 12, color: phaseColors[i], margin: 0, fontWeight: 600 }}>{p.verdict}</p>
             </div>
           ))}
@@ -9727,17 +9721,17 @@ if (!analysisRaw) return null;
       {/* ── 2. 최상의 선택 vs 최악의 선택 비교 그래프 ── */}
       {/* 🆕 (2025-05) 턴 수 제한 제거. 기회 카드 자체가 없을 때만 안내 표시 */}
       {!hasPaths && Array.isArray(analysis.phases) && analysis.phases.length > 0 && (
-      <div style={{ padding: 20, borderRadius: 14, background: "#111118", border: "1px solid #f59e0b40", marginBottom: 16 }}>
-        <div style={{ fontSize: 14, fontWeight: 800, color: "#fde68a", marginBottom: 6 }}>📈 최상의 선택 vs 최악의 선택</div>
+      <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid #B87A1440", marginBottom: 16 }}>
+        <div style={{ fontSize: 14, fontWeight: 800, color: "#8C6412", marginBottom: 6 }}>📈 최상의 선택 vs 최악의 선택</div>
         <div style={{
-          padding: "14px 16px", borderRadius: 10, background: "#f59e0b10",
-          fontSize: 12, color: "#fde68a", lineHeight: 1.6, marginTop: 10,
+          padding: "14px 16px", borderRadius: 10, background: "#B87A1410",
+          fontSize: 12, color: "#8C6412", lineHeight: 1.6, marginTop: 10,
         }}>
           <div style={{ fontWeight: 700, marginBottom: 4 }}>⚠️ 비교할 기회 카드 없음</div>
-          <div style={{ color: "#d4d4d8" }}>
+          <div style={{ color: "var(--text-body)" }}>
             이번 게임에서는 <strong>현금흐름 자산 기회 카드</strong>가 거의 등장하지 않아 비교 분석이 어렵습니다.
           </div>
-          <div style={{ fontSize: 10, color: "#a1a1aa", marginTop: 8, paddingTop: 8, borderTop: "1px solid #f59e0b30" }}>
+          <div style={{ fontSize: 10, color: "var(--text-3)", marginTop: 8, paddingTop: 8, borderTop: "1px solid #B87A1430" }}>
             💡 다음 게임에서 OPPORTUNITY 칸에 자주 도착해 부동산/주식/사업 카드를 만나보세요. 매수 vs 패스 비교가 의미를 갖게 됩니다.
           </div>
         </div>
@@ -9746,32 +9740,32 @@ if (!analysisRaw) return null;
 
       {/* 비교 그래프 본문 (hasPaths true일 때만) */}
       {hasPaths && (
-      <div style={{ padding: 20, borderRadius: 14, background: "#111118", border: "1px solid #27272a", marginBottom: 16 }}>
-        <div style={{ fontSize: 14, fontWeight: 800, color: "#fafafa", marginBottom: 6 }}>📈 최상의 선택 vs 최악의 선택</div>
-        <div style={{ fontSize: 11, color: "#71717a", marginBottom: 14 }}>같은 카드를 받았을 때, 선택에 따라 현금흐름이 어떻게 달라지는지 비교합니다.</div>
+      <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
+        <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}>📈 최상의 선택 vs 최악의 선택</div>
+        <div style={{ fontSize: 11, color: "var(--text-2)", marginBottom: 14 }}>같은 카드를 받았을 때, 선택에 따라 현금흐름이 어떻게 달라지는지 비교합니다.</div>
         {/* 탭 */}
         <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
           {[{ key:"cf", label:"월 현금흐름" }, { key:"asset", label:"누적 투자원금" }].map(t => (
             <button key={t.key} onClick={() => setBestWorstTab(t.key)} style={{
               padding: "6px 14px", borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: "pointer",
-              border: bestWorstTab === t.key ? "1px solid #3b82f6" : "1px solid #27272a",
-              background: bestWorstTab === t.key ? "#3b82f620" : "#18181b",
-              color: bestWorstTab === t.key ? "#93c5fd" : "#71717a",
+              border: bestWorstTab === t.key ? "1px solid #3A6EA5" : "1px solid var(--border)",
+              background: bestWorstTab === t.key ? "#3A6EA520" : "var(--surface-2)",
+              color: bestWorstTab === t.key ? "#4A76A0" : "var(--text-2)",
             }}>{t.label}</button>
           ))}
         </div>
         {/* 범례 */}
         <div style={{ display: "flex", gap: 12, marginBottom: 10, fontSize: 11, flexWrap: "wrap" }}>
           <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            <span style={{ width: 14, height: 10, borderRadius: 2, background: "#22c55e" }}></span>
-            <span style={{ color: "#a1a1aa" }}>최상의 선택 (누적)</span>
+            <span style={{ width: 14, height: 10, borderRadius: 2, background: "#2E7D63" }}></span>
+            <span style={{ color: "var(--text-3)" }}>최상의 선택 (누적)</span>
           </span>
           <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-            <span style={{ width: 14, height: 10, borderRadius: 2, background: "#ef4444" }}></span>
-            <span style={{ color: "#a1a1aa" }}>최악의 선택 (누적)</span>
+            <span style={{ width: 14, height: 10, borderRadius: 2, background: "#C0392B" }}></span>
+            <span style={{ color: "var(--text-3)" }}>최악의 선택 (누적)</span>
           </span>
         </div>
-        <div style={{ marginBottom: 14, fontSize: 9, color: "#52525b", textAlign: "right" }}>
+        <div style={{ marginBottom: 14, fontSize: 9, color: "var(--text-3b)", textAlign: "right" }}>
           최대값: {bestWorstTab === "cf" ? `$${fmtNum(maxCF)}/월` : `$${fmtNum(maxAsset)}`} · 막대 길이는 비율
         </div>
 
@@ -9792,31 +9786,31 @@ if (!analysisRaw) return null;
             return (
               <div key={i} style={{ marginBottom: 12 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span style={{ fontSize: 9, color: "#52525b", minWidth: 52 }}>T{row.turn} {row.age}세</span>
+                  <span style={{ fontSize: 9, color: "var(--text-3b)", minWidth: 52 }}>T{row.turn} {row.age}세</span>
                   <div style={{ flex: 1 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 3, minHeight: 10 }}>
                       {bW > 0 ? (
-                        <div style={{ height: 10, borderRadius: 3, background: "#22c55e", width: `${bW}%` }}></div>
+                        <div style={{ height: 10, borderRadius: 3, background: "#2E7D63", width: `${bW}%` }}></div>
                       ) : (
-                        <div style={{ height: 10, width: 20, borderLeft: "2px dotted #52525b" }}></div>
+                        <div style={{ height: 10, width: 20, borderLeft: "2px dotted var(--text-3b)" }}></div>
                       )}
-                      <span style={{ fontSize: 9, color: bVal === 0 ? "#52525b" : "#86efac", whiteSpace: "nowrap", fontWeight: 700 }}>{fmt(bVal)}</span>
+                      <span style={{ fontSize: 9, color: bVal === 0 ? "var(--text-3b)" : "#3F7C61", whiteSpace: "nowrap", fontWeight: 700 }}>{fmt(bVal)}</span>
                     </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 4, minHeight: 10 }}>
                       {wW > 0 ? (
-                        <div style={{ height: 10, borderRadius: 3, background: wVal < 0 ? "#ef4444" : "#ef444480", width: `${wW}%` }}></div>
+                        <div style={{ height: 10, borderRadius: 3, background: wVal < 0 ? "#C0392B" : "#C0392B80", width: `${wW}%` }}></div>
                       ) : (
-                        <div style={{ height: 10, width: 20, borderLeft: "2px dotted #52525b" }}></div>
+                        <div style={{ height: 10, width: 20, borderLeft: "2px dotted var(--text-3b)" }}></div>
                       )}
-                      <span style={{ fontSize: 9, color: wVal === 0 ? "#52525b" : "#fca5a5", whiteSpace: "nowrap", fontWeight: 700 }}>{fmt(wVal)}</span>
+                      <span style={{ fontSize: 9, color: wVal === 0 ? "var(--text-3b)" : "#B4574A", whiteSpace: "nowrap", fontWeight: 700 }}>{fmt(wVal)}</span>
                     </div>
                   </div>
                 </div>
                 {row.bNote && (
-                  <div style={{ paddingLeft: 58, fontSize: 9, color: "#4ade80", marginTop: 3 }}>▲ {row.bNote}</div>
+                  <div style={{ paddingLeft: 58, fontSize: 9, color: "#3A8A66", marginTop: 3 }}>▲ {row.bNote}</div>
                 )}
                 {row.wNote && (
-                  <div style={{ paddingLeft: 58, fontSize: 9, color: "#f87171", marginTop: 1 }}>▼ {row.wNote}</div>
+                  <div style={{ paddingLeft: 58, fontSize: 9, color: "#C25A4E", marginTop: 1 }}>▼ {row.wNote}</div>
                 )}
               </div>
             );
@@ -9824,31 +9818,31 @@ if (!analysisRaw) return null;
         </div>
 
         {/* 격차 요약 */}
-        <div style={{ marginTop: 16, padding: 14, borderRadius: 10, background: "#18181b", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ marginTop: 16, padding: 14, borderRadius: 10, background: "var(--surface-2)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ textAlign: "center", flex: 1 }}>
-            <div style={{ fontSize: 9, color: "#86efac", fontWeight: 700, marginBottom: 4 }}>최상의 선택</div>
-            <div style={{ fontSize: 18, fontWeight: 900, color: "#22c55e" }}>
+            <div style={{ fontSize: 9, color: "#3F7C61", fontWeight: 700, marginBottom: 4 }}>최상의 선택</div>
+            <div style={{ fontSize: 18, fontWeight: 900, color: "#2E7D63" }}>
               {bestWorstTab === "cf"
                 ? `${lastBest.cf >= 0 ? "+" : ""}$${fmtNum(Math.round(lastBest.cf))}/월`
                 : `$${fmtNum(Math.round(lastBest.asset))}`}
             </div>
           </div>
-          <div style={{ fontSize: 18, color: "#52525b", fontWeight: 700 }}>vs</div>
+          <div style={{ fontSize: 18, color: "var(--text-3b)", fontWeight: 700 }}>vs</div>
           <div style={{ textAlign: "center", flex: 1 }}>
-            <div style={{ fontSize: 9, color: "#fca5a5", fontWeight: 700, marginBottom: 4 }}>최악의 선택</div>
-            <div style={{ fontSize: 18, fontWeight: 900, color: "#ef4444" }}>
+            <div style={{ fontSize: 9, color: "#B4574A", fontWeight: 700, marginBottom: 4 }}>최악의 선택</div>
+            <div style={{ fontSize: 18, fontWeight: 900, color: "#C0392B" }}>
               {bestWorstTab === "cf"
                 ? `${lastWorst.cf >= 0 ? "+" : ""}$${fmtNum(Math.round(lastWorst.cf))}/월`
                 : `$${fmtNum(Math.round(lastWorst.asset))}`}
             </div>
           </div>
         </div>
-        <div style={{ textAlign: "center", marginTop: 10, padding: 10, background: "#18181b", borderRadius: 8 }}>
-          <span style={{ fontSize: 12, color: "#fafafa", fontWeight: 700 }}>
+        <div style={{ textAlign: "center", marginTop: 10, padding: 10, background: "var(--surface-2)", borderRadius: 8 }}>
+          <span style={{ fontSize: 12, color: "var(--text-1)", fontWeight: 700 }}>
             같은 카드, 다른 선택 —{" "}
             {bestWorstTab === "cf"
-              ? <>월 현금흐름 격차: <span style={{ color: "#fbbf24" }}>${fmtNum(Math.abs(Math.round(lastBest.cf - lastWorst.cf)))}</span></>
-              : <>누적 투자원금 격차: <span style={{ color: "#fbbf24" }}>${fmtNum(Math.abs(Math.round(lastBest.asset - lastWorst.asset)))}</span></>
+              ? <>월 현금흐름 격차: <span style={{ color: "#BC841B" }}>${fmtNum(Math.abs(Math.round(lastBest.cf - lastWorst.cf)))}</span></>
+              : <>누적 투자원금 격차: <span style={{ color: "#BC841B" }}>${fmtNum(Math.abs(Math.round(lastBest.asset - lastWorst.asset)))}</span></>
             }
           </span>
         </div>
@@ -9857,12 +9851,12 @@ if (!analysisRaw) return null;
 
       {/* ── 3. 5가지 교훈 + 최종 질문 (lessons 있을 때만) ── */}
       {Array.isArray(analysis.lessons) && analysis.lessons.length > 0 && (
-      <div style={{ padding: 20, borderRadius: 14, background: "#111118", border: "1px solid #27272a", marginBottom: 16 }}>
-        <div style={{ fontSize: 14, fontWeight: 800, color: "#fafafa", marginBottom: 14 }}>💡 이 게임이 가르쳐 준 5가지</div>
+      <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
+        <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 14 }}>💡 이 게임이 가르쳐 준 5가지</div>
         {analysis.lessons.map((lesson, i) => (
           <div key={i} style={{ display: "flex", gap: 10, marginBottom: i < 4 ? 12 : 0 }}>
-            <span style={{ fontSize: 16, fontWeight: 900, color: "#f59e0b", minWidth: 20, textAlign: "center" }}>{i + 1}</span>
-            <p style={{ fontSize: 13, lineHeight: 1.7, color: "#d4d4d8", margin: 0 }}>{lesson}</p>
+            <span style={{ fontSize: 16, fontWeight: 900, color: "#B87A14", minWidth: 20, textAlign: "center" }}>{i + 1}</span>
+            <p style={{ fontSize: 13, lineHeight: 1.7, color: "var(--text-body)", margin: 0 }}>{lesson}</p>
           </div>
         ))}
       </div>
@@ -9870,23 +9864,23 @@ if (!analysisRaw) return null;
 
       {/* ── 4. 시간 분석 (턴 기반) ── */}
       {analysis.timeAnalysis && (
-        <div style={{ padding: 20, borderRadius: 14, background: "#111118", border: "1px solid #a78bfa30", marginBottom: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "#a78bfa", marginBottom: 14 }}>⏱ 시간 분석 — 자산에 시간을 줘야 합니다</div>
+        <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid #7361A830", marginBottom: 16 }}>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "#7361A8", marginBottom: 14 }}>⏱ 시간 분석 — 자산에 시간을 줘야 합니다</div>
 
           {/* 보유 기간 분석 */}
           {analysis.timeAnalysis.holdingPeriods && analysis.timeAnalysis.holdingPeriods.length > 0 && (
             <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "#c4b5fd", marginBottom: 8 }}>자산 보유 기간 & 누적 현금흐름</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#7E6FB0", marginBottom: 8 }}>자산 보유 기간 & 누적 현금흐름</div>
               {analysis.timeAnalysis.holdingPeriods.map((h, i) => (
-                <div key={i} style={{ padding: "10px 12px", borderRadius: 10, background: "#1a1a2e", marginBottom: 6 }}>
+                <div key={i} style={{ padding: "10px 12px", borderRadius: 10, background: "var(--surface-2)", marginBottom: 6 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: "#e4e4e7" }}>{h.asset}</span>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-1b)" }}>{h.asset}</span>
                     <div style={{ display: "flex", gap: 6 }}>
-                      <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#a78bfa20", color: "#c4b5fd" }}>{h.holdYears}년 보유</span>
-                      <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#22c55e20", color: "#86efac" }}>${fmtNum((h.totalCF || 0))}</span>
+                      <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#7361A820", color: "#7E6FB0" }}>{h.holdYears}년 보유</span>
+                      <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#2E7D6320", color: "#3F7C61" }}>${fmtNum((h.totalCF || 0))}</span>
                     </div>
                   </div>
-                  <p style={{ fontSize: 11, color: "#a1a1aa", margin: 0, lineHeight: 1.5 }}>{h.insight}</p>
+                  <p style={{ fontSize: 11, color: "var(--text-3)", margin: 0, lineHeight: 1.5 }}>{h.insight}</p>
                 </div>
               ))}
             </div>
@@ -9894,16 +9888,16 @@ if (!analysisRaw) return null;
 
           {/* 기회비용 */}
           {analysis.timeAnalysis.opportunityCost && (
-            <div style={{ padding: "10px 14px", borderRadius: 10, background: "#ef444410", border: "1px solid #ef444420", marginBottom: 12 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: "#fca5a5", marginBottom: 4 }}>놓친 기회의 비용</div>
-              <p style={{ fontSize: 12, color: "#e4e4e7", margin: 0, lineHeight: 1.6 }}>{analysis.timeAnalysis.opportunityCost}</p>
+            <div style={{ padding: "10px 14px", borderRadius: 10, background: "#C0392B10", border: "1px solid #C0392B20", marginBottom: 12 }}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: "#B4574A", marginBottom: 4 }}>놓친 기회의 비용</div>
+              <p style={{ fontSize: 12, color: "var(--text-1b)", margin: 0, lineHeight: 1.6 }}>{analysis.timeAnalysis.opportunityCost}</p>
             </div>
           )}
 
           {/* 시간의 힘 메시지 */}
           {analysis.timeAnalysis.timeMessage && (
-            <div style={{ padding: "12px 14px", borderRadius: 10, borderLeft: "3px solid #a78bfa", background: "#a78bfa08" }}>
-              <p style={{ fontSize: 13, color: "#e4e4e7", margin: 0, lineHeight: 1.7, fontWeight: 500 }}>{analysis.timeAnalysis.timeMessage}</p>
+            <div style={{ padding: "12px 14px", borderRadius: 10, borderLeft: "3px solid #7361A8", background: "#7361A808" }}>
+              <p style={{ fontSize: 13, color: "var(--text-1b)", margin: 0, lineHeight: 1.7, fontWeight: 500 }}>{analysis.timeAnalysis.timeMessage}</p>
             </div>
           )}
         </div>
@@ -9913,29 +9907,29 @@ if (!analysisRaw) return null;
       {analysis.financialLevel && (() => {
         const fl = analysis.financialLevel;
         const levels = [
-          { n: 1, name: "의존", icon: "⚓", color: "#ef4444" },
-          { n: 2, name: "생존", icon: "⛺", color: "#f59e0b" },
-          { n: 3, name: "안정", icon: "🌱", color: "#22c55e" },
-          { n: 4, name: "안정성", icon: "🛡️", color: "#10b981" },
-          { n: 5, name: "자유", icon: "🦅", color: "#3b82f6" },
-          { n: 6, name: "풍요", icon: "👑", color: "#a855f7" },
+          { n: 1, name: "의존", icon: "⚓", color: "#C0392B" },
+          { n: 2, name: "생존", icon: "⛺", color: "#B87A14" },
+          { n: 3, name: "안정", icon: "🌱", color: "#2E7D63" },
+          { n: 4, name: "안정성", icon: "🛡️", color: "#2E7D63" },
+          { n: 5, name: "자유", icon: "🦅", color: "#3A6EA5" },
+          { n: 6, name: "풍요", icon: "👑", color: "#7C5AA6" },
         ];
         return (
-          <div style={{ padding: 20, borderRadius: 14, background: "#111118", border: `1px solid ${fl.color}40`, marginBottom: 16 }}>
-            <div style={{ fontSize: 14, fontWeight: 800, color: "#fafafa", marginBottom: 6 }}>💰 6 Levels of Wealth — 당신의 현 위치</div>
-            <div style={{ fontSize: 11, color: "#71717a", marginBottom: 14 }}>게임 결과(자산 · 현금흐름 · 지출 · 비상금)를 바탕으로 진단한 현재 단계입니다.</div>
+          <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: `1px solid ${fl.color}40`, marginBottom: 16 }}>
+            <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}>💰 6 Levels of Wealth — 당신의 현 위치</div>
+            <div style={{ fontSize: 11, color: "var(--text-2)", marginBottom: 14 }}>게임 결과(자산 · 현금흐름 · 지출 · 비상금)를 바탕으로 진단한 현재 단계입니다.</div>
 
             {/* 6단계 진행도 바 */}
             <div style={{ display: "flex", gap: 4, marginBottom: 16 }}>
               {levels.map(L => (
                 <div key={L.n} style={{
                   flex: 1, padding: "10px 4px", borderRadius: 8, textAlign: "center",
-                  background: L.n === fl.level ? `${L.color}30` : (L.n < fl.level ? `${L.color}15` : "#0a0a0f"),
-                  border: L.n === fl.level ? `2px solid ${L.color}` : "1px solid #27272a",
+                  background: L.n === fl.level ? `${L.color}30` : (L.n < fl.level ? `${L.color}15` : "var(--bg)"),
+                  border: L.n === fl.level ? `2px solid ${L.color}` : "1px solid var(--border)",
                 }}>
                   <div style={{ fontSize: 16, marginBottom: 2, opacity: L.n <= fl.level ? 1 : 0.3 }}>{L.icon}</div>
-                  <div style={{ fontSize: 9, fontWeight: 700, color: L.n === fl.level ? L.color : (L.n < fl.level ? "#a1a1aa" : "#3f3f46") }}>L{L.n}</div>
-                  <div style={{ fontSize: 8, color: L.n === fl.level ? "#fafafa" : "#52525b", marginTop: 1 }}>{L.name}</div>
+                  <div style={{ fontSize: 9, fontWeight: 700, color: L.n === fl.level ? L.color : (L.n < fl.level ? "var(--text-3)" : "var(--surface-3)") }}>L{L.n}</div>
+                  <div style={{ fontSize: 8, color: L.n === fl.level ? "var(--text-1)" : "var(--text-3b)", marginTop: 1 }}>{L.name}</div>
                 </div>
               ))}
             </div>
@@ -9946,13 +9940,13 @@ if (!analysisRaw) return null;
                 <span style={{ fontSize: 22 }}>{fl.icon}</span>
                 <div>
                   <div style={{ fontSize: 14, fontWeight: 800, color: fl.color }}>Level {fl.level}: {fl.levelName}</div>
-                  <div style={{ fontSize: 9, color: "#71717a", fontStyle: "italic" }}>{fl.english}</div>
+                  <div style={{ fontSize: 9, color: "var(--text-2)", fontStyle: "italic" }}>{fl.english}</div>
                 </div>
               </div>
-              <p style={{ fontSize: 12, color: "#d4d4d8", margin: "8px 0 12px", lineHeight: 1.6 }}>{fl.status}</p>
+              <p style={{ fontSize: 12, color: "var(--text-body)", margin: "8px 0 12px", lineHeight: 1.6 }}>{fl.status}</p>
               {fl.kpi && (
                 <div style={{ display: "flex", gap: 8, fontSize: 9, marginBottom: 10 }}>
-                  <span style={{ padding: "4px 8px", borderRadius: 4, background: "#27272a", color: "#a1a1aa" }}>현재: {fl.kpi.current}</span>
+                  <span style={{ padding: "4px 8px", borderRadius: 4, background: "var(--border)", color: "var(--text-3)" }}>현재: {fl.kpi.current}</span>
                   <span style={{ padding: "4px 8px", borderRadius: 4, background: `${fl.color}20`, color: fl.color, fontWeight: 700 }}>다음: {fl.kpi.target}</span>
                 </div>
               )}
@@ -9962,7 +9956,7 @@ if (!analysisRaw) return null;
             {fl.snapshot && (
               <div style={{
                 padding: "14px 16px", borderRadius: 10,
-                background: "#0a0a0f", border: `1px solid ${fl.color}25`,
+                background: "var(--bg)", border: `1px solid ${fl.color}25`,
                 marginBottom: 12,
               }}>
                 <div style={{
@@ -9979,50 +9973,50 @@ if (!analysisRaw) return null;
                   {/* 월급 (노동 수입) */}
                   <div style={{
                     padding: "10px 12px", borderRadius: 8,
-                    background: "#27272a40", border: "1px solid #3f3f46",
+                    background: "var(--surface-3)", border: "1px solid var(--surface-3)",
                   }}>
-                    <div style={{ fontSize: 9, color: "#71717a", marginBottom: 4 }}>💼 월급 (노동 수입)</div>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: "#fafafa" }}>
-                      ${fmtNum(fl.snapshot.salary)}<span style={{ fontSize: 10, color: "#71717a", fontWeight: 600 }}>/월</span>
+                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 4 }}>💼 월급 (노동 수입)</div>
+                    <div style={{ fontSize: 16, fontWeight: 800, color: "var(--text-1)" }}>
+                      ${fmtNum(fl.snapshot.salary)}<span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 600 }}>/월</span>
                     </div>
                   </div>
 
                   {/* 패시브 인컴 (자산 수입) */}
                   <div style={{
                     padding: "10px 12px", borderRadius: 8,
-                    background: "#22c55e10", border: "1px solid #22c55e30",
+                    background: "#2E7D6310", border: "1px solid #2E7D6330",
                   }}>
-                    <div style={{ fontSize: 9, color: "#86efac", marginBottom: 4 }}>📈 패시브 인컴</div>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: "#86efac" }}>
-                      ${fmtNum(fl.snapshot.passiveIncome)}<span style={{ fontSize: 10, color: "#71717a", fontWeight: 600 }}>/월</span>
+                    <div style={{ fontSize: 9, color: "#3F7C61", marginBottom: 4 }}>📈 패시브 인컴</div>
+                    <div style={{ fontSize: 16, fontWeight: 800, color: "#3F7C61" }}>
+                      ${fmtNum(fl.snapshot.passiveIncome)}<span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 600 }}>/월</span>
                     </div>
                   </div>
 
                   {/* 총 지출 */}
                   <div style={{
                     padding: "10px 12px", borderRadius: 8,
-                    background: "#ef444410", border: "1px solid #ef444430",
+                    background: "#C0392B10", border: "1px solid #C0392B30",
                   }}>
-                    <div style={{ fontSize: 9, color: "#fca5a5", marginBottom: 4 }}>💸 총 지출</div>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: "#fca5a5" }}>
-                      ${fmtNum(fl.snapshot.totalExpense)}<span style={{ fontSize: 10, color: "#71717a", fontWeight: 600 }}>/월</span>
+                    <div style={{ fontSize: 9, color: "#B4574A", marginBottom: 4 }}>💸 총 지출</div>
+                    <div style={{ fontSize: 16, fontWeight: 800, color: "#B4574A" }}>
+                      ${fmtNum(fl.snapshot.totalExpense)}<span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 600 }}>/월</span>
                     </div>
                   </div>
 
                   {/* 월 현금흐름 (수입 - 지출) */}
                   <div style={{
                     padding: "10px 12px", borderRadius: 8,
-                    background: fl.snapshot.monthlyCashflow >= 0 ? "#3b82f610" : "#f59e0b10",
-                    border: `1px solid ${fl.snapshot.monthlyCashflow >= 0 ? "#3b82f630" : "#f59e0b30"}`,
+                    background: fl.snapshot.monthlyCashflow >= 0 ? "#3A6EA510" : "#B87A1410",
+                    border: `1px solid ${fl.snapshot.monthlyCashflow >= 0 ? "#3A6EA530" : "#B87A1430"}`,
                   }}>
-                    <div style={{ fontSize: 9, color: fl.snapshot.monthlyCashflow >= 0 ? "#93c5fd" : "#fde68a", marginBottom: 4 }}>
+                    <div style={{ fontSize: 9, color: fl.snapshot.monthlyCashflow >= 0 ? "#4A76A0" : "#8C6412", marginBottom: 4 }}>
                       💵 월 현금흐름
                     </div>
                     <div style={{
                       fontSize: 16, fontWeight: 800,
-                      color: fl.snapshot.monthlyCashflow >= 0 ? "#93c5fd" : "#fde68a",
+                      color: fl.snapshot.monthlyCashflow >= 0 ? "#4A76A0" : "#8C6412",
                     }}>
-                      {fl.snapshot.monthlyCashflow >= 0 ? "+" : "-"}${fmtNum(Math.abs(fl.snapshot.monthlyCashflow))}<span style={{ fontSize: 10, color: "#71717a", fontWeight: 600 }}>/월</span>
+                      {fl.snapshot.monthlyCashflow >= 0 ? "+" : "-"}${fmtNum(Math.abs(fl.snapshot.monthlyCashflow))}<span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 600 }}>/월</span>
                     </div>
                   </div>
                 </div>
@@ -10034,21 +10028,21 @@ if (!analysisRaw) return null;
                   borderTop: `1px solid ${fl.color}20`,
                 }}>
                   <div style={{ textAlign: "center" }}>
-                    <div style={{ fontSize: 9, color: "#71717a", marginBottom: 2 }}>💰 보유 현금</div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: "#fde68a" }}>
+                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 2 }}>💰 보유 현금</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#8C6412" }}>
                       ${fmtNum(fl.snapshot.cash)}
                     </div>
                   </div>
                   <div style={{ textAlign: "center" }}>
-                    <div style={{ fontSize: 9, color: "#71717a", marginBottom: 2 }}>🛡️ 비상금</div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: "#fde68a" }}>
-                      {fl.snapshot.savingMonths.toFixed(1)}<span style={{ fontSize: 9, color: "#71717a", fontWeight: 600 }}>개월분</span>
+                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 2 }}>🛡️ 비상금</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#8C6412" }}>
+                      {fl.snapshot.savingMonths.toFixed(1)}<span style={{ fontSize: 9, color: "var(--text-2)", fontWeight: 600 }}>개월분</span>
                     </div>
                   </div>
                   <div style={{ textAlign: "center" }}>
-                    <div style={{ fontSize: 9, color: "#71717a", marginBottom: 2 }}>🏠 보유 자산</div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: "#fde68a" }}>
-                      {fl.snapshot.assetCount}<span style={{ fontSize: 9, color: "#71717a", fontWeight: 600 }}>개 (CF +{fl.snapshot.cfAssetCount})</span>
+                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 2 }}>🏠 보유 자산</div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#8C6412" }}>
+                      {fl.snapshot.assetCount}<span style={{ fontSize: 9, color: "var(--text-2)", fontWeight: 600 }}>개 (CF +{fl.snapshot.cfAssetCount})</span>
                     </div>
                   </div>
                 </div>
@@ -10068,7 +10062,7 @@ if (!analysisRaw) return null;
                     {fl.snapshot.totalExpense > 0
                       ? (fl.snapshot.passiveIncome / fl.snapshot.totalExpense).toFixed(2)
                       : "0.00"}
-                    <span style={{ fontSize: 10, color: "#71717a", fontWeight: 600, marginLeft: 6 }}>
+                    <span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 600, marginLeft: 6 }}>
                       {fl.snapshot.totalExpense > 0 && fl.snapshot.passiveIncome >= fl.snapshot.totalExpense
                         ? "✓ 탈출 조건 달성"
                         : `목표 1.0까지 -$${fmtNum(Math.max(0, fl.snapshot.totalExpense - fl.snapshot.passiveIncome))}/월 부족`}
@@ -10080,19 +10074,19 @@ if (!analysisRaw) return null;
 
             {/* 지침 */}
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "#fafafa", marginBottom: 8 }}>📋 이 단계에서 해야 할 행동</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-1)", marginBottom: 8 }}>📋 이 단계에서 해야 할 행동</div>
               <ol style={{ paddingLeft: 20, margin: 0 }}>
                 {(fl.guidance || []).map((g, i) => (
-                  <li key={i} style={{ fontSize: 12, color: "#d4d4d8", lineHeight: 1.7, marginBottom: 6 }}>{g}</li>
+                  <li key={i} style={{ fontSize: 12, color: "var(--text-body)", lineHeight: 1.7, marginBottom: 6 }}>{g}</li>
                 ))}
               </ol>
             </div>
 
             {/* 다음 단계 안내 */}
             {fl.nextStep && (
-              <div style={{ padding: "12px 14px", borderRadius: 8, background: "linear-gradient(135deg, #3b82f615, #8b5cf615)", border: "1px solid #3b82f630" }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "#93c5fd", marginBottom: 4 }}>🎯 다음 단계로 가는 길</div>
-                <p style={{ fontSize: 12, color: "#e4e4e7", margin: 0, lineHeight: 1.6 }}>{fl.nextStep}</p>
+              <div style={{ padding: "12px 14px", borderRadius: 8, background: "linear-gradient(135deg, #3A6EA515, #6B5AA615)", border: "1px solid #3A6EA530" }}>
+                <div style={{ fontSize: 10, fontWeight: 700, color: "#4A76A0", marginBottom: 4 }}>🎯 다음 단계로 가는 길</div>
+                <p style={{ fontSize: 12, color: "var(--text-1b)", margin: 0, lineHeight: 1.6 }}>{fl.nextStep}</p>
               </div>
             )}
           </div>
@@ -10101,30 +10095,30 @@ if (!analysisRaw) return null;
 
       {/* ── 🛡️ 시장에 흔들리지 않는 '나만의 계획' 원칙 (모든 단계 공통) ── */}
       {analysis.financialLevel && (
-        <div style={{ padding: 20, borderRadius: 14, background: "#111118", border: "1px solid #27272a", marginBottom: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "#fafafa", marginBottom: 6 }}>🛡️ 시장에 흔들리지 않는 3가지 원칙</div>
-          <div style={{ fontSize: 11, color: "#71717a", marginBottom: 14 }}>어느 단계에 있든 흔들리지 않게 만들어주는 핵심 원칙입니다.</div>
+        <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}>🛡️ 시장에 흔들리지 않는 3가지 원칙</div>
+          <div style={{ fontSize: 11, color: "var(--text-2)", marginBottom: 14 }}>어느 단계에 있든 흔들리지 않게 만들어주는 핵심 원칙입니다.</div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ padding: "12px 14px", borderRadius: 8, background: "#0a0a0f", borderLeft: "3px solid #fbbf24" }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#fbbf24", marginBottom: 4 }}>1. 기준점의 내재화</div>
-              <p style={{ fontSize: 11, color: "#d4d4d8", margin: 0, lineHeight: 1.6 }}>성공의 기준을 시장 지수나 친구의 수익률이 아니라, <strong style={{ color: "#fde68a" }}>'어제의 나보다 얼마나 더 탄탄해졌는가'</strong>에 두세요.</p>
+            <div style={{ padding: "12px 14px", borderRadius: 8, background: "var(--bg)", borderLeft: "3px solid #BC841B" }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#BC841B", marginBottom: 4 }}>1. 기준점의 내재화</div>
+              <p style={{ fontSize: 11, color: "var(--text-body)", margin: 0, lineHeight: 1.6 }}>성공의 기준을 시장 지수나 친구의 수익률이 아니라, <strong style={{ color: "#8C6412" }}>'어제의 나보다 얼마나 더 탄탄해졌는가'</strong>에 두세요.</p>
             </div>
-            <div style={{ padding: "12px 14px", borderRadius: 8, background: "#0a0a0f", borderLeft: "3px solid #22c55e" }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#22c55e", marginBottom: 4 }}>2. 시간의 주권 되찾기</div>
-              <p style={{ fontSize: 11, color: "#d4d4d8", margin: 0, lineHeight: 1.6 }}>경제적 자유의 본질은 <strong style={{ color: "#86efac" }}>'하기 싫은 일을 하지 않아도 되는 상태'</strong>입니다. 내가 통제할 수 있는 범위(지출 관리, 자기 계발)에 집중하세요.</p>
+            <div style={{ padding: "12px 14px", borderRadius: 8, background: "var(--bg)", borderLeft: "3px solid #2E7D63" }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#2E7D63", marginBottom: 4 }}>2. 시간의 주권 되찾기</div>
+              <p style={{ fontSize: 11, color: "var(--text-body)", margin: 0, lineHeight: 1.6 }}>경제적 자유의 본질은 <strong style={{ color: "#3F7C61" }}>'하기 싫은 일을 하지 않아도 되는 상태'</strong>입니다. 내가 통제할 수 있는 범위(지출 관리, 자기 계발)에 집중하세요.</p>
             </div>
-            <div style={{ padding: "12px 14px", borderRadius: 8, background: "#0a0a0f", borderLeft: "3px solid #3b82f6" }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#3b82f6", marginBottom: 4 }}>3. 자산보다 중요한 '시스템'</div>
-              <p style={{ fontSize: 11, color: "#d4d4d8", margin: 0, lineHeight: 1.6 }}>통장 잔고를 늘리는 것보다, 어떤 상황에서도 나를 지켜줄 <strong style={{ color: "#93c5fd" }}>재무적 시스템(보험·비상금·자동 저축)</strong>을 구축하세요. 시스템이 견고하면 하락장에 오히려 기회를 잡을 수 있습니다.</p>
+            <div style={{ padding: "12px 14px", borderRadius: 8, background: "var(--bg)", borderLeft: "3px solid #3A6EA5" }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#3A6EA5", marginBottom: 4 }}>3. 자산보다 중요한 '시스템'</div>
+              <p style={{ fontSize: 11, color: "var(--text-body)", margin: 0, lineHeight: 1.6 }}>통장 잔고를 늘리는 것보다, 어떤 상황에서도 나를 지켜줄 <strong style={{ color: "#4A76A0" }}>재무적 시스템(보험·비상금·자동 저축)</strong>을 구축하세요. 시스템이 견고하면 하락장에 오히려 기회를 잡을 수 있습니다.</p>
             </div>
           </div>
         </div>
       )}
 
-      <div style={{ padding: "20px", borderRadius: 14, textAlign: "center", background: "linear-gradient(135deg, #3b82f610, #8b5cf610)", border: "1px solid #3b82f630", marginBottom: 20 }}>
-        <p style={{ fontSize: 12, fontWeight: 700, color: "#93c5fd", margin: "0 0 6px" }}>최종 디브리핑 질문</p>
-        <p style={{ fontSize: 15, fontWeight: 800, color: "#fafafa", margin: 0, lineHeight: 1.7 }}>{analysis.finalQuestion}</p>
+      <div style={{ padding: "20px", borderRadius: 14, textAlign: "center", background: "linear-gradient(135deg, #3A6EA510, #6B5AA610)", border: "1px solid #3A6EA530", marginBottom: 20 }}>
+        <p style={{ fontSize: 12, fontWeight: 700, color: "#4A76A0", margin: "0 0 6px" }}>최종 디브리핑 질문</p>
+        <p style={{ fontSize: 15, fontWeight: 800, color: "var(--text-1)", margin: 0, lineHeight: 1.7 }}>{analysis.finalQuestion}</p>
       </div>
     </>
   );
@@ -10249,7 +10243,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       level: 1,
       levelName: "데이터 부족",
       english: "Insufficient Data",
-      color: "#71717a",
+      color: "var(--text-2)",
       icon: "❓",
       status: "지출 데이터를 확인할 수 없어 정확한 단계 판정이 어렵습니다. 게임을 처음부터 진행해 주시면 정확한 진단이 가능합니다.",
       guidance: [
@@ -10274,7 +10268,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       level: 6,
       levelName: "재정적 풍요",
       english: "Financial Abundance",
-      color: "#a855f7",
+      color: "#7C5AA6",
       icon: "👑",
       status: "원하는 것보다 훨씬 많은 수입이 자동으로 들어오는 단계입니다. 돈에 대해 더 이상 걱정하거나 계산할 필요가 없습니다.",
       guidance: [
@@ -10291,7 +10285,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       level: 5,
       levelName: "경제적 자유",
       english: "Financial Freedom",
-      color: "#3b82f6",
+      color: "#3A6EA5",
       icon: "🦅",
       status: "노동을 하지 않아도 현재의 생활 수준을 유지할 수 있는 단계입니다. 노동이 '생존'이 아닌 '선택'이 되었습니다.",
       guidance: [
@@ -10309,7 +10303,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       level: 4,
       levelName: "금융 안정성",
       english: "Financial Security",
-      color: "#10b981",
+      color: "#2E7D63",
       icon: "🛡️",
       status: "수동 소득 채널이 확보되어 심리적, 경제적 여유가 생긴 단계입니다. 쥐 레이스를 이미 탈출했거나 곧 탈출할 위치입니다.",
       guidance: [
@@ -10327,7 +10321,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       level: 3,
       levelName: "재정적 안정",
       english: "Financial Stability",
-      color: "#22c55e",
+      color: "#2E7D63",
       icon: "🌱",
       status: "먹고사는 데 충분하고 삶의 질이 좋아졌지만, 여전히 본인의 노동(근로 소득)에 의존하는 단계입니다. 첫 자산을 통해 시스템의 시작을 만들었습니다.",
       guidance: [
@@ -10345,7 +10339,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       level: 2,
       levelName: "경제적 생존",
       english: "Financial Survival",
-      color: "#f59e0b",
+      color: "#B87A14",
       icon: "⛺",
       status: "갑작스러운 위기에도 버틸 수 있는 최소한의 방어막을 구축한 단계입니다. 비상금이 마련되어 있어 충동적 결정에서 자유롭습니다.",
       guidance: [
@@ -10362,7 +10356,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
     level: 1,
     levelName: "경제적 의존",
     english: "Active Income Only",
-    color: "#ef4444",
+    color: "#C0392B",
     icon: "⚓",
     status: "수입이 지출과 비슷하거나 적어, 소득이 생기면 곧장 비용으로 나가는 구조입니다. 당장 일을 그만두면 생계가 위태로운 상태입니다.",
     guidance: [
@@ -11038,9 +11032,9 @@ export function getPersonaKey(nameLine) {
 export const PERSONA_META = {
   master_architect: {
     icon: "👑",
-    color: "#fbbf24",        // 골드
-    accentColor: "#fde68a",
-    gradient: "linear-gradient(135deg, #fbbf2420, #f59e0b15)",
+    color: "#BC841B",        // 골드
+    accentColor: "#8C6412",
+    gradient: "linear-gradient(135deg, #BC841B20, #B87A1415)",
     keywords: ["균형", "장기 시야", "통제력", "전략적 사고", "자산 다각화"],
     strengths: [
       "기회를 정확히 식별하고 적시에 행동함",
@@ -11059,9 +11053,9 @@ export const PERSONA_META = {
   },
   optimistic_explorer: {
     icon: "🌟",
-    color: "#fb923c",        // 오렌지
+    color: "#C4703A",        // 오렌지
     accentColor: "#fdba74",
-    gradient: "linear-gradient(135deg, #fb923c20, #ea580c15)",
+    gradient: "linear-gradient(135deg, #C4703A20, #B45C1C15)",
     keywords: ["탐험", "낙관", "기회 발견", "적극성", "유연한 사고"],
     strengths: [
       "기회 카드를 두려워하지 않고 적극 검토",
@@ -11081,9 +11075,9 @@ export const PERSONA_META = {
   },
   anxious_achiever: {
     icon: "🛡️",
-    color: "#60a5fa",        // 블루
-    accentColor: "#93c5fd",
-    gradient: "linear-gradient(135deg, #60a5fa20, #3b82f615)",
+    color: "#4C7EB2",        // 블루
+    accentColor: "#4A76A0",
+    gradient: "linear-gradient(135deg, #4C7EB220, #3A6EA515)",
     keywords: ["신중함", "분석", "리스크 회피", "장기 보유", "안정 추구"],
     strengths: [
       "재무제표를 꼼꼼히 검토하는 분석력",
@@ -11103,9 +11097,9 @@ export const PERSONA_META = {
   },
   sensitive_challenger: {
     icon: "🌱",
-    color: "#a78bfa",        // 보라
-    accentColor: "#c4b5fd",
-    gradient: "linear-gradient(135deg, #a78bfa20, #8b5cf615)",
+    color: "#7361A8",        // 보라
+    accentColor: "#7E6FB0",
+    gradient: "linear-gradient(135deg, #7361A820, #6B5AA615)",
     keywords: ["성장 가능성", "감정 민감", "학습 의지", "도전 정신", "발전 중"],
     strengths: [
       "도전을 두려워하지 않는 용기",
@@ -11127,7 +11121,7 @@ export const PERSONA_META = {
     icon: "🏗️",
     color: "#34d399",        // 에메랄드
     accentColor: "#6ee7b7",
-    gradient: "linear-gradient(135deg, #34d39920, #10b98115)",
+    gradient: "linear-gradient(135deg, #34d39920, #2E7D6315)",
     keywords: ["레버리지", "현금흐름 중심", "전략적", "자산 구축", "B 분면 사고"],
     strengths: [
       "부채를 자산 매입에 활용하는 레버리지 전략",
@@ -11147,9 +11141,9 @@ export const PERSONA_META = {
   },
   active_risk_taker: {
     icon: "⚡",
-    color: "#f87171",        // 레드
-    accentColor: "#fca5a5",
-    gradient: "linear-gradient(135deg, #f8717120, #ef444415)",
+    color: "#C25A4E",        // 레드
+    accentColor: "#B4574A",
+    gradient: "linear-gradient(135deg, #C25A4E20, #C0392B15)",
     keywords: ["행동력", "리스크 감수", "공격적", "주식 집중", "단기 관심"],
     strengths: [
       "기회가 보이면 즉시 행동하는 결단력",
@@ -11191,9 +11185,9 @@ export const PERSONA_META = {
   },
   diligent_saver: {
     icon: "💰",
-    color: "#22c55e",        // 그린
-    accentColor: "#86efac"  ,
-    gradient: "linear-gradient(135deg, #22c55e20, #16a34a15)",
+    color: "#2E7D63",        // 그린
+    accentColor: "#3F7C61"  ,
+    gradient: "linear-gradient(135deg, #2E7D6320, #27695115)",
     keywords: ["저축", "성실함", "근면", "출발선", "노동 수입 의존"],
     strengths: [
       "재무 기초가 튼튼함 - 지출 통제 능력",
@@ -11247,9 +11241,9 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
   // 메타가 없으면 기본값 (예외 케이스 - 매핑 안 되는 페르소나)
   const m = meta || {
     icon: "🎭",
-    color: "#a78bfa",
-    accentColor: "#c4b5fd",
-    gradient: "linear-gradient(135deg, #a78bfa20, #8b5cf615)",
+    color: "#7361A8",
+    accentColor: "#7E6FB0",
+    gradient: "linear-gradient(135deg, #7361A820, #6B5AA615)",
     keywords: [],
     strengths: [],
     weaknesses: [],
@@ -11341,7 +11335,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
           </h3>
           {personaClass && (
             <div style={{
-              fontSize: 11, color: "#a1a1aa", marginBottom: 12,
+              fontSize: 11, color: "var(--text-3)", marginBottom: 12,
             }}>
               {personaClass}
             </div>
@@ -11370,9 +11364,9 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
           {meaning && (
             <div style={{
               padding: 12, borderRadius: 10,
-              background: "#0a0a0f60",
+              background: "rgba(250,246,238,0.86)",
               border: `1px solid ${m.color}20`,
-              fontSize: 12, lineHeight: 1.7, color: "#d4d4d8",
+              fontSize: 12, lineHeight: 1.7, color: "var(--text-body)",
             }}>
               <div style={{
                 fontSize: 9, fontWeight: 800, color: m.color,
@@ -11389,7 +11383,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
         <div style={{ padding: "0 20px 16px" }}>
           <div style={{
             padding: 16, borderRadius: 10,
-            background: "#0a0a0f60",
+            background: "rgba(250,246,238,0.86)",
             border: `1px solid ${m.color}25`,
           }}>
             <div style={{
@@ -11415,7 +11409,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
                     display: "flex", justifyContent: "space-between", alignItems: "center",
                     marginBottom: 4,
                   }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "#d4d4d8" }}>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-body)" }}>
                       {t.label}
                     </span>
                     <span style={{
@@ -11431,7 +11425,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
                   <div style={{
                     position: "relative",
                     height: 8, borderRadius: 4,
-                    background: "#27272a",
+                    background: "var(--border)",
                     overflow: "hidden",
                     marginBottom: 4,
                   }}>
@@ -11450,17 +11444,17 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
                       top: 0, bottom: 0,
                       left: "50%",
                       width: 1,
-                      background: "#52525b",
+                      background: "var(--text-3b)",
                     }} />
                   </div>
 
                   {/* 좌우 라벨 */}
                   <div style={{
                     display: "flex", justifyContent: "space-between",
-                    fontSize: 9, color: "#71717a",
+                    fontSize: 9, color: "var(--text-2)",
                   }}>
-                    <span style={{ color: !isRightDominant ? m.accentColor : "#71717a" }}>{t.left}</span>
-                    <span style={{ color: isRightDominant ? m.accentColor : "#71717a" }}>{t.right}</span>
+                    <span style={{ color: !isRightDominant ? m.accentColor : "var(--text-2)" }}>{t.left}</span>
+                    <span style={{ color: isRightDominant ? m.accentColor : "var(--text-2)" }}>{t.right}</span>
                   </div>
                 </div>
               );
@@ -11470,7 +11464,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
             <div style={{
               marginTop: 14, paddingTop: 12,
               borderTop: `1px solid ${m.color}20`,
-              fontSize: 10, color: "#a1a1aa", lineHeight: 1.6,
+              fontSize: 10, color: "var(--text-3)", lineHeight: 1.6,
               fontStyle: "italic",
             }}>
               💬 대부분의 투자자는 이 4가지 축에서 균형을 추구하지만, 자신의 강한 축을 알면 의사결정이 더 명확해집니다.
@@ -11486,7 +11480,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
         }}>
           <div style={{
             padding: 14, borderRadius: 10,
-            background: "#0a0a0f60",
+            background: "rgba(250,246,238,0.86)",
             border: `1px solid ${m.color}20`,
           }}>
             <div style={{
@@ -11494,7 +11488,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
               marginBottom: 8, letterSpacing: 1,
             }}>📊 진단 근거 (이 게임 데이터 기반)</div>
             <div style={{
-              fontSize: 11, lineHeight: 1.8, color: "#d4d4d8",
+              fontSize: 11, lineHeight: 1.8, color: "var(--text-body)",
               whiteSpace: "pre-wrap",
             }}>
               {evidence}
@@ -11511,48 +11505,48 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
         {/* 강점 */}
         <div style={{
           padding: 14, borderRadius: 10,
-          background: "#22c55e08",
-          border: "1px solid #22c55e30",
+          background: "#2E7D6308",
+          border: "1px solid #2E7D6330",
         }}>
           <div style={{
-            fontSize: 9, fontWeight: 800, color: "#86efac",
+            fontSize: 9, fontWeight: 800, color: "#3F7C61",
             marginBottom: 8, letterSpacing: 1,
           }}>✨ 강점</div>
           {m.strengths.length > 0 ? (
             <ul style={{
               margin: 0, paddingLeft: 16,
-              fontSize: 11, lineHeight: 1.7, color: "#d4d4d8",
+              fontSize: 11, lineHeight: 1.7, color: "var(--text-body)",
             }}>
               {m.strengths.map((s, i) => (
                 <li key={i} style={{ marginBottom: i < m.strengths.length - 1 ? 4 : 0 }}>{s}</li>
               ))}
             </ul>
           ) : (
-            <div style={{ fontSize: 11, color: "#71717a" }}>(분석 중)</div>
+            <div style={{ fontSize: 11, color: "var(--text-2)" }}>(분석 중)</div>
           )}
         </div>
 
         {/* 약점 */}
         <div style={{
           padding: 14, borderRadius: 10,
-          background: "#ef444408",
-          border: "1px solid #ef444430",
+          background: "#C0392B08",
+          border: "1px solid #C0392B30",
         }}>
           <div style={{
-            fontSize: 9, fontWeight: 800, color: "#fca5a5",
+            fontSize: 9, fontWeight: 800, color: "#B4574A",
             marginBottom: 8, letterSpacing: 1,
           }}>⚠️ 약점</div>
           {m.weaknesses.length > 0 ? (
             <ul style={{
               margin: 0, paddingLeft: 16,
-              fontSize: 11, lineHeight: 1.7, color: "#d4d4d8",
+              fontSize: 11, lineHeight: 1.7, color: "var(--text-body)",
             }}>
               {m.weaknesses.map((w, i) => (
                 <li key={i} style={{ marginBottom: i < m.weaknesses.length - 1 ? 4 : 0 }}>{w}</li>
               ))}
             </ul>
           ) : (
-            <div style={{ fontSize: 11, color: "#71717a" }}>(분석 중)</div>
+            <div style={{ fontSize: 11, color: "var(--text-2)" }}>(분석 중)</div>
           )}
         </div>
       </div>
@@ -11575,7 +11569,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
             {/* LLM이 제안한 다음 시도 (개인화된 제안) */}
             {nextStep && (
               <div style={{
-                fontSize: 12, lineHeight: 1.7, color: "#fafafa",
+                fontSize: 12, lineHeight: 1.7, color: "var(--text-1)",
                 fontWeight: 600,
                 paddingBottom: 10, marginBottom: 10,
                 borderBottom: m.nextActions.length > 0 ? `1px solid ${m.color}20` : "none",
@@ -11589,7 +11583,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
             {m.nextActions.length > 0 && (
               <ul style={{
                 margin: 0, paddingLeft: 16,
-                fontSize: 11, lineHeight: 1.7, color: "#d4d4d8",
+                fontSize: 11, lineHeight: 1.7, color: "var(--text-body)",
               }}>
                 {m.nextActions.map((a, i) => (
                   <li key={i} style={{ marginBottom: i < m.nextActions.length - 1 ? 4 : 0 }}>{a}</li>
@@ -11854,7 +11848,7 @@ export function parseMarkdownSections(text) {
 }
 
 // 인라인 마크다운 (볼드, 금액 강조 등)을 JSX로 변환
-function renderInlineMarkdown(text, accentColor = "#fde68a") {
+function renderInlineMarkdown(text, accentColor = "#8C6412") {
   if (!text) return null;
 
   // **bold** 와 $금액 패턴을 동시에 처리
@@ -11882,7 +11876,7 @@ function renderInlineMarkdown(text, accentColor = "#fde68a") {
       // $금액
       parts.push(
         <span key={match.index} style={{
-          color: "#86efac",
+          color: "#3F7C61",
           fontWeight: 700,
           fontFamily: "'Pretendard Variable', monospace",
         }}>
@@ -11916,7 +11910,7 @@ function renderTextBlock(value, accentColor) {
       elements.push(
         <ul key={`list-${listKey++}`} style={{
           margin: "8px 0", paddingLeft: 20,
-          fontSize: 13, lineHeight: 1.9, color: "#d4d4d8",
+          fontSize: 13, lineHeight: 1.9, color: "var(--text-body)",
         }}>
           {items.map((item, i) => (
             <li key={i} style={{ marginBottom: 4 }}>
@@ -11949,7 +11943,7 @@ function renderTextBlock(value, accentColor) {
     elements.push(
       <p key={`p-${i}`} style={{
         margin: "6px 0",
-        fontSize: 13, lineHeight: 1.9, color: "#d4d4d8",
+        fontSize: 13, lineHeight: 1.9, color: "var(--text-body)",
       }}>
         {renderInlineMarkdown(line, accentColor)}
       </p>
@@ -11966,31 +11960,31 @@ function detectSectionTheme(title) {
 
   // 처방/권장/추천 행동
   if (/처방|다음 게임|다음 시도|추천|권장|action|제안/.test(title)) {
-    return { icon: "🎯", color: "#fb923c", accentColor: "#fdba74", bg: "linear-gradient(135deg, #fb923c08, #ea580c05)" };
+    return { icon: "🎯", color: "#C4703A", accentColor: "#fdba74", bg: "linear-gradient(135deg, #C4703A08, #B45C1C05)" };
   }
   // 이야기/여정/타임라인
   if (/이야기|여정|타임라인|story|journey|당신의 \d+턴/.test(title)) {
-    return { icon: "📖", color: "#a78bfa", accentColor: "#c4b5fd", bg: "linear-gradient(135deg, #a78bfa08, #8b5cf605)" };
+    return { icon: "📖", color: "#7361A8", accentColor: "#7E6FB0", bg: "linear-gradient(135deg, #7361A808, #6B5AA605)" };
   }
   // 마무리/맺음
   if (/마무리|맺음|마지막|conclusion|closing|마무리하며/.test(title)) {
-    return { icon: "🌟", color: "#fbbf24", accentColor: "#fde68a", bg: "linear-gradient(135deg, #fbbf2408, #f59e0b05)" };
+    return { icon: "🌟", color: "#BC841B", accentColor: "#8C6412", bg: "linear-gradient(135deg, #BC841B08, #B87A1405)" };
   }
   // 분석/진단
   if (/분석|진단|review|analysis|상황|현재/.test(title)) {
-    return { icon: "🔍", color: "#60a5fa", accentColor: "#93c5fd", bg: "linear-gradient(135deg, #60a5fa08, #3b82f605)" };
+    return { icon: "🔍", color: "#4C7EB2", accentColor: "#4A76A0", bg: "linear-gradient(135deg, #4C7EB208, #3A6EA505)" };
   }
   // 강점/장점
   if (/강점|좋은|잘한|훌륭|성과|strength/.test(title)) {
-    return { icon: "✨", color: "#22c55e", accentColor: "#86efac", bg: "linear-gradient(135deg, #22c55e08, #16a34a05)" };
+    return { icon: "✨", color: "#2E7D63", accentColor: "#3F7C61", bg: "linear-gradient(135deg, #2E7D6308, #27695105)" };
   }
   // 약점/개선
   if (/약점|아쉬|개선|부족|weakness|놓친/.test(title)) {
-    return { icon: "⚠️", color: "#f87171", accentColor: "#fca5a5", bg: "linear-gradient(135deg, #f8717108, #ef444405)" };
+    return { icon: "⚠️", color: "#C25A4E", accentColor: "#B4574A", bg: "linear-gradient(135deg, #C25A4E08, #C0392B05)" };
   }
   // 통찰/교훈
   if (/통찰|교훈|insight|lesson|배움/.test(title)) {
-    return { icon: "💡", color: "#fde68a", accentColor: "#fef3c7", bg: "linear-gradient(135deg, #fde68a08, #f59e0b05)" };
+    return { icon: "💡", color: "#8C6412", accentColor: "#7A5A12", bg: "linear-gradient(135deg, #8C641208, #B87A1405)" };
   }
   // 기본
   return { icon: "📌", color: "#94a3b8", accentColor: "#cbd5e1", bg: "linear-gradient(135deg, #94a3b808, #64748b05)" };
@@ -12118,7 +12112,7 @@ function QuoteBox({ value, color, small = false }) {
       borderLeft: `3px solid ${color}`,
       fontSize: small ? 12 : 13,
       lineHeight: 1.8,
-      color: "#e4e4e7",
+      color: "var(--text-1b)",
       fontStyle: "italic",
     }}>
       {renderInlineMarkdown(value, color)}
@@ -12135,8 +12129,8 @@ export function FeedbackSections({ text }) {
     return (
       <div style={{
         padding: "20px 18px", borderRadius: 12,
-        background: "#111118", border: "1px solid #27272a",
-        fontSize: 13, lineHeight: 2, color: "#d4d4d8",
+        background: "var(--surface)", border: "1px solid var(--border)",
+        fontSize: 13, lineHeight: 2, color: "var(--text-body)",
         whiteSpace: "pre-wrap",
       }}>
         {text}
@@ -12152,15 +12146,15 @@ export function FeedbackSections({ text }) {
             <div key={idx} style={{
               marginBottom: 16,
               padding: "20px 24px", borderRadius: 16,
-              background: "linear-gradient(135deg, #3b82f615, #8b5cf615)",
-              border: "1px solid #3b82f640",
+              background: "linear-gradient(135deg, #3A6EA515, #6B5AA615)",
+              border: "1px solid #3A6EA540",
               textAlign: "center",
             }}>
               <h1 style={{
                 margin: 0, fontSize: 20, fontWeight: 900,
-                color: "#fafafa", lineHeight: 1.4,
+                color: "var(--text-1)", lineHeight: 1.4,
               }}>
-                {renderInlineMarkdown(sec.title, "#93c5fd")}
+                {renderInlineMarkdown(sec.title, "#4A76A0")}
               </h1>
             </div>
           );
@@ -12170,10 +12164,10 @@ export function FeedbackSections({ text }) {
             <div key={idx} style={{
               marginBottom: 16,
               padding: "16px 20px", borderRadius: 12,
-              background: "#111118",
-              border: "1px solid #27272a",
+              background: "var(--surface)",
+              border: "1px solid var(--border)",
             }}>
-              {renderTextBlock(sec.value, "#fde68a")}
+              {renderTextBlock(sec.value, "#8C6412")}
             </div>
           );
         }
@@ -12181,7 +12175,7 @@ export function FeedbackSections({ text }) {
           return <SectionCard key={idx} title={sec.title} items={sec.items} />;
         }
         if (sec.type === "quote") {
-          return <QuoteBox key={idx} value={sec.value} color="#a78bfa" />;
+          return <QuoteBox key={idx} value={sec.value} color="#7361A8" />;
         }
         return null;
       })}
@@ -12228,9 +12222,9 @@ function humanizeMetricTerms(text) {
 // - tier 인덱스는 호환성 유지: [0]=요약 무료, [1]=비활성(null), [2]=프리미엄
 //   (이전 데이터의 feedbackTier=2가 그대로 작동하도록)
 const TIERS = [
-  { label: "요약 피드백", chars: "500자", price: "무료", color: "#22c55e", sub: "게임 결과 요약 + 핵심 인사이트", model: "" },
+  { label: "요약 피드백", chars: "500자", price: "무료", color: "#2E7D63", sub: "게임 결과 요약 + 핵심 인사이트", model: "" },
   null,  // [1] 상세 피드백 제거됨 (프리미엄으로 통합)
-  { label: "프리미엄 피드백", chars: "5,000자", price: "$15", color: "#f59e0b", sub: "🎭 페르소나 카드 + 4축 성향 분석 + 전문 코칭 리포트 + 맞춤 전략", model: "Opus" },
+  { label: "프리미엄 피드백", chars: "5,000자", price: "$15", color: "#B87A14", sub: "🎭 페르소나 카드 + 4축 성향 분석 + 전문 코칭 리포트 + 맞춤 전략", model: "Opus" },
 ];
 
 // ═══════════════════════════════════════════════════
@@ -12279,23 +12273,23 @@ function StartAgeModal({ initialAge = 20, onConfirm, onSkip, onCancel }) {
     }}>
       <div style={{
         maxWidth: 460, width: "100%",
-        background: "linear-gradient(135deg, #18181b, #0a0a0f)",
+        background: "linear-gradient(135deg, var(--surface-2), var(--bg))",
         borderRadius: 20,
-        border: "1px solid #f59e0b40",
+        border: "1px solid #B87A1440",
         boxShadow: "0 20px 60px rgba(245, 158, 11, 0.2)",
         overflow: "hidden",
       }}>
         {/* 헤더 */}
         <div style={{
           padding: "20px 24px",
-          background: "linear-gradient(135deg, #f59e0b15, #ef444410)",
-          borderBottom: "1px solid #f59e0b30",
+          background: "linear-gradient(135deg, #B87A1415, #C0392B10)",
+          borderBottom: "1px solid #B87A1430",
           textAlign: "center",
         }}>
           <div style={{ fontSize: 36, marginBottom: 8 }}>🎂</div>
           <h2 style={{
             margin: 0, fontSize: 18, fontWeight: 800,
-            color: "#fde68a", letterSpacing: 0.3,
+            color: "#8C6412", letterSpacing: 0.3,
           }}>
             당신의 실제 나이를 알려주세요
           </h2>
@@ -12305,12 +12299,12 @@ function StartAgeModal({ initialAge = 20, onConfirm, onSkip, onCancel }) {
         <div style={{ padding: "24px" }}>
           <p style={{
             margin: "0 0 16px",
-            fontSize: 13, lineHeight: 1.7, color: "#d4d4d8",
+            fontSize: 13, lineHeight: 1.7, color: "var(--text-body)",
             textAlign: "center",
           }}>
-            디브리핑은 <strong style={{ color: "#fde68a" }}>당신의 실제 나이부터 시작하는 40년 인생 여정</strong>으로 분석됩니다.
+            디브리핑은 <strong style={{ color: "#8C6412" }}>당신의 실제 나이부터 시작하는 40년 인생 여정</strong>으로 분석됩니다.
             <br />
-            <span style={{ fontSize: 11, color: "#a1a1aa" }}>
+            <span style={{ fontSize: 11, color: "var(--text-3)" }}>
               (게임 결과에는 영향 없이, 디브리핑 표시만 달라집니다)
             </span>
           </p>
@@ -12319,7 +12313,7 @@ function StartAgeModal({ initialAge = 20, onConfirm, onSkip, onCancel }) {
           <div style={{ marginBottom: 16 }}>
             <label style={{
               display: "block", fontSize: 11, fontWeight: 700,
-              color: "#fbbf24", marginBottom: 8, letterSpacing: 1,
+              color: "#BC841B", marginBottom: 8, letterSpacing: 1,
             }}>
               현재 나이
             </label>
@@ -12337,21 +12331,21 @@ function StartAgeModal({ initialAge = 20, onConfirm, onSkip, onCancel }) {
                   flex: 1,
                   padding: "12px 14px",
                   borderRadius: 10,
-                  border: error ? "1px solid #ef4444" : "1px solid #3f3f46",
-                  background: "#0a0a0f",
-                  color: "#fafafa",
+                  border: error ? "1px solid #C0392B" : "1px solid var(--surface-3)",
+                  background: "var(--bg)",
+                  color: "var(--text-1)",
                   fontSize: 18, fontWeight: 700,
                   textAlign: "center",
                   outline: "none",
                 }}
               />
-              <span style={{ fontSize: 14, color: "#a1a1aa", fontWeight: 600 }}>세</span>
+              <span style={{ fontSize: 14, color: "var(--text-3)", fontWeight: 600 }}>세</span>
             </div>
             {error && (
               <div style={{
-                marginTop: 8, fontSize: 11, color: "#fca5a5",
+                marginTop: 8, fontSize: 11, color: "#B4574A",
                 padding: "6px 10px", borderRadius: 6,
-                background: "#ef444410", border: "1px solid #ef444430",
+                background: "#C0392B10", border: "1px solid #C0392B30",
               }}>
                 ⚠️ {error}
               </div>
@@ -12361,9 +12355,9 @@ function StartAgeModal({ initialAge = 20, onConfirm, onSkip, onCancel }) {
           {/* 안내 메시지 */}
           <div style={{
             padding: "10px 14px", borderRadius: 8,
-            background: "#3b82f608",
-            border: "1px solid #3b82f620",
-            fontSize: 11, color: "#93c5fd", lineHeight: 1.6,
+            background: "#3A6EA508",
+            border: "1px solid #3A6EA520",
+            fontSize: 11, color: "#4A76A0", lineHeight: 1.6,
             marginBottom: 16,
           }}>
             💡 입력한 나이는 다음 디브리핑부터도 자동으로 적용됩니다.
@@ -12378,7 +12372,7 @@ function StartAgeModal({ initialAge = 20, onConfirm, onSkip, onCancel }) {
               style={{
                 width: "100%", padding: "12px",
                 borderRadius: 10, border: "none", cursor: "pointer",
-                background: "linear-gradient(135deg, #f59e0b, #ef4444)",
+                background: "linear-gradient(135deg, #B87A14, #C0392B)",
                 color: "#fff", fontSize: 14, fontWeight: 800,
                 letterSpacing: 0.5,
               }}
@@ -12393,8 +12387,8 @@ function StartAgeModal({ initialAge = 20, onConfirm, onSkip, onCancel }) {
                 width: "100%", padding: "10px",
                 borderRadius: 10, cursor: "pointer",
                 background: "transparent",
-                border: "1px solid #3f3f46",
-                color: "#71717a", fontSize: 12, fontWeight: 600,
+                border: "1px solid var(--surface-3)",
+                color: "var(--text-2)", fontSize: 12, fontWeight: 600,
               }}
             >
               건너뛰기 (기본 20세부터 분석)
@@ -12409,7 +12403,7 @@ function StartAgeModal({ initialAge = 20, onConfirm, onSkip, onCancel }) {
                   borderRadius: 8, cursor: "pointer",
                   background: "transparent",
                   border: "none",
-                  color: "#52525b", fontSize: 11,
+                  color: "var(--text-3b)", fontSize: 11,
                 }}
               >
                 취소
@@ -13919,7 +13913,7 @@ RULES:
     URL.revokeObjectURL(url);
   };
 
-  const phaseColors = ["#10b981","#3b82f6","#8b5cf6","#f59e0b","#ef4444"];
+  const phaseColors = ["#2E7D63","#3A6EA5","#6B5AA6","#B87A14","#C0392B"];
 
   // ─── 렌더: 초기 상태 ───
   if (!mode && !error) {
@@ -13929,7 +13923,7 @@ RULES:
           onClick={() => setShowAgeModal(true)}
           style={{
             width: "100%", padding: 18, borderRadius: 14, border: "none", cursor: "pointer",
-            background: "linear-gradient(135deg, #f59e0b, #ef4444)", color: "#fff",
+            background: "linear-gradient(135deg, #B87A14, #C0392B)", color: "#fff",
             fontSize: 18, fontWeight: 800, letterSpacing: 1,
           }}
         >
@@ -13977,8 +13971,8 @@ RULES:
             setMode(null);
             setError("");
           }} style={{
-            marginTop: 4, padding: "10px 30px", borderRadius: 10, border: "1px solid #ef444440",
-            background: "#ef444415", color: "#fca5a5", cursor: "pointer", fontSize: 13, fontWeight: 700,
+            marginTop: 4, padding: "10px 30px", borderRadius: 10, border: "1px solid #C0392B40",
+            background: "#C0392B15", color: "#B4574A", cursor: "pointer", fontSize: 13, fontWeight: 700,
           }}>⏹ 멈추고 게임으로 돌아가기</button>
         </div>
       </div>
@@ -13989,11 +13983,11 @@ RULES:
   if (error && !analysis) {
     return (
       <div ref={debRef} style={{ marginTop: 24 }}>
-        <div style={{ padding: 16, borderRadius: 12, background: "#7f1d1d20", border: "1px solid #ef444430", marginBottom: 12 }}>
-          <p style={{ fontSize: 13, color: "#fca5a5", margin: "0 0 4px" }}>오류: {error}</p>
-          <p style={{ fontSize: 11, color: "#71717a", margin: 0 }}>AI 응답이 올바른 JSON 형식이 아니었습니다. 재시도하면 대부분 해결됩니다.</p>
+        <div style={{ padding: 16, borderRadius: 12, background: "#9E443620", border: "1px solid #C0392B30", marginBottom: 12 }}>
+          <p style={{ fontSize: 13, color: "#B4574A", margin: "0 0 4px" }}>오류: {error}</p>
+          <p style={{ fontSize: 11, color: "var(--text-2)", margin: 0 }}>AI 응답이 올바른 JSON 형식이 아니었습니다. 재시도하면 대부분 해결됩니다.</p>
         </div>
-        <button onClick={() => { setError(""); runAnalysis(); }} style={{ width: "100%", padding: 14, borderRadius: 12, border: "none", background: "linear-gradient(135deg, #3b82f6, #8b5cf6)", color: "#fff", cursor: "pointer", fontSize: 14, fontWeight: 700 }}>🔄 다시 분석하기</button>
+        <button onClick={() => { setError(""); runAnalysis(); }} style={{ width: "100%", padding: 14, borderRadius: 12, border: "none", background: "linear-gradient(135deg, #3A6EA5, #6B5AA6)", color: "#fff", cursor: "pointer", fontSize: 14, fontWeight: 700 }}>🔄 다시 분석하기</button>
       </div>
     );
   }
@@ -14066,48 +14060,48 @@ RULES:
     return (
       <>
         {/* ── 1. 전 생애 자산 흐름 요약 ── */}
-        <div style={{ padding: 20, borderRadius: 14, background: "#111118", border: "1px solid #27272a", marginBottom: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "#fafafa", marginBottom: 14 }}>📋 전 생애 자산 흐름 요약</div>
+        <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 14 }}>📋 전 생애 자산 흐름 요약</div>
           {(analysis.phases || []).map((p, i) => (
-            <div key={i} style={{ marginBottom: i < 4 ? 14 : 0, paddingBottom: i < 4 ? 14 : 0, borderBottom: i < 4 ? "1px solid #1e1e2e" : "none" }}>
+            <div key={i} style={{ marginBottom: i < 4 ? 14 : 0, paddingBottom: i < 4 ? 14 : 0, borderBottom: i < 4 ? "1px solid var(--surface-2)" : "none" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                 <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 6, background: phaseColors[i] + "20", color: phaseColors[i] }}>{p.title} ({p.age})</span>
-                <span style={{ fontSize: 10, color: "#52525b" }}>{p.turns}</span>
+                <span style={{ fontSize: 10, color: "var(--text-3b)" }}>{p.turns}</span>
               </div>
-              <p style={{ fontSize: 12, color: "#a1a1aa", margin: "4px 0", lineHeight: 1.5 }}>{p.cards}</p>
+              <p style={{ fontSize: 12, color: "var(--text-3)", margin: "4px 0", lineHeight: 1.5 }}>{p.cards}</p>
               <p style={{ fontSize: 12, color: phaseColors[i], margin: 0, fontWeight: 600 }}>{p.verdict}</p>
             </div>
           ))}
         </div>
 
         {/* ── 2. 최상의 선택 vs 최악의 선택 비교 그래프 ── */}
-        <div style={{ padding: 20, borderRadius: 14, background: "#111118", border: "1px solid #27272a", marginBottom: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "#fafafa", marginBottom: 6 }}>📈 최상의 선택 vs 최악의 선택</div>
-          <div style={{ fontSize: 11, color: "#71717a", marginBottom: 14 }}>같은 카드를 받았을 때, 선택에 따라 현금흐름이 어떻게 달라지는지 비교합니다.</div>
+        <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}>📈 최상의 선택 vs 최악의 선택</div>
+          <div style={{ fontSize: 11, color: "var(--text-2)", marginBottom: 14 }}>같은 카드를 받았을 때, 선택에 따라 현금흐름이 어떻게 달라지는지 비교합니다.</div>
           {hasPaths ? (<>
           {/* 탭 */}
           <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
             {[{ key:"cf", label:"월 현금흐름" }, { key:"asset", label:"누적 투자원금" }].map(t => (
               <button key={t.key} onClick={() => setBestWorstTab(t.key)} style={{
                 padding: "6px 14px", borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: "pointer",
-                border: bestWorstTab === t.key ? "1px solid #3b82f6" : "1px solid #27272a",
-                background: bestWorstTab === t.key ? "#3b82f620" : "#18181b",
-                color: bestWorstTab === t.key ? "#93c5fd" : "#71717a",
+                border: bestWorstTab === t.key ? "1px solid #3A6EA5" : "1px solid var(--border)",
+                background: bestWorstTab === t.key ? "#3A6EA520" : "var(--surface-2)",
+                color: bestWorstTab === t.key ? "#4A76A0" : "var(--text-2)",
               }}>{t.label}</button>
             ))}
           </div>
           {/* 범례 */}
           <div style={{ display: "flex", gap: 12, marginBottom: 10, fontSize: 11, flexWrap: "wrap" }}>
             <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <span style={{ width: 14, height: 10, borderRadius: 2, background: "#22c55e" }}></span>
-              <span style={{ color: "#a1a1aa" }}>최상의 선택 (누적)</span>
+              <span style={{ width: 14, height: 10, borderRadius: 2, background: "#2E7D63" }}></span>
+              <span style={{ color: "var(--text-3)" }}>최상의 선택 (누적)</span>
             </span>
             <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              <span style={{ width: 14, height: 10, borderRadius: 2, background: "#ef4444" }}></span>
-              <span style={{ color: "#a1a1aa" }}>최악의 선택 (누적)</span>
+              <span style={{ width: 14, height: 10, borderRadius: 2, background: "#C0392B" }}></span>
+              <span style={{ color: "var(--text-3)" }}>최악의 선택 (누적)</span>
             </span>
           </div>
-          <div style={{ marginBottom: 14, fontSize: 9, color: "#52525b", textAlign: "right" }}>
+          <div style={{ marginBottom: 14, fontSize: 9, color: "var(--text-3b)", textAlign: "right" }}>
             최대값: {bestWorstTab === "cf" ? `$${fmtNum(maxCF)}/월` : `$${fmtNum(maxAsset)}`} · 막대 길이는 비율
           </div>
 
@@ -14128,31 +14122,31 @@ RULES:
               return (
                 <div key={i} style={{ marginBottom: 12 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <span style={{ fontSize: 9, color: "#52525b", minWidth: 52 }}>T{row.turn} {row.age}세</span>
+                    <span style={{ fontSize: 9, color: "var(--text-3b)", minWidth: 52 }}>T{row.turn} {row.age}세</span>
                     <div style={{ flex: 1 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 4, marginBottom: 3, minHeight: 10 }}>
                         {bW > 0 ? (
-                          <div style={{ height: 10, borderRadius: 3, background: "#22c55e", width: `${bW}%` }}></div>
+                          <div style={{ height: 10, borderRadius: 3, background: "#2E7D63", width: `${bW}%` }}></div>
                         ) : (
-                          <div style={{ height: 10, width: 20, borderLeft: "2px dotted #52525b" }}></div>
+                          <div style={{ height: 10, width: 20, borderLeft: "2px dotted var(--text-3b)" }}></div>
                         )}
-                        <span style={{ fontSize: 9, color: bVal === 0 ? "#52525b" : "#86efac", whiteSpace: "nowrap", fontWeight: 700 }}>{fmt(bVal)}</span>
+                        <span style={{ fontSize: 9, color: bVal === 0 ? "var(--text-3b)" : "#3F7C61", whiteSpace: "nowrap", fontWeight: 700 }}>{fmt(bVal)}</span>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 4, minHeight: 10 }}>
                         {wW > 0 ? (
-                          <div style={{ height: 10, borderRadius: 3, background: wVal < 0 ? "#ef4444" : "#ef444480", width: `${wW}%` }}></div>
+                          <div style={{ height: 10, borderRadius: 3, background: wVal < 0 ? "#C0392B" : "#C0392B80", width: `${wW}%` }}></div>
                         ) : (
-                          <div style={{ height: 10, width: 20, borderLeft: "2px dotted #52525b" }}></div>
+                          <div style={{ height: 10, width: 20, borderLeft: "2px dotted var(--text-3b)" }}></div>
                         )}
-                        <span style={{ fontSize: 9, color: wVal === 0 ? "#52525b" : "#fca5a5", whiteSpace: "nowrap", fontWeight: 700 }}>{fmt(wVal)}</span>
+                        <span style={{ fontSize: 9, color: wVal === 0 ? "var(--text-3b)" : "#B4574A", whiteSpace: "nowrap", fontWeight: 700 }}>{fmt(wVal)}</span>
                       </div>
                     </div>
                   </div>
                   {row.bNote && (
-                    <div style={{ paddingLeft: 58, fontSize: 9, color: "#4ade80", marginTop: 3 }}>▲ {row.bNote}</div>
+                    <div style={{ paddingLeft: 58, fontSize: 9, color: "#3A8A66", marginTop: 3 }}>▲ {row.bNote}</div>
                   )}
                   {row.wNote && (
-                    <div style={{ paddingLeft: 58, fontSize: 9, color: "#f87171", marginTop: 1 }}>▼ {row.wNote}</div>
+                    <div style={{ paddingLeft: 58, fontSize: 9, color: "#C25A4E", marginTop: 1 }}>▼ {row.wNote}</div>
                   )}
                 </div>
               );
@@ -14160,72 +14154,72 @@ RULES:
           </div>
 
           {/* 격차 요약 */}
-          <div style={{ marginTop: 16, padding: 14, borderRadius: 10, background: "#18181b", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div style={{ marginTop: 16, padding: 14, borderRadius: 10, background: "var(--surface-2)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div style={{ textAlign: "center", flex: 1 }}>
-              <div style={{ fontSize: 9, color: "#86efac", fontWeight: 700, marginBottom: 4 }}>최상의 선택</div>
-              <div style={{ fontSize: 18, fontWeight: 900, color: "#22c55e" }}>
+              <div style={{ fontSize: 9, color: "#3F7C61", fontWeight: 700, marginBottom: 4 }}>최상의 선택</div>
+              <div style={{ fontSize: 18, fontWeight: 900, color: "#2E7D63" }}>
                 {bestWorstTab === "cf"
                   ? `${lastBest.cf >= 0 ? "+" : ""}$${fmtNum(Math.round(lastBest.cf))}/월`
                   : `$${fmtNum(Math.round(lastBest.asset))}`}
               </div>
             </div>
-            <div style={{ fontSize: 18, color: "#52525b", fontWeight: 700 }}>vs</div>
+            <div style={{ fontSize: 18, color: "var(--text-3b)", fontWeight: 700 }}>vs</div>
             <div style={{ textAlign: "center", flex: 1 }}>
-              <div style={{ fontSize: 9, color: "#fca5a5", fontWeight: 700, marginBottom: 4 }}>최악의 선택</div>
-              <div style={{ fontSize: 18, fontWeight: 900, color: "#ef4444" }}>
+              <div style={{ fontSize: 9, color: "#B4574A", fontWeight: 700, marginBottom: 4 }}>최악의 선택</div>
+              <div style={{ fontSize: 18, fontWeight: 900, color: "#C0392B" }}>
                 {bestWorstTab === "cf"
                   ? `${lastWorst.cf >= 0 ? "+" : ""}$${fmtNum(Math.round(lastWorst.cf))}/월`
                   : `$${fmtNum(Math.round(lastWorst.asset))}`}
               </div>
             </div>
           </div>
-          <div style={{ textAlign: "center", marginTop: 10, padding: 10, background: "#18181b", borderRadius: 8 }}>
-            <span style={{ fontSize: 12, color: "#fafafa", fontWeight: 700 }}>
+          <div style={{ textAlign: "center", marginTop: 10, padding: 10, background: "var(--surface-2)", borderRadius: 8 }}>
+            <span style={{ fontSize: 12, color: "var(--text-1)", fontWeight: 700 }}>
               같은 카드, 다른 선택 —{" "}
               {bestWorstTab === "cf"
-                ? <>월 현금흐름 격차: <span style={{ color: "#fbbf24" }}>${fmtNum(Math.abs(Math.round(lastBest.cf - lastWorst.cf)))}</span></>
-                : <>누적 투자원금 격차: <span style={{ color: "#fbbf24" }}>${fmtNum(Math.abs(Math.round(lastBest.asset - lastWorst.asset)))}</span></>
+                ? <>월 현금흐름 격차: <span style={{ color: "#BC841B" }}>${fmtNum(Math.abs(Math.round(lastBest.cf - lastWorst.cf)))}</span></>
+                : <>누적 투자원금 격차: <span style={{ color: "#BC841B" }}>${fmtNum(Math.abs(Math.round(lastBest.asset - lastWorst.asset)))}</span></>
               }
             </span>
           </div>
           </>) : !hasEnoughTurns ? (
             <div style={{
-              padding: "14px 16px", borderRadius: 10, background: "#3b82f610",
-              border: "1px solid #3b82f630",
-              fontSize: 12, color: "#93c5fd", lineHeight: 1.6,
+              padding: "14px 16px", borderRadius: 10, background: "#3A6EA510",
+              border: "1px solid #3A6EA530",
+              fontSize: 12, color: "#4A76A0", lineHeight: 1.6,
             }}>
               <div style={{ fontWeight: 700, marginBottom: 4 }}>⏳ 분석을 위한 데이터가 부족합니다</div>
-              <div style={{ color: "#d4d4d8" }}>
+              <div style={{ color: "var(--text-body)" }}>
                 현재 <strong>{turns || 0}턴</strong> 진행되었습니다.
                 의미 있는 비교 분석을 위해서는 <strong>{MIN_TURNS_FOR_GRAPH}턴 이상</strong>의 플레이가 필요합니다.
               </div>
-              <div style={{ fontSize: 10, color: "#a1a1aa", marginTop: 8, paddingTop: 8, borderTop: "1px solid #3b82f630" }}>
+              <div style={{ fontSize: 10, color: "var(--text-3)", marginTop: 8, paddingTop: 8, borderTop: "1px solid #3A6EA530" }}>
                 💡 짧은 게임은 우연 요소가 크고, 자산이 시간에 따라 만들어내는 누적 효과를 보기 어렵습니다.
                 충분한 턴이 쌓여야 "어떤 선택이 좋았고 나빴는지" 패턴이 드러납니다.
               </div>
             </div>
           ) : !hasData ? (
             <div style={{
-              padding: "14px 16px", borderRadius: 10, background: "#f59e0b10",
-              border: "1px solid #f59e0b30",
-              fontSize: 12, color: "#fde68a", lineHeight: 1.6,
+              padding: "14px 16px", borderRadius: 10, background: "#B87A1410",
+              border: "1px solid #B87A1430",
+              fontSize: 12, color: "#8C6412", lineHeight: 1.6,
             }}>
               <div style={{ fontWeight: 700, marginBottom: 4 }}>⚠️ 비교 데이터 없음</div>
-              <div style={{ color: "#d4d4d8" }}>
+              <div style={{ color: "var(--text-body)" }}>
                 이 게임에서는 <strong>자산 매수/매도 행동이 없어</strong> 선택에 따른 결과 차이를 비교할 수 없습니다.
               </div>
-              <div style={{ fontSize: 10, color: "#a1a1aa", marginTop: 8, paddingTop: 8, borderTop: "1px solid #f59e0b30" }}>
+              <div style={{ fontSize: 10, color: "var(--text-3)", marginTop: 8, paddingTop: 8, borderTop: "1px solid #B87A1430" }}>
                 💡 <strong>캐쉬플로우의 핵심은 기회를 잡는 것</strong>입니다. 다음 게임에서는 OPPORTUNITY 칸에서 부동산/주식/사업에 적극 투자해보세요.
               </div>
             </div>
           ) : (
             <div style={{ padding: "20px 0", textAlign: "center" }}>
-              <p style={{ fontSize: 13, color: "#71717a", marginBottom: 8 }}>비교 데이터가 생성되지 않았습니다.</p>
-              <p style={{ fontSize: 10, color: "#52525b" }}>
+              <p style={{ fontSize: 13, color: "var(--text-2)", marginBottom: 8 }}>비교 데이터가 생성되지 않았습니다.</p>
+              <p style={{ fontSize: 10, color: "var(--text-3b)" }}>
                 최상 경로 {bp.length}개 · 최악 경로 {wp.length}개
               </p>
               {bp.length === 0 && wp.length === 0 && (
-                <p style={{ fontSize: 10, color: "#52525b", marginTop: 6 }}>
+                <p style={{ fontSize: 10, color: "var(--text-3b)", marginTop: 6 }}>
                   턴 기록이 부족하거나 분석에 오류가 있을 수 있습니다. 다시 분석을 시도해주세요.
                 </p>
               )}
@@ -14234,35 +14228,35 @@ RULES:
         </div>
 
         {/* ── 3. 5가지 교훈 + 최종 질문 ── */}
-        <div style={{ padding: 20, borderRadius: 14, background: "#111118", border: "1px solid #27272a", marginBottom: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "#fafafa", marginBottom: 14 }}>💡 이 게임이 가르쳐 준 5가지</div>
+        <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 14 }}>💡 이 게임이 가르쳐 준 5가지</div>
           {(analysis.lessons || []).map((lesson, i) => (
             <div key={i} style={{ display: "flex", gap: 10, marginBottom: i < 4 ? 12 : 0 }}>
-              <span style={{ fontSize: 16, fontWeight: 900, color: "#f59e0b", minWidth: 20, textAlign: "center" }}>{i + 1}</span>
-              <p style={{ fontSize: 13, lineHeight: 1.7, color: "#d4d4d8", margin: 0 }}>{lesson}</p>
+              <span style={{ fontSize: 16, fontWeight: 900, color: "#B87A14", minWidth: 20, textAlign: "center" }}>{i + 1}</span>
+              <p style={{ fontSize: 13, lineHeight: 1.7, color: "var(--text-body)", margin: 0 }}>{lesson}</p>
             </div>
           ))}
         </div>
 
         {/* ── 4. 시간 분석 (턴 기반) ── */}
         {analysis.timeAnalysis && (
-          <div style={{ padding: 20, borderRadius: 14, background: "#111118", border: "1px solid #a78bfa30", marginBottom: 16 }}>
-            <div style={{ fontSize: 14, fontWeight: 800, color: "#a78bfa", marginBottom: 14 }}>⏱ 시간 분석 — 자산에 시간을 줘야 합니다</div>
+          <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid #7361A830", marginBottom: 16 }}>
+            <div style={{ fontSize: 14, fontWeight: 800, color: "#7361A8", marginBottom: 14 }}>⏱ 시간 분석 — 자산에 시간을 줘야 합니다</div>
 
             {/* 보유 기간 분석 */}
             {analysis.timeAnalysis.holdingPeriods && analysis.timeAnalysis.holdingPeriods.length > 0 && (
               <div style={{ marginBottom: 16 }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#c4b5fd", marginBottom: 8 }}>자산 보유 기간 & 누적 현금흐름</div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#7E6FB0", marginBottom: 8 }}>자산 보유 기간 & 누적 현금흐름</div>
                 {analysis.timeAnalysis.holdingPeriods.map((h, i) => (
-                  <div key={i} style={{ padding: "10px 12px", borderRadius: 10, background: "#1a1a2e", marginBottom: 6 }}>
+                  <div key={i} style={{ padding: "10px 12px", borderRadius: 10, background: "var(--surface-2)", marginBottom: 6 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: "#e4e4e7" }}>{h.asset}</span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-1b)" }}>{h.asset}</span>
                       <div style={{ display: "flex", gap: 6 }}>
-                        <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#a78bfa20", color: "#c4b5fd" }}>{h.holdYears}년 보유</span>
-                        <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#22c55e20", color: "#86efac" }}>${fmtNum((h.totalCF || 0))}</span>
+                        <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#7361A820", color: "#7E6FB0" }}>{h.holdYears}년 보유</span>
+                        <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#2E7D6320", color: "#3F7C61" }}>${fmtNum((h.totalCF || 0))}</span>
                       </div>
                     </div>
-                    <p style={{ fontSize: 11, color: "#a1a1aa", margin: 0, lineHeight: 1.5 }}>{h.insight}</p>
+                    <p style={{ fontSize: 11, color: "var(--text-3)", margin: 0, lineHeight: 1.5 }}>{h.insight}</p>
                   </div>
                 ))}
               </div>
@@ -14270,24 +14264,24 @@ RULES:
 
             {/* 기회비용 */}
             {analysis.timeAnalysis.opportunityCost && (
-              <div style={{ padding: "10px 14px", borderRadius: 10, background: "#ef444410", border: "1px solid #ef444420", marginBottom: 12 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "#fca5a5", marginBottom: 4 }}>놓친 기회의 비용</div>
-                <p style={{ fontSize: 12, color: "#e4e4e7", margin: 0, lineHeight: 1.6 }}>{analysis.timeAnalysis.opportunityCost}</p>
+              <div style={{ padding: "10px 14px", borderRadius: 10, background: "#C0392B10", border: "1px solid #C0392B20", marginBottom: 12 }}>
+                <div style={{ fontSize: 10, fontWeight: 700, color: "#B4574A", marginBottom: 4 }}>놓친 기회의 비용</div>
+                <p style={{ fontSize: 12, color: "var(--text-1b)", margin: 0, lineHeight: 1.6 }}>{analysis.timeAnalysis.opportunityCost}</p>
               </div>
             )}
 
             {/* 시간의 힘 메시지 */}
             {analysis.timeAnalysis.timeMessage && (
-              <div style={{ padding: "12px 14px", borderRadius: 10, borderLeft: "3px solid #a78bfa", background: "#a78bfa08" }}>
-                <p style={{ fontSize: 13, color: "#e4e4e7", margin: 0, lineHeight: 1.7, fontWeight: 500 }}>{analysis.timeAnalysis.timeMessage}</p>
+              <div style={{ padding: "12px 14px", borderRadius: 10, borderLeft: "3px solid #7361A8", background: "#7361A808" }}>
+                <p style={{ fontSize: 13, color: "var(--text-1b)", margin: 0, lineHeight: 1.7, fontWeight: 500 }}>{analysis.timeAnalysis.timeMessage}</p>
               </div>
             )}
           </div>
         )}
 
-        <div style={{ padding: "20px", borderRadius: 14, textAlign: "center", background: "linear-gradient(135deg, #3b82f610, #8b5cf610)", border: "1px solid #3b82f630", marginBottom: 20 }}>
-          <p style={{ fontSize: 12, fontWeight: 700, color: "#93c5fd", margin: "0 0 6px" }}>최종 디브리핑 질문</p>
-          <p style={{ fontSize: 15, fontWeight: 800, color: "#fafafa", margin: 0, lineHeight: 1.7 }}>{analysis.finalQuestion}</p>
+        <div style={{ padding: "20px", borderRadius: 14, textAlign: "center", background: "linear-gradient(135deg, #3A6EA510, #6B5AA610)", border: "1px solid #3A6EA530", marginBottom: 20 }}>
+          <p style={{ fontSize: 12, fontWeight: 700, color: "#4A76A0", margin: "0 0 6px" }}>최종 디브리핑 질문</p>
+          <p style={{ fontSize: 15, fontWeight: 800, color: "var(--text-1)", margin: 0, lineHeight: 1.7 }}>{analysis.finalQuestion}</p>
         </div>
       </>
     );
@@ -14305,16 +14299,16 @@ RULES:
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ fontSize: 16, fontWeight: 900, color: t.color }}>{t.label}</span>
-                {t.model && <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: t.model === "Opus" ? "#f59e0b20" : "#3b82f620", color: t.model === "Opus" ? "#f59e0b" : "#93c5fd" }}>{t.model}</span>}
-                {isCached && <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: "#22c55e20", color: "#86efac" }}>✓ 저장됨</span>}
+                {t.model && <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: t.model === "Opus" ? "#B87A1420" : "#3A6EA520", color: t.model === "Opus" ? "#B87A14" : "#4A76A0" }}>{t.model}</span>}
+                {isCached && <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: "#2E7D6320", color: "#3F7C61" }}>✓ 저장됨</span>}
               </div>
               <span style={{ fontSize: 20, fontWeight: 900, color: t.color }}>{t.price}</span>
             </div>
-            <p style={{ fontSize: 12, color: "#a1a1aa", margin: "0 0 6px", lineHeight: 1.6 }}>{t.sub}</p>
-            <p style={{ fontSize: 11, color: "#71717a", margin: 0 }}>{t.chars} 분량</p>
+            <p style={{ fontSize: 12, color: "var(--text-3)", margin: "0 0 6px", lineHeight: 1.6 }}>{t.sub}</p>
+            <p style={{ fontSize: 11, color: "var(--text-2)", margin: 0 }}>{t.chars} 분량</p>
             {isCached && (
-              <div style={{ marginTop: 10, padding: "8px 12px", borderRadius: 8, background: "#22c55e10", border: "1px solid #22c55e30" }}>
-                <p style={{ fontSize: 11, color: "#86efac", margin: 0, lineHeight: 1.5, fontWeight: 600 }}>
+              <div style={{ marginTop: 10, padding: "8px 12px", borderRadius: 8, background: "#2E7D6310", border: "1px solid #2E7D6330" }}>
+                <p style={{ fontSize: 11, color: "#3F7C61", margin: 0, lineHeight: 1.5, fontWeight: 600 }}>
                   ✅ 이전에 받은 피드백이 저장되어 있습니다. 다시 보기를 누르면 API 호출 없이 바로 표시됩니다 (추가 비용 없음).
                 </p>
               </div>
@@ -14325,8 +14319,8 @@ RULES:
             <button
               onClick={() => { setPendingTier(null); }}
               style={{
-                flex: 1, padding: "12px", borderRadius: 10, border: "1px solid #27272a",
-                background: "transparent", color: "#a1a1aa", fontSize: 12, fontWeight: 700, cursor: "pointer",
+                flex: 1, padding: "12px", borderRadius: 10, border: "1px solid var(--border)",
+                background: "transparent", color: "var(--text-3)", fontSize: 12, fontWeight: 700, cursor: "pointer",
               }}
             >← 뒤로</button>
             <button
@@ -14349,8 +14343,8 @@ RULES:
       <div style={{ marginTop: 8 }}>
         <div style={{ textAlign: "center", marginBottom: 16 }}>
           <div style={{ fontSize: 24, marginBottom: 4 }}>📝</div>
-          <h3 style={{ fontSize: 16, fontWeight: 900, color: "#fafafa", margin: 0 }}>총평 리포트</h3>
-          <p style={{ fontSize: 11, color: "#71717a", marginTop: 2 }}>스토리텔링 기반 코칭 피드백</p>
+          <h3 style={{ fontSize: 16, fontWeight: 900, color: "var(--text-1)", margin: 0 }}>총평 리포트</h3>
+          <p style={{ fontSize: 11, color: "var(--text-2)", marginTop: 2 }}>스토리텔링 기반 코칭 피드백</p>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {TIERS.map((t, i) => {
@@ -14360,17 +14354,17 @@ RULES:
             return (
               <button key={i} onClick={() => selectTierForConfirm(i)} style={{
                 padding: "14px 16px", borderRadius: 12, cursor: "pointer", textAlign: "left",
-                border: `1px solid ${t.color}40`, background: "#0d0d14", transition: "all 0.2s",
+                border: `1px solid ${t.color}40`, background: "var(--surface-2)", transition: "all 0.2s",
               }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <span style={{ fontSize: 14, fontWeight: 800, color: t.color }}>{t.label}</span>
-                    {t.model && <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: t.model === "Opus" ? "#f59e0b20" : "#3b82f620", color: t.model === "Opus" ? "#f59e0b" : "#93c5fd" }}>{t.model}</span>}
-                    {isCached && <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: "#22c55e20", color: "#86efac" }}>✓ 저장됨</span>}
+                    {t.model && <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: t.model === "Opus" ? "#B87A1420" : "#3A6EA520", color: t.model === "Opus" ? "#B87A14" : "#4A76A0" }}>{t.model}</span>}
+                    {isCached && <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: "#2E7D6320", color: "#3F7C61" }}>✓ 저장됨</span>}
                   </div>
                   <span style={{ fontSize: 18, fontWeight: 900, color: t.color }}>{t.price}</span>
                 </div>
-                <div style={{ fontSize: 11, color: "#71717a", marginTop: 4 }}>{t.sub}</div>
+                <div style={{ fontSize: 11, color: "var(--text-2)", marginTop: 4 }}>{t.sub}</div>
               </button>
             );
           })}
@@ -14387,14 +14381,14 @@ RULES:
       <div style={{ marginTop: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, padding: "10px 14px", borderRadius: 8, background: currentTier.color + "15", border: `1px solid ${currentTier.color}30` }}>
           <span style={{ fontSize: 12, fontWeight: 700, color: currentTier.color }}>{currentTier.label}</span>
-          <button onClick={() => { setMode("analysis-done"); setTier(null); setPaidText(""); setFreeText(""); setError(""); }} style={{ padding: "3px 10px", borderRadius: 6, border: "1px solid #27272a", background: "#18181b", color: "#71717a", cursor: "pointer", fontSize: 10 }}>다른 피드백</button>
+          <button onClick={() => { setMode("analysis-done"); setTier(null); setPaidText(""); setFreeText(""); setError(""); }} style={{ padding: "3px 10px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 10 }}>다른 피드백</button>
         </div>
         {loading ? (
           <DiceSpinner message="AI 코칭 피드백 생성 중..." />
         ) : error && !displayText ? (
-          <div style={{ padding: 14, borderRadius: 10, background: "#7f1d1d20", border: "1px solid #ef444430" }}>
-            <p style={{ fontSize: 12, color: "#fca5a5", margin: 0 }}>{error}</p>
-            <button onClick={() => runPaid(tier)} style={{ marginTop: 8, padding: "6px 14px", borderRadius: 6, border: "none", background: "#ef4444", color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 700 }}>다시 시도</button>
+          <div style={{ padding: 14, borderRadius: 10, background: "#9E443620", border: "1px solid #C0392B30" }}>
+            <p style={{ fontSize: 12, color: "#B4574A", margin: 0 }}>{error}</p>
+            <button onClick={() => runPaid(tier)} style={{ marginTop: 8, padding: "6px 14px", borderRadius: 6, border: "none", background: "#C0392B", color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 700 }}>다시 시도</button>
           </div>
         ) : displayText ? (
           <>
@@ -14411,8 +14405,8 @@ RULES:
                     <FeedbackSections text={cleanedText} />
                   ) : (
                     // 요약/상세: 기존 plain text 박스
-                    <div style={{ padding: "20px 18px", borderRadius: 12, background: "#111118", border: "1px solid #27272a" }}>
-                      <div style={{ fontSize: 13, lineHeight: 2, color: "#d4d4d8", whiteSpace: "pre-wrap" }}>{cleanedText}</div>
+                    <div style={{ padding: "20px 18px", borderRadius: 12, background: "var(--surface)", border: "1px solid var(--border)" }}>
+                      <div style={{ fontSize: 13, lineHeight: 2, color: "var(--text-body)", whiteSpace: "pre-wrap" }}>{cleanedText}</div>
                     </div>
                   )}
 
@@ -14455,7 +14449,7 @@ RULES:
 
             {tier === 0 && TIERS[2] && (
               <div style={{ marginTop: 12, padding: "12px 16px", borderRadius: 10, textAlign: "center", background: TIERS[2].color + "10", border: `1px solid ${TIERS[2].color}30` }}>
-                <p style={{ fontSize: 11, color: "#a1a1aa", margin: "0 0 6px" }}>더 깊은 분석이 필요하시다면</p>
+                <p style={{ fontSize: 11, color: "var(--text-3)", margin: "0 0 6px" }}>더 깊은 분석이 필요하시다면</p>
                 <button onClick={() => { setMode("analysis-done"); setTier(null); setPaidText(""); setFreeText(""); setError(""); setPendingTier(2); }} style={{ padding: "8px 20px", borderRadius: 8, border: "none", background: TIERS[2].color, color: "#fff", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
                   {TIERS[2].label} ({TIERS[2].price})
                 </button>
@@ -14477,24 +14471,24 @@ RULES:
       {analysis && (
         <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
           <button onClick={copyReport} style={{
-            flex: 1, padding: "12px 8px", borderRadius: 10, border: "1px solid #3b82f630", cursor: "pointer",
-            background: "#3b82f610", color: "#93c5fd", fontSize: 12, fontWeight: 700,
+            flex: 1, padding: "12px 8px", borderRadius: 10, border: "1px solid #3A6EA530", cursor: "pointer",
+            background: "#3A6EA510", color: "#4A76A0", fontSize: 12, fontWeight: 700,
           }}>📋 복사</button>
           <button onClick={downloadReport} style={{
-            flex: 1, padding: "12px 8px", borderRadius: 10, border: "1px solid #22c55e30", cursor: "pointer",
-            background: "#22c55e10", color: "#86efac", fontSize: 12, fontWeight: 700,
+            flex: 1, padding: "12px 8px", borderRadius: 10, border: "1px solid #2E7D6330", cursor: "pointer",
+            background: "#2E7D6310", color: "#3F7C61", fontSize: 12, fontWeight: 700,
           }}>📥 다운로드</button>
           <button onClick={() => setShowReport(!showReport)} style={{
-            flex: 1, padding: "12px 8px", borderRadius: 10, border: "1px solid #f59e0b30", cursor: "pointer",
-            background: "#f59e0b10", color: "#fde68a", fontSize: 12, fontWeight: 700,
+            flex: 1, padding: "12px 8px", borderRadius: 10, border: "1px solid #B87A1430", cursor: "pointer",
+            background: "#B87A1410", color: "#8C6412", fontSize: 12, fontWeight: 700,
           }}>{showReport ? "접기 ▲" : "전체보기 ▼"}</button>
         </div>
       )}
 
       {/* 리포트 전체 보기 */}
       {showReport && analysis && (
-        <div style={{ padding: "16px", borderRadius: 12, background: "#111118", border: "1px solid #27272a", marginBottom: 16, maxHeight: 400, overflow: "auto" }}>
-          <pre style={{ fontSize: 11, lineHeight: 1.8, color: "#d4d4d8", whiteSpace: "pre-wrap", wordBreak: "break-word", margin: 0, fontFamily: "'Pretendard Variable','Noto Sans KR',monospace" }}>{buildReportText()}</pre>
+        <div style={{ padding: "16px", borderRadius: 12, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16, maxHeight: 400, overflow: "auto" }}>
+          <pre style={{ fontSize: 11, lineHeight: 1.8, color: "var(--text-body)", whiteSpace: "pre-wrap", wordBreak: "break-word", margin: 0, fontFamily: "'Pretendard Variable','Noto Sans KR',monospace" }}>{buildReportText()}</pre>
         </div>
       )}
 
@@ -14506,8 +14500,8 @@ RULES:
       {savedReports.length > 0 && (
         <div style={{ marginTop: 16 }}>
           <button onClick={() => setShowSaved(!showSaved)} style={{
-            width: "100%", padding: 12, borderRadius: 10, border: "1px solid #27272a", cursor: "pointer",
-            background: "#111118", color: "#71717a", fontSize: 12, fontWeight: 700,
+            width: "100%", padding: 12, borderRadius: 10, border: "1px solid var(--border)", cursor: "pointer",
+            background: "var(--surface)", color: "var(--text-2)", fontSize: 12, fontWeight: 700,
           }}>
             📂 지난 리포트 ({savedReports.length}개) {showSaved ? "▲" : "▼"}
           </button>
@@ -14517,64 +14511,64 @@ RULES:
               {savedReports.map(r => {
                 const tierLabel = r.feedbackTier === 0 ? "무료" : r.feedbackTier === 1 ? "$9 상세" : r.feedbackTier === 2 ? "$20 프리미엄" : null;
                 return (
-                <div key={r.key} style={{ padding: "10px 14px", borderRadius: 10, background: "#111118", border: `1px solid ${viewingSaved?.key === r.key ? "#3b82f650" : "#27272a"}` }}>
+                <div key={r.key} style={{ padding: "10px 14px", borderRadius: 10, background: "var(--surface)", border: `1px solid ${viewingSaved?.key === r.key ? "#3A6EA550" : "var(--border)"}` }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: "#fafafa" }}>CashFlow {r.version} · {r.turns}턴</span>
-                      <div style={{ fontSize: 9, color: "#52525b", marginTop: 1 }}>{r.date} {r.time || ""}</div>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-1)" }}>CashFlow {r.version} · {r.turns}턴</span>
+                      <div style={{ fontSize: 9, color: "var(--text-3b)", marginTop: 1 }}>{r.date} {r.time || ""}</div>
                       <div style={{ display: "flex", gap: 4, marginTop: 2, flexWrap: "wrap" }}>
-                        {tierLabel && <span style={{ fontSize: 8, padding: "1px 6px", borderRadius: 3, background: r.feedbackTier === 0 ? "#22c55e15" : r.feedbackTier === 1 ? "#3b82f615" : "#f59e0b15", color: r.feedbackTier === 0 ? "#86efac" : r.feedbackTier === 1 ? "#93c5fd" : "#fde68a" }}>{tierLabel} 총평</span>}
-                        {!r.feedback && <span style={{ fontSize: 8, padding: "1px 6px", borderRadius: 3, background: "#f59e0b10", color: "#f59e0b" }}>총평 미생성</span>}
+                        {tierLabel && <span style={{ fontSize: 8, padding: "1px 6px", borderRadius: 3, background: r.feedbackTier === 0 ? "#2E7D6315" : r.feedbackTier === 1 ? "#3A6EA515" : "#B87A1415", color: r.feedbackTier === 0 ? "#3F7C61" : r.feedbackTier === 1 ? "#4A76A0" : "#8C6412" }}>{tierLabel} 총평</span>}
+                        {!r.feedback && <span style={{ fontSize: 8, padding: "1px 6px", borderRadius: 3, background: "#B87A1410", color: "#B87A14" }}>총평 미생성</span>}
                       </div>
                     </div>
                     <div style={{ display: "flex", gap: 4 }}>
                       <button onClick={() => setViewingSaved(viewingSaved?.key === r.key ? null : r)} style={{
-                        padding: "3px 10px", borderRadius: 6, border: "1px solid #3b82f630", background: "#3b82f610", color: "#93c5fd", fontSize: 10, cursor: "pointer",
+                        padding: "3px 10px", borderRadius: 6, border: "1px solid #3A6EA530", background: "#3A6EA510", color: "#4A76A0", fontSize: 10, cursor: "pointer",
                       }}>{viewingSaved?.key === r.key ? "닫기" : "보기"}</button>
                       <button onClick={() => deleteReport(r.key)} style={{
-                        padding: "3px 8px", borderRadius: 6, border: "1px solid #ef444430", background: "#ef444410", color: "#fca5a5", fontSize: 10, cursor: "pointer",
+                        padding: "3px 8px", borderRadius: 6, border: "1px solid #C0392B30", background: "#C0392B10", color: "#B4574A", fontSize: 10, cursor: "pointer",
                       }}>삭제</button>
                     </div>
                   </div>
 
                   {/* 저장된 리포트 상세 보기 */}
                   {viewingSaved?.key === r.key && r.analysis && (
-                    <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #27272a" }}>
+                    <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
                       {(r.analysis.phases || []).map((p, pi) => (
                         <div key={pi} style={{ marginBottom: 8 }}>
-                          <span style={{ fontSize: 10, fontWeight: 700, color: "#93c5fd" }}>{p.title} ({p.age})</span>
-                          <p style={{ fontSize: 10, color: "#a1a1aa", margin: "2px 0" }}>{p.cards}</p>
-                          <p style={{ fontSize: 10, color: "#86efac", margin: 0 }}>{p.verdict}</p>
+                          <span style={{ fontSize: 10, fontWeight: 700, color: "#4A76A0" }}>{p.title} ({p.age})</span>
+                          <p style={{ fontSize: 10, color: "var(--text-3)", margin: "2px 0" }}>{p.cards}</p>
+                          <p style={{ fontSize: 10, color: "#3F7C61", margin: 0 }}>{p.verdict}</p>
                         </div>
                       ))}
                       {(r.analysis.lessons || []).length > 0 && (
-                        <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #1e1e2e" }}>
-                          <span style={{ fontSize: 10, fontWeight: 700, color: "#fde68a" }}>5가지 교훈:</span>
+                        <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--surface-2)" }}>
+                          <span style={{ fontSize: 10, fontWeight: 700, color: "#8C6412" }}>5가지 교훈:</span>
                           {r.analysis.lessons.map((l, li) => (
-                            <p key={li} style={{ fontSize: 10, color: "#a1a1aa", margin: "2px 0" }}>{li+1}. {l}</p>
+                            <p key={li} style={{ fontSize: 10, color: "var(--text-3)", margin: "2px 0" }}>{li+1}. {l}</p>
                           ))}
                         </div>
                       )}
                       {r.analysis.finalQuestion && (
-                        <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 6, background: "#3b82f610" }}>
-                          <p style={{ fontSize: 10, color: "#93c5fd", margin: 0 }}>질문: {r.analysis.finalQuestion}</p>
+                        <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 6, background: "#3A6EA510" }}>
+                          <p style={{ fontSize: 10, color: "#4A76A0", margin: 0 }}>질문: {r.analysis.finalQuestion}</p>
                         </div>
                       )}
                       {r.feedback && (
-                        <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 6, background: "#22c55e08", border: "1px solid #22c55e20" }}>
-                          <span style={{ fontSize: 10, fontWeight: 700, color: "#86efac" }}>총평 ({tierLabel}):</span>
-                          <p style={{ fontSize: 10, color: "#a1a1aa", margin: "4px 0 0", whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{r.feedback.substring(0, 500)}{r.feedback.length > 500 ? "..." : ""}</p>
+                        <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 6, background: "#2E7D6308", border: "1px solid #2E7D6320" }}>
+                          <span style={{ fontSize: 10, fontWeight: 700, color: "#3F7C61" }}>총평 ({tierLabel}):</span>
+                          <p style={{ fontSize: 10, color: "var(--text-3)", margin: "4px 0 0", whiteSpace: "pre-wrap", lineHeight: 1.6 }}>{r.feedback.substring(0, 500)}{r.feedback.length > 500 ? "..." : ""}</p>
                         </div>
                       )}
 
                       {/* 유료 리포트 업그레이드 버튼 */}
                       {r.simText && (r.feedbackTier === null || r.feedbackTier === 0) && (
-                        <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 8, background: "linear-gradient(135deg, #3b82f608, #f59e0b08)", border: "1px solid #3b82f620" }}>
-                          <div style={{ fontSize: 10, fontWeight: 700, color: "#a1a1aa", marginBottom: 6 }}>📝 더 깊은 분석을 받아보세요</div>
+                        <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 8, background: "linear-gradient(135deg, #3A6EA508, #B87A1408)", border: "1px solid #3A6EA520" }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-3)", marginBottom: 6 }}>📝 더 깊은 분석을 받아보세요</div>
                           <div style={{ display: "flex", gap: 6 }}>
                             {[
-                              { tier: 1, label: "상세 $9", color: "#3b82f6" },
-                              { tier: 2, label: "프리미엄 $20", color: "#f59e0b" },
+                              { tier: 1, label: "상세 $9", color: "#3A6EA5" },
+                              { tier: 2, label: "프리미엄 $20", color: "#B87A14" },
                             ].filter(t => (r.feedbackTier ?? -1) < t.tier).map(t => (
                               <button key={t.tier} onClick={async () => {
                                 try {
@@ -14641,8 +14635,8 @@ RULES:
                               alert("프리미엄 총평이 생성되었습니다!");
                             } catch (e) { alert(e.message || "네트워크 오류"); }
                           }} style={{
-                            padding: "6px 16px", borderRadius: 6, border: "1px solid #f59e0b40",
-                            background: "#f59e0b10", color: "#fde68a", fontSize: 10, fontWeight: 700, cursor: "pointer",
+                            padding: "6px 16px", borderRadius: 6, border: "1px solid #B87A1440",
+                            background: "#B87A1410", color: "#8C6412", fontSize: 10, fontWeight: 700, cursor: "pointer",
                           }}>⬆ 프리미엄 $20으로 업그레이드</button>
                         </div>
                       )}

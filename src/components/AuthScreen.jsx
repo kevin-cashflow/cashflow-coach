@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { signIn, signUp } from "@/lib/auth";
+import { signIn, signUp, sendPasswordReset } from "@/lib/auth";
+import { BrandMark, Illustration } from "./Illustration";
+import styles from "./AuthScreen.module.css";
 
 /**
  * 로그인 / 회원가입 / 게스트 선택 화면
@@ -11,17 +13,22 @@ import { signIn, signUp } from "@/lib/auth";
  * - onAuthSuccess: 로그인/가입 성공 시 호출
  */
 export default function AuthScreen({ onGuestMode, onAuthSuccess }) {
-  const [mode, setMode] = useState("login"); // "login" | "signup"
+  const [mode, setMode] = useState("login"); // "login" | "signup" | "reset"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
+  const [resetSent, setResetSent] = useState(false);
 
-  const handleSubmit = async () => {
+  const resetMessages = () => {
     setError("");
     setInfo("");
+  };
+
+  const handleSubmit = async () => {
+    resetMessages();
 
     // 기본 유효성 검사
     if (!email || !password) {
@@ -76,259 +83,227 @@ export default function AuthScreen({ onGuestMode, onAuthSuccess }) {
     }
   };
 
+  const handleReset = async () => {
+    resetMessages();
+    if (!email.trim()) {
+      setError("가입한 이메일을 입력해주세요.");
+      return;
+    }
+    setLoading(true);
+    try {
+      await sendPasswordReset(email.trim());
+      setResetSent(true);
+      setInfo("재설정 메일을 보냈습니다. 메일함을 확인해 주세요.");
+    } catch (e) {
+      const msg = e?.message || "";
+      if (msg.includes("Failed to fetch") || msg.includes("NetworkError") || msg.includes("fetch")) {
+        setError("서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.");
+      } else if (msg.includes("rate limit") || msg.includes("too many")) {
+        setError("요청이 너무 잦습니다. 잠시 후 다시 시도해주세요.");
+      } else {
+        setError(msg || "재설정 메일을 보내지 못했습니다. 이메일 주소를 확인해주세요.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleKeyDown = (e) => {
-    if (e.key === "Enter" && !loading) handleSubmit();
+    if (e.key !== "Enter" || loading) return;
+    if (mode === "reset") handleReset();
+    else handleSubmit();
+  };
+
+  const goLogin = () => {
+    setMode("login");
+    setResetSent(false);
+    resetMessages();
   };
 
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "#0a0a0f",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      padding: 20,
-    }}>
-      <div style={{
-        width: "100%",
-        maxWidth: 420,
-        background: "#111118",
-        borderRadius: 16,
-        padding: 32,
-        border: "1px solid #27272a",
-      }}>
-        {/* 로고/타이틀 */}
-        <div style={{ textAlign: "center", marginBottom: 24 }}>
-          <div style={{
-            fontSize: 10,
-            fontWeight: 700,
-            color: "#f59e0b",
-            letterSpacing: 2,
-            marginBottom: 4,
-            padding: "4px 10px",
-            background: "#f59e0b20",
-            borderRadius: 6,
-            display: "inline-block",
-          }}>
-            COACHING SIMULATOR
+    <div className={styles.page}>
+      <div className={styles.shell}>
+        {/* ── 데스크톱 왼쪽 패널 ── */}
+        <aside className={styles.hero}>
+          <div className={styles.heroTop}>
+            <BrandMark size={36} />
+            <div>
+              <div className={styles.brandName}>캐쉬플로우 코칭</div>
+              <div className={styles.brandSub}>국제캐쉬플로우강사협회</div>
+            </div>
           </div>
-          <div style={{
-            fontSize: 22,
-            fontWeight: 900,
-            color: "#fafafa",
-            marginTop: 8,
-          }}>
-            캐쉬플로우 코칭
+
+          <div className={styles.heroArt}>
+            <Illustration src="/illustrations/hero-path.webp" className="cf-illust--fade" alt="쥐경주를 벗어나 패스트트랙으로 향하는 보드게임 말" />
           </div>
-          <div style={{ fontSize: 11, color: "#71717a", marginTop: 4 }}>
-            로버트 기요사키 공식 한국 파트너
+
+          <div className={styles.heroCopy}>
+            <h1>
+              쥐경주에서,
+              <br />
+              패스트트랙으로.
+            </h1>
+            <p>
+              24칸을 20턴 동안 굴려 보며 내 선택이 현금흐름을 어떻게 바꾸는지 확인하고,
+              마지막에 AI 코치와 함께 되짚어 봅니다.
+            </p>
           </div>
-        </div>
+        </aside>
 
-        {/* 탭 전환 */}
-        <div style={{ display: "flex", gap: 4, marginBottom: 20 }}>
-          <button
-            onClick={() => { setMode("login"); setError(""); setInfo(""); }}
-            style={{
-              flex: 1,
-              padding: "10px",
-              borderRadius: 8,
-              border: "none",
-              cursor: "pointer",
-              background: mode === "login" ? "#f59e0b" : "#18181b",
-              color: mode === "login" ? "#000" : "#a1a1aa",
-              fontSize: 13,
-              fontWeight: 700,
-            }}
-          >
-            로그인
-          </button>
-          <button
-            onClick={() => { setMode("signup"); setError(""); setInfo(""); }}
-            style={{
-              flex: 1,
-              padding: "10px",
-              borderRadius: 8,
-              border: "none",
-              cursor: "pointer",
-              background: mode === "signup" ? "#f59e0b" : "#18181b",
-              color: mode === "signup" ? "#000" : "#a1a1aa",
-              fontSize: 13,
-              fontWeight: 700,
-            }}
-          >
-            회원가입
-          </button>
-        </div>
-
-        {/* 닉네임 (회원가입만) */}
-        {mode === "signup" && (
-          <div style={{ marginBottom: 12 }}>
-            <label style={{ fontSize: 11, color: "#a1a1aa", marginBottom: 4, display: "block" }}>
-              닉네임
-            </label>
-            <input
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="랭킹에 표시될 이름"
-              style={{
-                width: "100%",
-                padding: "10px 12px",
-                borderRadius: 8,
-                border: "1px solid #27272a",
-                background: "#0a0a0f",
-                color: "#fafafa",
-                fontSize: 13,
-                outline: "none",
-                boxSizing: "border-box",
-              }}
-            />
+        {/* ── 폼 카드 ── */}
+        <div className={styles.card}>
+          <div className={styles.banner}>
+            <Illustration src="/illustrations/hero-path.webp" alt="" />
           </div>
-        )}
 
-        {/* 이메일 */}
-        <div style={{ marginBottom: 12 }}>
-          <label style={{ fontSize: 11, color: "#a1a1aa", marginBottom: 4, display: "block" }}>
-            이메일
-          </label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="you@example.com"
-            autoComplete="email"
-            style={{
-              width: "100%",
-              padding: "10px 12px",
-              borderRadius: 8,
-              border: "1px solid #27272a",
-              background: "#0a0a0f",
-              color: "#fafafa",
-              fontSize: 13,
-              outline: "none",
-              boxSizing: "border-box",
-            }}
-          />
-        </div>
-
-        {/* 비밀번호 */}
-        <div style={{ marginBottom: 16 }}>
-          <label style={{ fontSize: 11, color: "#a1a1aa", marginBottom: 4, display: "block" }}>
-            비밀번호 (6자 이상)
-          </label>
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="••••••••"
-            autoComplete={mode === "signup" ? "new-password" : "current-password"}
-            style={{
-              width: "100%",
-              padding: "10px 12px",
-              borderRadius: 8,
-              border: "1px solid #27272a",
-              background: "#0a0a0f",
-              color: "#fafafa",
-              fontSize: 13,
-              outline: "none",
-              boxSizing: "border-box",
-            }}
-          />
-        </div>
-
-        {/* 에러/안내 메시지 */}
-        {error && (
-          <div style={{
-            padding: 10,
-            borderRadius: 8,
-            background: "#7f1d1d30",
-            border: "1px solid #dc262650",
-            color: "#fca5a5",
-            fontSize: 12,
-            marginBottom: 12,
-          }}>
-            {error}
+          <div className={styles.head}>
+            <div className={styles.badge}>COACHING SIMULATOR</div>
+            <div className={styles.title}>
+              {mode === "reset" ? "비밀번호 재설정" : "캐쉬플로우 코칭"}
+            </div>
+            <div className={styles.subtitle}>
+              {mode === "reset"
+                ? "가입한 이메일로 재설정 링크를 보내 드립니다"
+                : "로버트 기요사키 공식 한국 파트너"}
+            </div>
           </div>
-        )}
-        {info && (
-          <div style={{
-            padding: 10,
-            borderRadius: 8,
-            background: "#14532d30",
-            border: "1px solid #16a34a50",
-            color: "#86efac",
-            fontSize: 12,
-            marginBottom: 12,
-          }}>
-            {info}
-          </div>
-        )}
 
-        {/* 메인 버튼 */}
-        <button
-          onClick={handleSubmit}
-          disabled={loading}
-          style={{
-            width: "100%",
-            padding: "12px",
-            borderRadius: 8,
-            border: "none",
-            background: loading ? "#52525b" : "#f59e0b",
-            color: "#000",
-            fontSize: 14,
-            fontWeight: 800,
-            cursor: loading ? "not-allowed" : "pointer",
-            marginBottom: 12,
-          }}
-        >
-          {loading ? "처리 중..." : mode === "signup" ? "가입하고 시작" : "로그인"}
-        </button>
+          {mode === "reset" ? (
+            <>
+              <button type="button" onClick={goLogin} className={styles.backLink}>
+                ← 로그인으로
+              </button>
 
-        {/* 구분선 */}
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          margin: "16px 0",
-        }}>
-          <div style={{ flex: 1, height: 1, background: "#27272a" }}></div>
-          <span style={{ fontSize: 10, color: "#52525b" }}>또는</span>
-          <div style={{ flex: 1, height: 1, background: "#27272a" }}></div>
-        </div>
+              <div className={styles.field}>
+                <label className={styles.label}>가입한 이메일</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  className={styles.input}
+                />
+              </div>
 
-        {/* 게스트 모드 */}
-        <button
-          onClick={() => onGuestMode?.()}
-          style={{
-            width: "100%",
-            padding: "10px",
-            borderRadius: 8,
-            border: "1px solid #27272a",
-            background: "transparent",
-            color: "#a1a1aa",
-            fontSize: 12,
-            cursor: "pointer",
-          }}
-        >
-          🎲 게스트로 체험하기 (시뮬레이션만)
-        </button>
+              {error && <div className={`${styles.alert} ${styles.alertError}`}>{error}</div>}
+              {info && <div className={`${styles.alert} ${styles.alertInfo}`}>{info}</div>}
 
-        {/* 안내 문구 */}
-        <div style={{
-          marginTop: 16,
-          padding: 10,
-          borderRadius: 6,
-          background: "#18181b",
-          fontSize: 10,
-          color: "#71717a",
-          lineHeight: 1.5,
-        }}>
-          💡 게스트 모드는 시뮬레이션만 체험 가능하며 기록이 저장되지 않습니다.
-          플레이/대회 모드와 랭킹 참여를 위해서는 회원가입해주세요.
+              <button
+                type="button"
+                onClick={handleReset}
+                disabled={loading}
+                className={`${styles.primary} ${loading ? styles.primaryDisabled : ""}`}
+              >
+                {loading ? "보내는 중..." : resetSent ? "재설정 메일 다시 받기" : "재설정 메일 받기"}
+              </button>
+
+              {resetSent && (
+                <div className={styles.note}>
+                  📮 메일의 링크를 누르면 새 비밀번호를 정할 수 있어요. 메일이 보이지 않으면 스팸함도
+                  함께 확인해 주세요.
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className={styles.tabs}>
+                <button
+                  type="button"
+                  onClick={() => { setMode("login"); resetMessages(); }}
+                  className={`${styles.tab} ${mode === "login" ? styles.tabActive : ""}`}
+                >
+                  로그인
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMode("signup"); resetMessages(); }}
+                  className={`${styles.tab} ${mode === "signup" ? styles.tabActive : ""}`}
+                >
+                  회원가입
+                </button>
+              </div>
+
+              {mode === "signup" && (
+                <div className={styles.field}>
+                  <label className={styles.label}>닉네임</label>
+                  <input
+                    type="text"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder="랭킹에 표시될 이름"
+                    className={styles.input}
+                  />
+                </div>
+              )}
+
+              <div className={styles.field}>
+                <label className={styles.label}>이메일</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  className={styles.input}
+                />
+              </div>
+
+              <div className={styles.field}>
+                <div className={styles.labelRow}>
+                  <label className={styles.label}>비밀번호 (6자 이상)</label>
+                  {mode === "login" && (
+                    <button
+                      type="button"
+                      onClick={() => { setMode("reset"); setResetSent(false); resetMessages(); }}
+                      className={styles.linkButton}
+                    >
+                      비밀번호를 잊으셨나요?
+                    </button>
+                  )}
+                </div>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="••••••••"
+                  autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                  className={styles.input}
+                />
+              </div>
+
+              {error && <div className={`${styles.alert} ${styles.alertError}`}>{error}</div>}
+              {info && <div className={`${styles.alert} ${styles.alertInfo}`}>{info}</div>}
+
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={loading}
+                className={`${styles.primary} ${loading ? styles.primaryDisabled : ""}`}
+              >
+                {loading ? "처리 중..." : mode === "signup" ? "가입하고 시작" : "로그인"}
+              </button>
+
+              <div className={styles.divider}>
+                <div className={styles.dividerLine} />
+                <span className={styles.dividerText}>또는</span>
+                <div className={styles.dividerLine} />
+              </div>
+
+              <button type="button" onClick={() => onGuestMode?.()} className={styles.guest}>
+                🎲 게스트로 체험하기 (시뮬레이션만)
+              </button>
+
+              <div className={styles.note}>
+                💡 게스트 모드는 시뮬레이션만 체험 가능하며 기록이 저장되지 않습니다. 플레이·대회
+                모드와 랭킹 참여를 위해서는 회원가입해주세요.
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

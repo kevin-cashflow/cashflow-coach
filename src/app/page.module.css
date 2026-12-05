@@ -1,5 +1,5 @@
 .page {
-  --background: #fafafa;
+  --background: var(--text-1);
   --foreground: #fff;
 
   --text-primary: #000;
@@ -136,7 +136,7 @@ a.secondary {
     --text-secondary: #999;
 
     --button-primary-hover: #ccc;
-    --button-secondary-hover: #1a1a1a;
-    --button-secondary-border: #1a1a1a;
+    --button-secondary-hover: var(--surface-3);
+    --button-secondary-border: var(--surface-3);
   }
 }

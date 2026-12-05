@@ -57,7 +57,7 @@ export function TierProgressCard({ playCount }) {
     <div style={{
       padding: 16,
       borderRadius: 12,
-      background: `linear-gradient(135deg, ${current.bgColor}, #111118)`,
+      background: `linear-gradient(135deg, ${current.bgColor}, var(--surface))`,
       border: `1px solid ${current.color}40`,
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
@@ -66,7 +66,7 @@ export function TierProgressCard({ playCount }) {
           <div style={{ fontSize: 18, fontWeight: 900, color: current.color }}>
             {current.name}
           </div>
-          <div style={{ fontSize: 11, color: "#a1a1aa", marginTop: 2 }}>
+          <div style={{ fontSize: 11, color: "var(--text-3)", marginTop: 2 }}>
             {playCount || 0}회 플레이
           </div>
         </div>
@@ -78,7 +78,7 @@ export function TierProgressCard({ playCount }) {
           <div style={{
             height: 6,
             borderRadius: 3,
-            background: "#27272a",
+            background: "var(--border)",
             overflow: "hidden",
             marginBottom: 8,
           }}>
@@ -95,10 +95,10 @@ export function TierProgressCard({ playCount }) {
             alignItems: "center",
             gap: 6,
             fontSize: 11,
-            color: "#a1a1aa",
+            color: "var(--text-3)",
           }}>
             <span>{next.icon}</span>
-            <span>{next.name}까지 <strong style={{ color: "#fafafa" }}>{remaining}회</strong> 남음</span>
+            <span>{next.name}까지 <strong style={{ color: "var(--text-1)" }}>{remaining}회</strong> 남음</span>
           </div>
         </>
       )}

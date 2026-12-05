@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import TierBadge, { TierProgressCard } from "./TierBadge";
 import CoachBadge from "./CoachBadge";
 import { calculateTier } from "@/lib/tier";
+import { Illustration } from "./Illustration";
 
 /**
  * 🏅 랭킹 탭 (Phase B Day 2)
@@ -111,24 +112,24 @@ export default function RankingTab({ authUser }) {
   const myInTop10 = myRank >= 0 && myRank < 10;
 
   const rankInfo = {
-    passion: { icon: "🔥", name: "열정상", color: "#ef4444", desc: "가장 많이 플레이한 분" },
-    speed:   { icon: "⚡", name: "스피드상", color: "#3b82f6", desc: "가장 빠르게 탈출한 분" },
-    wealth:  { icon: "💎", name: "부자상", color: "#a855f7", desc: "가장 높은 패시브인컴 달성" },
+    passion: { icon: "🔥", name: "열정상", color: "#C0392B", desc: "가장 많이 플레이한 분" },
+    speed:   { icon: "⚡", name: "스피드상", color: "#3A6EA5", desc: "가장 빠르게 탈출한 분" },
+    wealth:  { icon: "💎", name: "부자상", color: "#7C5AA6", desc: "가장 높은 패시브인컴 달성" },
   };
   const currentRank = rankInfo[rankTab];
   const modeInfo = {
-    play: { icon: "🎮", name: "플레이 모드", color: "#22c55e" },
-    contest: { icon: "🏆", name: "대회 모드", color: "#dc2626" },
+    play: { icon: "🎮", name: "플레이 모드", color: "#2E7D63" },
+    contest: { icon: "🏆", name: "대회 모드", color: "#AD3427" },
   };
   const currentMode = modeInfo[modeTab];
 
   return (
     <div style={{ maxWidth: 560, margin: "0 auto", padding: "20px 16px" }}>
       <div style={{ marginBottom: 16 }}>
-        <h2 style={{ fontSize: 20, fontWeight: 900, color: "#fafafa", margin: "0 0 4px 0" }}>
+        <h2 style={{ fontSize: 20, fontWeight: 900, color: "var(--text-1)", margin: "0 0 4px 0" }}>
           🏅 랭킹
         </h2>
-        <p style={{ fontSize: 12, color: "#71717a", margin: 0 }}>
+        <p style={{ fontSize: 12, color: "var(--text-2)", margin: 0 }}>
           TOP 10 순위와 내 위치를 확인하세요
         </p>
       </div>
@@ -149,9 +150,9 @@ export default function RankingTab({ authUser }) {
             padding: "10px",
             borderRadius: 8,
             border: "1px solid",
-            borderColor: modeTab === "play" ? modeInfo.play.color : "#27272a",
-            background: modeTab === "play" ? `${modeInfo.play.color}20` : "#111118",
-            color: modeTab === "play" ? modeInfo.play.color : "#71717a",
+            borderColor: modeTab === "play" ? modeInfo.play.color : "var(--border)",
+            background: modeTab === "play" ? `${modeInfo.play.color}20` : "var(--surface)",
+            color: modeTab === "play" ? modeInfo.play.color : "var(--text-2)",
             cursor: "pointer",
             fontSize: 12,
             fontWeight: 700,
@@ -166,9 +167,9 @@ export default function RankingTab({ authUser }) {
             padding: "10px",
             borderRadius: 8,
             border: "1px solid",
-            borderColor: modeTab === "contest" ? modeInfo.contest.color : "#27272a",
-            background: modeTab === "contest" ? `${modeInfo.contest.color}20` : "#111118",
-            color: modeTab === "contest" ? modeInfo.contest.color : "#71717a",
+            borderColor: modeTab === "contest" ? modeInfo.contest.color : "var(--border)",
+            background: modeTab === "contest" ? `${modeInfo.contest.color}20` : "var(--surface)",
+            color: modeTab === "contest" ? modeInfo.contest.color : "var(--text-2)",
             cursor: "pointer",
             fontSize: 12,
             fontWeight: 700,
@@ -190,8 +191,8 @@ export default function RankingTab({ authUser }) {
               borderRadius: 6,
               border: "none",
               background: rankTab === key ? `${info.color}20` : "transparent",
-              borderBottom: rankTab === key ? `2px solid ${info.color}` : "2px solid #27272a",
-              color: rankTab === key ? info.color : "#52525b",
+              borderBottom: rankTab === key ? `2px solid ${info.color}` : "2px solid var(--border)",
+              color: rankTab === key ? info.color : "var(--text-3b)",
               cursor: "pointer",
               fontSize: 11,
               fontWeight: 700,
@@ -206,22 +207,22 @@ export default function RankingTab({ authUser }) {
       <div style={{
         padding: 10,
         borderRadius: 8,
-        background: "#111118",
-        border: "1px solid #27272a",
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
         marginBottom: 14,
         textAlign: "center",
         fontSize: 11,
-        color: "#a1a1aa",
+        color: "var(--text-3)",
       }}>
         {currentMode.icon} {currentMode.name} · {currentRank.icon} {currentRank.name}
-        <div style={{ fontSize: 10, color: "#71717a", marginTop: 2 }}>
+        <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 2 }}>
           {currentRank.desc}
         </div>
       </div>
 
       {/* 랭킹 리스트 */}
       {loading && (
-        <div style={{ textAlign: "center", padding: 40, color: "#71717a", fontSize: 13 }}>
+        <div style={{ textAlign: "center", padding: 40, color: "var(--text-2)", fontSize: 13 }}>
           불러오는 중...
         </div>
       )}
@@ -230,9 +231,9 @@ export default function RankingTab({ authUser }) {
         <div style={{
           padding: 14,
           borderRadius: 10,
-          background: "#7f1d1d30",
-          border: "1px solid #dc262650",
-          color: "#fca5a5",
+          background: "#9E443630",
+          border: "1px solid #AD342750",
+          color: "#B4574A",
           fontSize: 12,
         }}>
           {error}
@@ -243,15 +244,17 @@ export default function RankingTab({ authUser }) {
         <div style={{
           padding: 40,
           borderRadius: 12,
-          background: "#111118",
-          border: "1px solid #27272a",
+          background: "var(--surface)",
+          border: "1px solid var(--border)",
           textAlign: "center",
         }}>
-          <div style={{ fontSize: 32, marginBottom: 12 }}>🏅</div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: "#a1a1aa", marginBottom: 6 }}>
+          <div style={{ width: 140, maxWidth: "46%", margin: "-4px auto 10px" }}>
+            <Illustration src="/illustrations/asset-tree.webp" className="cf-illust--fade" alt="" />
+          </div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-2)", marginBottom: 6 }}>
             아직 랭킹 데이터가 없습니다
           </div>
-          <div style={{ fontSize: 11, color: "#71717a" }}>
+          <div style={{ fontSize: 11, color: "var(--text-2)" }}>
             {modeTab === "play"
               ? "플레이 모드에서 게임을 저장하면 랭킹에 등재됩니다"
               : "🏆 대회 모드에서 게임을 완료하면 랭킹에 등재됩니다"}
@@ -271,8 +274,8 @@ export default function RankingTab({ authUser }) {
                 style={{
                   padding: "10px 12px",
                   borderRadius: 8,
-                  background: isMe ? "#1e3a8a30" : "#111118",
-                  border: `1px solid ${isMe ? "#3b82f680" : "#27272a"}`,
+                  background: isMe ? "#2F5F8F30" : "var(--surface)",
+                  border: `1px solid ${isMe ? "#3A6EA580" : "var(--border)"}`,
                   display: "flex",
                   alignItems: "center",
                   gap: 10,
@@ -281,7 +284,7 @@ export default function RankingTab({ authUser }) {
                 <div style={{
                   fontSize: idx < 3 ? 20 : 14,
                   fontWeight: 800,
-                  color: idx < 3 ? "#fde68a" : "#71717a",
+                  color: idx < 3 ? "#8C6412" : "var(--text-2)",
                   minWidth: 30,
                   textAlign: "center",
                 }}>
@@ -293,16 +296,16 @@ export default function RankingTab({ authUser }) {
                   <div style={{
                     fontSize: 13,
                     fontWeight: 800,
-                    color: isMe ? "#93c5fd" : "#fafafa",
+                    color: isMe ? "#4A76A0" : "var(--text-1)",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                     whiteSpace: "nowrap",
                   }}>
                     {s.display_name}
-                    {isMe && <span style={{ fontSize: 10, color: "#93c5fd", marginLeft: 4 }}>(나)</span>}
+                    {isMe && <span style={{ fontSize: 10, color: "#4A76A0", marginLeft: 4 }}>(나)</span>}
                   </div>
                   {s.latest_job && (
-                    <div style={{ fontSize: 10, color: "#71717a" }}>
+                    <div style={{ fontSize: 10, color: "var(--text-2)" }}>
                       {s.latest_job}
                     </div>
                   )}
@@ -323,12 +326,12 @@ export default function RankingTab({ authUser }) {
 
       {/* 10위 밖 내 순위 */}
       {!loading && !error && myStats && myRank >= 10 && (
-        <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px dashed #27272a" }}>
+        <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px dashed var(--border)" }}>
           <div style={{
             padding: "10px 12px",
             borderRadius: 8,
-            background: "#1e3a8a30",
-            border: "1px solid #3b82f680",
+            background: "#2F5F8F30",
+            border: "1px solid #3A6EA580",
             display: "flex",
             alignItems: "center",
             gap: 10,
@@ -336,7 +339,7 @@ export default function RankingTab({ authUser }) {
             <div style={{
               fontSize: 14,
               fontWeight: 800,
-              color: "#93c5fd",
+              color: "#4A76A0",
               minWidth: 30,
               textAlign: "center",
             }}>
@@ -345,7 +348,7 @@ export default function RankingTab({ authUser }) {
             <TierBadge tierKey={calculateTier(myStats.total_plays || 0)} size="sm" />
             {myStats.credential && <CoachBadge credential={myStats.credential} size="sm" showName={true} />}
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 13, fontWeight: 800, color: "#93c5fd" }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#4A76A0" }}>
                 {myStats.display_name} <span style={{ fontSize: 10 }}>(나)</span>
               </div>
             </div>
@@ -367,11 +370,11 @@ export default function RankingTab({ authUser }) {
           marginTop: 10,
           padding: 12,
           borderRadius: 8,
-          background: "#18181b",
-          border: "1px dashed #52525b",
+          background: "var(--surface-2)",
+          border: "1px dashed var(--text-3b)",
           textAlign: "center",
           fontSize: 11,
-          color: "#71717a",
+          color: "var(--text-2)",
         }}>
           💡 아직 이 랭킹에 등재되지 않았습니다.
           <br/>

@@ -70,15 +70,15 @@ export default function TierGuide({ userStats }) {
       <div style={{
         padding: 20,
         borderRadius: 12,
-        background: "#111118",
-        border: "1px solid #27272a",
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
         textAlign: "center",
       }}>
         <div style={{ fontSize: 32, marginBottom: 8 }}>🎮</div>
-        <div style={{ fontSize: 14, fontWeight: 700, color: "#fafafa", marginBottom: 4 }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-1)", marginBottom: 4 }}>
           아직 플레이 기록이 없습니다
         </div>
-        <div style={{ fontSize: 12, color: "#71717a" }}>
+        <div style={{ fontSize: 12, color: "var(--text-2)" }}>
           첫 게임을 시작하고 🥉 브론즈 티어를 달성하세요!
         </div>
       </div>
@@ -91,44 +91,44 @@ export default function TierGuide({ userStats }) {
       <div style={{
         padding: 16,
         borderRadius: 12,
-        background: "#111118",
-        border: "1px solid #27272a",
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
         marginBottom: 14,
       }}>
-        <div style={{ fontSize: 13, fontWeight: 800, color: "#fafafa", marginBottom: 12 }}>
+        <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)", marginBottom: 12 }}>
           📊 내 현황
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
           <div style={{
             padding: 10,
-            background: "#18181b",
+            background: "var(--surface-2)",
             borderRadius: 8,
             textAlign: "center",
           }}>
-            <div style={{ fontSize: 10, color: "#71717a", marginBottom: 4 }}>총 플레이</div>
-            <div style={{ fontSize: 18, fontWeight: 900, color: "#86efac" }}>
+            <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 4 }}>총 플레이</div>
+            <div style={{ fontSize: 18, fontWeight: 900, color: "#3F7C61" }}>
               {playCount}회
             </div>
           </div>
           <div style={{
             padding: 10,
-            background: "#18181b",
+            background: "var(--surface-2)",
             borderRadius: 8,
             textAlign: "center",
           }}>
-            <div style={{ fontSize: 10, color: "#71717a", marginBottom: 4 }}>대회 참가</div>
-            <div style={{ fontSize: 18, fontWeight: 900, color: "#fca5a5" }}>
+            <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 4 }}>대회 참가</div>
+            <div style={{ fontSize: 18, fontWeight: 900, color: "#B4574A" }}>
               {contestCount}회
             </div>
           </div>
           <div style={{
             padding: 10,
-            background: "#18181b",
+            background: "var(--surface-2)",
             borderRadius: 8,
             textAlign: "center",
           }}>
-            <div style={{ fontSize: 10, color: "#71717a", marginBottom: 4 }}>상위</div>
-            <div style={{ fontSize: 18, fontWeight: 900, color: "#c4b5fd" }}>
+            <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 4 }}>상위</div>
+            <div style={{ fontSize: 18, fontWeight: 900, color: "#7E6FB0" }}>
               {topPercent !== null ? `${topPercent}%` : "-"}
             </div>
           </div>
@@ -138,13 +138,13 @@ export default function TierGuide({ userStats }) {
           <div style={{
             marginTop: 12,
             padding: 10,
-            background: "#18181b",
+            background: "var(--surface-2)",
             borderRadius: 8,
             textAlign: "center",
           }}>
-            <div style={{ fontSize: 11, color: "#a1a1aa" }}>
+            <div style={{ fontSize: 11, color: "var(--text-3)" }}>
               {next.icon} <strong style={{ color: next.color }}>{next.name}</strong>
-              까지 <strong style={{ color: "#fafafa" }}>{remaining}회</strong> 남음
+              까지 <strong style={{ color: "var(--text-1)" }}>{remaining}회</strong> 남음
             </div>
           </div>
         )}
@@ -154,13 +154,13 @@ export default function TierGuide({ userStats }) {
       <div style={{
         padding: 16,
         borderRadius: 12,
-        background: "#111118",
-        border: "1px solid #27272a",
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
       }}>
-        <div style={{ fontSize: 13, fontWeight: 800, color: "#fafafa", marginBottom: 4 }}>
+        <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)", marginBottom: 4 }}>
           🏆 티어 안내
         </div>
-        <div style={{ fontSize: 11, color: "#71717a", marginBottom: 14 }}>
+        <div style={{ fontSize: 11, color: "var(--text-2)", marginBottom: 14 }}>
           플레이할수록 티어가 올라갑니다. 각 티어를 클릭하면 상세 정보를 볼 수 있어요.
         </div>
 
@@ -178,8 +178,8 @@ export default function TierGuide({ userStats }) {
                   style={{
                     padding: "10px 12px",
                     borderRadius: 8,
-                    background: isCurrent ? tier.bgColor : "#18181b",
-                    border: isCurrent ? `2px solid ${tier.color}` : "1px solid #27272a",
+                    background: isCurrent ? tier.bgColor : "var(--surface-2)",
+                    border: isCurrent ? `2px solid ${tier.color}` : "1px solid var(--border)",
                     cursor: "pointer",
                     transition: "all 0.2s",
                     opacity: isAchieved ? 1 : 0.5,
@@ -191,7 +191,7 @@ export default function TierGuide({ userStats }) {
                       <div style={{
                         fontSize: 13,
                         fontWeight: 800,
-                        color: isCurrent ? tier.color : "#fafafa",
+                        color: isCurrent ? tier.color : "var(--text-1)",
                       }}>
                         {tier.name}
                         {isCurrent && (
@@ -211,13 +211,13 @@ export default function TierGuide({ userStats }) {
                           <span style={{
                             marginLeft: 8,
                             fontSize: 10,
-                            color: "#71717a",
+                            color: "var(--text-2)",
                           }}>
                             🔒
                           </span>
                         )}
                       </div>
-                      <div style={{ fontSize: 10, color: "#71717a" }}>
+                      <div style={{ fontSize: 10, color: "var(--text-2)" }}>
                         {tier.maxCount === Infinity 
                           ? `${tier.minCount}회+` 
                           : `${tier.minCount}~${tier.maxCount}회`}
@@ -225,7 +225,7 @@ export default function TierGuide({ userStats }) {
                     </div>
                     <div style={{
                       fontSize: 10,
-                      color: "#71717a",
+                      color: "var(--text-2)",
                       transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)",
                       transition: "transform 0.2s",
                     }}>
@@ -239,7 +239,7 @@ export default function TierGuide({ userStats }) {
                   <div style={{
                     marginTop: 4,
                     padding: 12,
-                    background: "#0a0a0f",
+                    background: "var(--bg)",
                     borderRadius: 8,
                     border: `1px solid ${tier.color}30`,
                   }}>
@@ -255,7 +255,7 @@ export default function TierGuide({ userStats }) {
                     <div style={{ marginBottom: 8 }}>
                       <div style={{
                         fontSize: 10,
-                        color: "#71717a",
+                        color: "var(--text-2)",
                         marginBottom: 4,
                         fontWeight: 700,
                       }}>
@@ -265,7 +265,7 @@ export default function TierGuide({ userStats }) {
                         {tier.learningPoints.map((point, i) => (
                           <li key={i} style={{
                             fontSize: 11,
-                            color: "#d4d4d8",
+                            color: "var(--text-body)",
                             lineHeight: 1.6,
                           }}>
                             {point}
@@ -277,7 +277,7 @@ export default function TierGuide({ userStats }) {
                     <div>
                       <div style={{
                         fontSize: 10,
-                        color: "#71717a",
+                        color: "var(--text-2)",
                         marginBottom: 4,
                         fontWeight: 700,
                       }}>
@@ -287,7 +287,7 @@ export default function TierGuide({ userStats }) {
                         {tier.recommendations.map((rec, i) => (
                           <li key={i} style={{
                             fontSize: 11,
-                            color: "#d4d4d8",
+                            color: "var(--text-body)",
                             lineHeight: 1.6,
                           }}>
                             {rec}

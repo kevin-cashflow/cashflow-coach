@@ -94,32 +94,32 @@ export default function SharePage() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "#0a0a0f",
-        color: "#fafafa",
+        background: "var(--bg)",
+        color: "var(--text-1)",
         fontFamily: "system-ui, -apple-system, sans-serif",
         padding: 20,
       }}>
         <div style={{
           maxWidth: 400, textAlign: "center",
           padding: 30, borderRadius: 16,
-          background: "#1a1a24", border: "1px solid #27272a",
+          background: "var(--surface-2)", border: "1px solid var(--border)",
         }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>🌐</div>
-          <h2 style={{ fontSize: 18, marginBottom: 12, color: "#fafafa" }}>
+          <h2 style={{ fontSize: 18, marginBottom: 12, color: "var(--text-1)" }}>
             외부 브라우저에서 열어주세요
           </h2>
-          <p style={{ fontSize: 13, color: "#a1a1aa", marginBottom: 16, lineHeight: 1.6 }}>
+          <p style={{ fontSize: 13, color: "var(--text-3)", marginBottom: 16, lineHeight: 1.6 }}>
             현재 인앱브라우저에서는 정상 표시가 어렵습니다.<br />
             아래 방법으로 외부 브라우저(Chrome/Safari)에서 열어주세요.
           </p>
           <div style={{
             padding: 14, borderRadius: 8, marginBottom: 16,
-            background: "#0a0a0f", border: "1px solid #27272a",
-            fontSize: 12, color: "#d4d4d8", textAlign: "left", lineHeight: 1.8,
+            background: "var(--bg)", border: "1px solid var(--border)",
+            fontSize: 12, color: "var(--text-body)", textAlign: "left", lineHeight: 1.8,
           }}>
-            <strong style={{ color: "#fde68a" }}>📱 안드로이드:</strong><br />
+            <strong style={{ color: "#8C6412" }}>📱 안드로이드:</strong><br />
             우측 상단 <strong>⋮</strong> → <strong>다른 브라우저로 열기</strong><br /><br />
-            <strong style={{ color: "#fde68a" }}>🍎 아이폰:</strong><br />
+            <strong style={{ color: "#8C6412" }}>🍎 아이폰:</strong><br />
             우측 하단 <strong>나침반(⊕)</strong> 아이콘 → <strong>Safari로 열기</strong>
           </div>
           <button
@@ -137,7 +137,7 @@ export default function SharePage() {
             }}
             style={{
               padding: "10px 20px", borderRadius: 8,
-              background: "#3b82f6", color: "#fff", border: "none",
+              background: "#3A6EA5", color: "#fff", border: "none",
               fontSize: 13, fontWeight: 600, cursor: "pointer",
             }}
           >
@@ -156,13 +156,13 @@ export default function SharePage() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "#0a0a0f",
-        color: "#fafafa",
+        background: "var(--bg)",
+        color: "var(--text-1)",
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}>
         <div style={{ textAlign: "center" }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>⏳</div>
-          <div style={{ fontSize: 14, color: "#a1a1aa" }}>공유 디브리핑 불러오는 중...</div>
+          <div style={{ fontSize: 14, color: "var(--text-3)" }}>공유 디브리핑 불러오는 중...</div>
         </div>
       </div>
     );
@@ -176,28 +176,29 @@ export default function SharePage() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "#0a0a0f",
-        color: "#fafafa",
+        background: "var(--bg)",
+        color: "var(--text-1)",
         fontFamily: "system-ui, -apple-system, sans-serif",
         padding: 20,
       }}>
         <div style={{
           maxWidth: 400, textAlign: "center",
           padding: 30, borderRadius: 16,
-          background: "#1a1a24", border: "1px solid #27272a",
+          background: "var(--surface-2)", border: "1px solid var(--border)",
         }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>😕</div>
-          <h2 style={{ fontSize: 18, marginBottom: 12, color: "#fafafa" }}>
+          <h2 style={{ fontSize: 18, marginBottom: 12, color: "var(--text-1)" }}>
             공유 링크를 찾을 수 없습니다
           </h2>
-          <p style={{ fontSize: 13, color: "#a1a1aa", marginBottom: 20 }}>
+          <p style={{ fontSize: 13, color: "var(--text-3)", marginBottom: 20 }}>
             {error}
           </p>
           <a href="/" style={{
             display: "inline-block",
             padding: "10px 20px", borderRadius: 8,
-            background: "#3b82f6", color: "#fff",
-            textDecoration: "none", fontSize: 13, fontWeight: 600,
+            background: "linear-gradient(135deg, #35786a, #2e6f5e)", color: "#fff",
+            textDecoration: "none", fontSize: 13, fontWeight: 700,
+            boxShadow: "0 14px 26px -18px rgba(46, 111, 94, 0.9)",
           }}>
             캐쉬플로우 코치 홈으로
           </a>
@@ -219,8 +220,8 @@ export default function SharePage() {
   return (
     <div style={{
       minHeight: "100vh",
-      background: "linear-gradient(180deg, #0a0a0f 0%, #1a1a24 100%)",
-      color: "#fafafa",
+      background: "linear-gradient(180deg, var(--bg) 0%, var(--surface-2) 100%)",
+      color: "var(--text-1)",
       fontFamily: "system-ui, -apple-system, sans-serif",
       padding: "20px 16px 60px",
     }}>
@@ -229,29 +230,29 @@ export default function SharePage() {
         {/* 헤더 */}
         <div style={{
           padding: "20px 24px", borderRadius: 16, marginBottom: 20,
-          background: "#1a1a24", border: "1px solid #27272a",
+          background: "var(--surface-2)", border: "1px solid var(--border)",
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
             <div style={{
               width: 40, height: 40, borderRadius: 10,
-              background: "linear-gradient(135deg, #3b82f6, #8b5cf6)",
+              background: "linear-gradient(135deg, #3A6EA5, #6B5AA6)",
               display: "flex", alignItems: "center", justifyContent: "center",
               fontSize: 20,
             }}>📊</div>
             <div>
-              <div style={{ fontSize: 11, color: "#a1a1aa", letterSpacing: 2, fontWeight: 600 }}>
+              <div style={{ fontSize: 11, color: "var(--text-3)", letterSpacing: 2, fontWeight: 600 }}>
                 CASHFLOW COACH
               </div>
-              <div style={{ fontSize: 11, color: "#71717a" }}>
+              <div style={{ fontSize: 11, color: "var(--text-2)" }}>
                 국제캐쉬플로우강사협회
               </div>
             </div>
           </div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: "#fafafa", margin: "0 0 6px" }}>
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: "var(--text-1)", margin: "0 0 6px" }}>
             {tierLabel}
           </h1>
-          <div style={{ fontSize: 12, color: "#a1a1aa" }}>
-            <strong style={{ color: "#fde68a" }}>{share.nickname}</strong>님의 디브리핑
+          <div style={{ fontSize: 12, color: "var(--text-3)" }}>
+            <strong style={{ color: "#8C6412" }}>{share.nickname}</strong>님의 디브리핑
             {share.date_played && ` · ${share.date_played}`}
             {share.version && ` · ${share.version}`}
             {share.job && ` · ${share.job}`}
@@ -264,8 +265,8 @@ export default function SharePage() {
         {personaImageUrl && share.feedback_tier !== 2 && (
           <div style={{
             padding: "20px 24px", borderRadius: 16, marginBottom: 20,
-            background: "linear-gradient(135deg, #fde68a08, #f59e0b08)",
-            border: "1px solid #fde68a30",
+            background: "linear-gradient(135deg, #8C641208, #B87A1408)",
+            border: "1px solid #8C641230",
             display: "flex", alignItems: "center", gap: 16,
           }}>
             <img
@@ -274,10 +275,10 @@ export default function SharePage() {
               style={{ width: 80, height: 80, borderRadius: 12 }}
             />
             <div>
-              <div style={{ fontSize: 11, color: "#a1a1aa", marginBottom: 4 }}>
+              <div style={{ fontSize: 11, color: "var(--text-3)", marginBottom: 4 }}>
                 🎭 진단된 재무 페르소나
               </div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: "#fde68a" }}>
+              <div style={{ fontSize: 18, fontWeight: 700, color: "#8C6412" }}>
                 {share.persona_name || "(진단 결과)"}
               </div>
             </div>
@@ -302,10 +303,10 @@ export default function SharePage() {
                 // 요약/상세: plain text
                 <div style={{
                   padding: "24px 24px", borderRadius: 16,
-                  background: "#111118", border: "1px solid #27272a",
+                  background: "var(--surface)", border: "1px solid var(--border)",
                 }}>
                   <div style={{
-                    fontSize: 13, lineHeight: 1.9, color: "#d4d4d8",
+                    fontSize: 13, lineHeight: 1.9, color: "var(--text-body)",
                     whiteSpace: "pre-wrap", wordBreak: "break-word",
                   }}>
                     {cleanedText}
@@ -332,12 +333,12 @@ export default function SharePage() {
         {share.analysis?.lessons && Array.isArray(share.analysis.lessons) && share.analysis.lessons.length > 0 && (
           <div style={{
             padding: "20px 24px", borderRadius: 16, marginBottom: 20,
-            background: "#111118", border: "1px solid #27272a",
+            background: "var(--surface)", border: "1px solid var(--border)",
           }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "#fafafa", marginBottom: 14 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-1)", marginBottom: 14 }}>
               💡 이 게임이 가르쳐 준 5가지
             </div>
-            <ol style={{ margin: 0, paddingLeft: 20, color: "#d4d4d8", fontSize: 13, lineHeight: 1.8 }}>
+            <ol style={{ margin: 0, paddingLeft: 20, color: "var(--text-body)", fontSize: 13, lineHeight: 1.8 }}>
               {share.analysis.lessons.map((lesson, i) => (
                 <li key={i} style={{ marginBottom: 8 }}>{lesson}</li>
               ))}
@@ -348,17 +349,17 @@ export default function SharePage() {
         {/* 푸터 CTA */}
         <div style={{
           padding: "20px 24px", borderRadius: 16,
-          background: "linear-gradient(135deg, #3b82f615, #8b5cf615)",
-          border: "1px solid #3b82f640",
+          background: "linear-gradient(135deg, #3A6EA515, #6B5AA615)",
+          border: "1px solid #3A6EA540",
           textAlign: "center",
         }}>
-          <div style={{ fontSize: 13, color: "#a1a1aa", marginBottom: 12 }}>
+          <div style={{ fontSize: 13, color: "var(--text-3)", marginBottom: 12 }}>
             나도 캐쉬플로우 게임으로 재무 페르소나 진단 받아보기
           </div>
           <a href="/" style={{
             display: "inline-block",
             padding: "12px 28px", borderRadius: 10,
-            background: "linear-gradient(135deg, #3b82f6, #8b5cf6)",
+            background: "linear-gradient(135deg, #3A6EA5, #6B5AA6)",
             color: "#fff",
             textDecoration: "none",
             fontSize: 14, fontWeight: 700,
@@ -368,7 +369,7 @@ export default function SharePage() {
         </div>
 
         {/* 출처 */}
-        <div style={{ marginTop: 30, textAlign: "center", fontSize: 10, color: "#52525b" }}>
+        <div style={{ marginTop: 30, textAlign: "center", fontSize: 10, color: "var(--text-3b)" }}>
           국제캐쉬플로우강사협회 · 대표 정윤후<br />
           Robert Kiyosaki Official Korea & Japan Partner
           {share.view_count > 0 && ` · 조회수 ${share.view_count}`}

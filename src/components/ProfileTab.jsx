@@ -7,6 +7,7 @@ import CoachCodeModal from "./CoachCodeModal";
 import { TierProgressCard } from "./TierBadge";
 import TierGuide from "./TierGuide";
 import MyHistoryTab from "./MyHistoryTab";
+import { BrandMark } from "./Illustration";
 
 /**
  * 👤 프로필 탭 (Phase B Day 2)
@@ -232,7 +233,7 @@ export default function ProfileTab({ authUser }) {
 
   if (loading) {
     return (
-      <div style={{ maxWidth: 560, margin: "0 auto", padding: "40px 16px", textAlign: "center", color: "#71717a", fontSize: 13 }}>
+      <div style={{ maxWidth: 560, margin: "0 auto", padding: "40px 16px", textAlign: "center", color: "var(--text-2)", fontSize: 13 }}>
         프로필 불러오는 중...
       </div>
     );
@@ -244,9 +245,9 @@ export default function ProfileTab({ authUser }) {
         <div style={{
           padding: 16,
           borderRadius: 10,
-          background: "#7f1d1d30",
-          border: "1px solid #dc262650",
-          color: "#fca5a5",
+          background: "#9E443630",
+          border: "1px solid #AD342750",
+          color: "#B4574A",
           fontSize: 12,
         }}>
           ❌ {error}
@@ -264,9 +265,9 @@ export default function ProfileTab({ authUser }) {
         <div style={{
           padding: 10,
           borderRadius: 8,
-          background: "#14532d30",
-          border: "1px solid #16a34a50",
-          color: "#86efac",
+          background: "#2E6F5E30",
+          border: "1px solid #27695150",
+          color: "#3F7C61",
           fontSize: 12,
           marginBottom: 14,
         }}>
@@ -275,26 +276,29 @@ export default function ProfileTab({ authUser }) {
       )}
 
       {/* 헤더 */}
-      <div style={{ marginBottom: 20 }}>
-        <h2 style={{ fontSize: 20, fontWeight: 900, color: "#fafafa", margin: "0 0 4px 0" }}>
-          👤 내 프로필
-        </h2>
-        <p style={{ fontSize: 12, color: "#71717a", margin: 0 }}>
-          계정 정보와 자격을 관리하세요
-        </p>
+      <div style={{ marginBottom: 20, display: "flex", alignItems: "center", gap: 10 }}>
+        <BrandMark size={38} />
+        <div>
+          <h2 style={{ fontSize: 20, fontWeight: 900, color: "var(--text-1)", margin: "0 0 3px 0" }}>
+            내 프로필
+          </h2>
+          <p style={{ fontSize: 12, color: "var(--text-2)", margin: 0 }}>
+            계정 정보와 자격을 관리하세요
+          </p>
+        </div>
       </div>
 
       {/* 기본 정보 카드 */}
       <div style={{
         padding: 20,
         borderRadius: 12,
-        background: "#111118",
-        border: "1px solid #27272a",
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
         marginBottom: 14,
       }}>
         {/* 닉네임 */}
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 10, color: "#71717a", marginBottom: 6 }}>닉네임</div>
+          <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 6 }}>닉네임</div>
           {editingName ? (
             <div style={{ display: "flex", gap: 6 }}>
               <input
@@ -309,9 +313,9 @@ export default function ProfileTab({ authUser }) {
                   flex: 1,
                   padding: "8px 12px",
                   borderRadius: 6,
-                  border: "1px solid #3b82f6",
-                  background: "#0a0a0f",
-                  color: "#fafafa",
+                  border: "1px solid #3A6EA5",
+                  background: "var(--bg)",
+                  color: "var(--text-1)",
                   fontSize: 14,
                   outline: "none",
                 }}
@@ -322,9 +326,9 @@ export default function ProfileTab({ authUser }) {
                 style={{
                   padding: "8px 12px",
                   borderRadius: 6,
-                  border: "1px solid #27272a",
+                  border: "1px solid var(--border)",
                   background: "transparent",
-                  color: "#a1a1aa",
+                  color: "var(--text-3)",
                   fontSize: 12,
                   cursor: "pointer",
                 }}
@@ -338,7 +342,7 @@ export default function ProfileTab({ authUser }) {
                   padding: "8px 14px",
                   borderRadius: 6,
                   border: "none",
-                  background: saveLoading ? "#52525b" : "#3b82f6",
+                  background: saveLoading ? "var(--text-3b)" : "#3A6EA5",
                   color: "#fff",
                   fontSize: 12,
                   fontWeight: 700,
@@ -350,7 +354,7 @@ export default function ProfileTab({ authUser }) {
             </div>
           ) : (
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <div style={{ fontSize: 18, fontWeight: 800, color: "#fafafa" }}>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "var(--text-1)" }}>
                 {displayName}
               </div>
               {credential && <CoachBadge credential={credential} size="sm" />}
@@ -360,9 +364,9 @@ export default function ProfileTab({ authUser }) {
                   marginLeft: "auto",
                   padding: "4px 10px",
                   borderRadius: 4,
-                  border: "1px solid #27272a",
+                  border: "1px solid var(--border)",
                   background: "transparent",
-                  color: "#a1a1aa",
+                  color: "var(--text-3)",
                   fontSize: 11,
                   cursor: "pointer",
                 }}
@@ -375,21 +379,21 @@ export default function ProfileTab({ authUser }) {
 
         {/* 이메일 */}
         <div style={{ marginBottom: 10 }}>
-          <div style={{ fontSize: 10, color: "#71717a", marginBottom: 4 }}>이메일</div>
-          <div style={{ fontSize: 13, color: "#d4d4d8" }}>{authUser?.email}</div>
+          <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 4 }}>이메일</div>
+          <div style={{ fontSize: 13, color: "var(--text-body)" }}>{authUser?.email}</div>
         </div>
 
         {/* 가입일 */}
         <div>
-          <div style={{ fontSize: 10, color: "#71717a", marginBottom: 4 }}>가입일</div>
-          <div style={{ fontSize: 13, color: "#d4d4d8" }}>{formatDate(authUser?.created_at)}</div>
+          <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 4 }}>가입일</div>
+          <div style={{ fontSize: 13, color: "var(--text-body)" }}>{formatDate(authUser?.created_at)}</div>
         </div>
 
         {/* ── 추가 정보 토글 (접힘/펼침) ── */}
         <div style={{
           marginTop: 14,
           paddingTop: 14,
-          borderTop: "1px solid #27272a",
+          borderTop: "1px solid var(--border)",
         }}>
           <button
             onClick={() => setProfileExpanded(!profileExpanded)}
@@ -401,16 +405,16 @@ export default function ProfileTab({ authUser }) {
               padding: "8px 0",
               border: "none",
               background: "transparent",
-              color: "#a1a1aa",
+              color: "var(--text-3)",
               cursor: "pointer",
               fontSize: 12,
               fontWeight: 700,
             }}
           >
-            <span>📝 추가 정보 {profileInfo && <span style={{ fontSize: 10, color: "#71717a", fontWeight: 500 }}>(입력됨)</span>}</span>
+            <span>📝 추가 정보 {profileInfo && <span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 500 }}>(입력됨)</span>}</span>
             <span style={{
               fontSize: 10,
-              color: "#71717a",
+              color: "var(--text-2)",
               transition: "transform 0.2s",
               transform: profileExpanded ? "rotate(180deg)" : "rotate(0deg)",
               display: "inline-block",
@@ -426,7 +430,7 @@ export default function ProfileTab({ authUser }) {
                 justifyContent: "space-between",
                 marginBottom: 10,
               }}>
-                <div style={{ fontSize: 10, color: "#71717a" }}>
+                <div style={{ fontSize: 10, color: "var(--text-2)" }}>
                   {profileInfo ? "저장된 추가 정보" : "실명과 연락처 (선택)"}
                 </div>
                 {!editingProfile && (
@@ -435,9 +439,9 @@ export default function ProfileTab({ authUser }) {
                     style={{
                       padding: "4px 10px",
                       borderRadius: 4,
-                      border: "1px solid #27272a",
+                      border: "1px solid var(--border)",
                       background: "transparent",
-                      color: "#a1a1aa",
+                      color: "var(--text-3)",
                       fontSize: 11,
                       cursor: "pointer",
                     }}
@@ -448,7 +452,7 @@ export default function ProfileTab({ authUser }) {
               </div>
 
               {!editingProfile && !profileInfo && (
-                <p style={{ fontSize: 11, color: "#71717a", margin: 0, lineHeight: 1.6 }}>
+                <p style={{ fontSize: 11, color: "var(--text-2)", margin: 0, lineHeight: 1.6 }}>
                   실명과 연락처를 입력하시면 맞춤 안내와 자격 관리에 도움이 됩니다.
                 </p>
               )}
@@ -518,7 +522,7 @@ export default function ProfileTab({ authUser }) {
                       <option value="other">기타</option>
                     </select>
                     {profileForm.user_type && (
-                      <p style={{ fontSize: 10, color: "#71717a", margin: "4px 0 0" }}>
+                      <p style={{ fontSize: 10, color: "var(--text-2)", margin: "4px 0 0" }}>
                         {getUserTypeDesc(profileForm.user_type)}
                       </p>
                     )}
@@ -586,9 +590,9 @@ export default function ProfileTab({ authUser }) {
                         flex: 1,
                         padding: "10px",
                         borderRadius: 6,
-                        border: "1px solid #27272a",
+                        border: "1px solid var(--border)",
                         background: "transparent",
-                        color: "#a1a1aa",
+                        color: "var(--text-3)",
                         fontSize: 12,
                         cursor: "pointer",
                       }}
@@ -603,7 +607,7 @@ export default function ProfileTab({ authUser }) {
                         padding: "10px",
                         borderRadius: 6,
                         border: "none",
-                        background: profileSaving ? "#52525b" : "#3b82f6",
+                        background: profileSaving ? "var(--text-3b)" : "#3A6EA5",
                         color: "#fff",
                         fontSize: 12,
                         fontWeight: 700,
@@ -621,10 +625,10 @@ export default function ProfileTab({ authUser }) {
                   marginTop: 10,
                   padding: 8,
                   borderRadius: 6,
-                  background: "#10b98120",
-                  border: "1px solid #10b98140",
+                  background: "#2E7D6320",
+                  border: "1px solid #2E7D6340",
                   fontSize: 11,
-                  color: "#86efac",
+                  color: "#3F7C61",
                   textAlign: "center",
                 }}>
                   {message}
@@ -642,17 +646,17 @@ export default function ProfileTab({ authUser }) {
         padding: 20,
         borderRadius: 12,
         background: credential 
-          ? (credential === "master" ? "linear-gradient(135deg, #7c2d12, #d97706, #fbbf24)" : "linear-gradient(135deg, #1e3a8a, #3b82f6)")
-          : "#111118",
+          ? (credential === "master" ? "linear-gradient(135deg, #7c2d12, #A9690F, #BC841B)" : "linear-gradient(135deg, #2F5F8F, #3A6EA5)")
+          : "var(--surface)",
         border: credential 
-          ? `1px solid ${credential === "master" ? "#FFD700" : "#60a5fa"}`
-          : "1px solid #27272a",
+          ? `1px solid ${credential === "master" ? "#FFD700" : "#4C7EB2"}`
+          : "1px solid var(--border)",
         marginBottom: 14,
       }}>
         <div style={{
           fontSize: 13,
           fontWeight: 800,
-          color: credential ? "#fff" : "#fafafa",
+          color: credential ? "#fff" : "var(--text-1)",
           marginBottom: 10,
         }}>
           🎓 코칭딜러 자격
@@ -674,9 +678,9 @@ export default function ProfileTab({ authUser }) {
           </div>
         ) : (
           <div>
-            <p style={{ fontSize: 12, color: "#a1a1aa", lineHeight: 1.7, marginBottom: 14 }}>
+            <p style={{ fontSize: 12, color: "var(--text-3)", lineHeight: 1.7, marginBottom: 14 }}>
               받으신 6자리 코드로 자격을 등록할 수 있습니다.<br/>
-              코드는 <strong style={{ color: "#fde68a" }}>Admin(국제캐쉬플로우강사협회)</strong>에게 받으실 수 있습니다.
+              코드는 <strong style={{ color: "#8C6412" }}>Admin(국제캐쉬플로우강사협회)</strong>에게 받으실 수 있습니다.
             </p>
             <button
               onClick={() => setCodeModal(true)}
@@ -685,7 +689,7 @@ export default function ProfileTab({ authUser }) {
                 padding: 12,
                 borderRadius: 8,
                 border: "none",
-                background: "linear-gradient(135deg, #eab308, #f59e0b)",
+                background: "linear-gradient(135deg, #A87C0C, #B87A14)",
                 color: "#000",
                 fontSize: 13,
                 fontWeight: 800,
@@ -708,8 +712,8 @@ export default function ProfileTab({ authUser }) {
       <div style={{
         padding: 16,
         borderRadius: 12,
-        background: "#111118",
-        border: "1px solid #27272a",
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
         marginBottom: 14,
       }}>
         <button
@@ -722,7 +726,7 @@ export default function ProfileTab({ authUser }) {
             padding: "4px 0",
             border: "none",
             background: "transparent",
-            color: "#fafafa",
+            color: "var(--text-1)",
             cursor: "pointer",
             fontSize: 14,
             fontWeight: 800,
@@ -730,13 +734,13 @@ export default function ProfileTab({ authUser }) {
         >
           <span>
             📊 저장된 게임 · 디브리핑
-            <span style={{ fontSize: 10, color: "#71717a", fontWeight: 500, marginLeft: 6 }}>
+            <span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 500, marginLeft: 6 }}>
               (게임당 디브리핑 진행/저장)
             </span>
           </span>
           <span style={{
             fontSize: 11,
-            color: "#71717a",
+            color: "var(--text-2)",
             transition: "transform 0.2s",
             transform: historyExpanded ? "rotate(180deg)" : "rotate(0deg)",
             display: "inline-block",
@@ -749,7 +753,7 @@ export default function ProfileTab({ authUser }) {
           marginTop: historyExpanded ? 12 : 0,
           display: historyExpanded ? "block" : "none",
         }}>
-          <p style={{ fontSize: 11, color: "#71717a", margin: "0 0 12px" }}>
+          <p style={{ fontSize: 11, color: "var(--text-2)", margin: "0 0 12px" }}>
             플레이 후 저장한 게임의 디브리핑을 언제든 진행하거나 다시 볼 수 있습니다.
           </p>
         </div>
@@ -780,8 +784,8 @@ export default function ProfileTab({ authUser }) {
 function InfoRow({ label, value }) {
   return (
     <div style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
-      <div style={{ fontSize: 10, color: "#71717a", minWidth: 60 }}>{label}</div>
-      <div style={{ fontSize: 12, color: "#d4d4d8" }}>{value}</div>
+      <div style={{ fontSize: 10, color: "var(--text-2)", minWidth: 60 }}>{label}</div>
+      <div style={{ fontSize: 12, color: "var(--text-body)" }}>{value}</div>
     </div>
   );
 }
@@ -814,9 +818,9 @@ const inputStyle = {
   width: "100%",
   padding: "8px 10px",
   borderRadius: 6,
-  border: "1px solid #27272a",
-  background: "#0a0a0f",
-  color: "#fafafa",
+  border: "1px solid var(--border)",
+  background: "var(--bg)",
+  color: "var(--text-1)",
   fontSize: 12,
   outline: "none",
   fontFamily: "inherit",
@@ -824,7 +828,7 @@ const inputStyle = {
 
 const miniLabelStyle = {
   fontSize: 10,
-  color: "#a1a1aa",
+  color: "var(--text-3)",
   marginBottom: 4,
   display: "block",
   fontWeight: 600,
