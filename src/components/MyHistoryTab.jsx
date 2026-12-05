@@ -474,6 +474,32 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               gameMap.set(k, { key: k, source: "localStorage", ...data });
             } catch {}
           }
+
+          // 🛡️ 서버본에는 디브리핑이 없고 로컬 백업에만 있는 경우 → 로컬 디브리핑을 살린다
+          //    (서버 행이 로컬본을 덮어써 "디브리핑이 사라진" 것처럼 보이던 문제)
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k || !k.startsWith("game:") || !gameMap.has(k)) continue;
+            try {
+              const raw = localStorage.getItem(k);
+              if (!raw) continue;
+              const local = JSON.parse(raw);
+              const localDebrief = local?.debriefData;
+              if (!localDebrief) continue;
+              const existing = gameMap.get(k);
+              const hasServerDebrief = !!(existing?.debriefData?.analysis ||
+                existing?.debriefData?.feedback?.free ||
+                existing?.debriefData?.feedback?.premium);
+              if (!hasServerDebrief) {
+                gameMap.set(k, { ...existing, debriefData: localDebrief });
+              } else if (localDebrief.analysis && !existing.debriefData?.analysis) {
+                gameMap.set(k, {
+                  ...existing,
+                  debriefData: { ...existing.debriefData, analysis: localDebrief.analysis },
+                });
+              }
+            } catch {}
+          }
         }
       } catch (e) {
         console.warn("[MyHistoryTab] localStorage 검색 실패 (계속 진행):", e.message);

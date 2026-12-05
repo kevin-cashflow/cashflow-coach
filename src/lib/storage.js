@@ -235,6 +235,12 @@ function gameFromRow(row) {
     gameEnded: row.game_ended,
     simText: row.sim_text,
     debrief: row.debrief,
+    // DB의 debrief 컬럼에는 debriefData 구조가 들어 있다 → 화면이 쓰는 이름으로도 노출
+    debriefData:
+      row.debrief && typeof row.debrief === "object" &&
+      (row.debrief.analysis || row.debrief.feedback)
+        ? row.debrief
+        : undefined,
     playerId: row.player_id,
     // 🔒 소유자 식별자 — MyHistoryTab의 보안 필터(본인 데이터만 표시)가 이 값을 쓴다.
     //    이 필드가 없으면 서버에서 불러온 게임이 전부 '식별자 없는 레거시'로 분류되어
@@ -404,7 +410,10 @@ async function setSupabaseOnly(key, value, userId) {
           babies: data.babies,
           game_ended: data.gameEnded,
           sim_text: data.simText,
-          debrief: data.debrief || null,
+          // 🔐 디브리핑 결과(총평·티어별 피드백)는 debrief 컬럼에 통째로 보관한다.
+          //    예전에는 data.debrief(거의 항상 undefined)만 저장해, 새로고침 후
+          //    서버본이 로컬본을 덮어쓰면서 디브리핑이 사라진 것처럼 보였다.
+          debrief: data.debriefData || data.debrief || null,
           is_contest: data.isContest || false,
           escaped: data.escaped || false,
           escape_time_sec: data.escapeTimeSec || null,
