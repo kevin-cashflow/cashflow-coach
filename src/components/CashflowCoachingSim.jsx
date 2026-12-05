@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect, useMemo, useCallback, memo } from "react";
 import "@/lib/storage";
 import { supabase, readAuthLinkIntent } from "@/lib/supabase";
-import { signOut, getCurrentUser, isAdmin, getDisplayName } from "@/lib/auth";
+import { signOut, signOutLocal, getCurrentUser, isAdmin, getDisplayName } from "@/lib/auth";
 import { deletePlayer as deletePlayerFromDB } from "@/lib/storage";
 import AuthScreen from "./AuthScreen";
 import PasswordRecoveryModal from "./PasswordRecoveryModal";
@@ -19,11 +19,16 @@ import CoachBadge from "./CoachBadge";
 import { Illustration, BrandMark } from "./Illustration";
 import { Doodle, DoodleText, DiceFace, CellDoodle, INK, stripEmoji } from "./Drawings";
 import { CardPicker } from "./CardPicker";
+import { JOBS } from "@/lib/jobFinance";
+import { PersonaTrajectoryCard } from "./PersonaQuadrant";
+import { computeTrajectory, summarizeTrajectory, gamesFromLocalStorage } from "@/lib/personaTrajectory";
 import { saveEternalDebrief } from "./eternalStorage";
 import { 
   saveGameSession, 
   saveGameSessionImmediate,
   loadGameSession, 
+  loadFromLocal as loadLocalGameSession,
+  flushGameSession,
   deleteGameSession,
   hasGameSession,
   clearLocal as clearLocalGameSession,
@@ -1761,143 +1766,7 @@ const CELL_LABELS = {
      - principal: 대출 원금 (상환 시 차감)
      - payment: 월 이자/상환액 (expense에 포함되어 있음. 상환하면 차감)
 ═══════════════════════════════════════════════════ */
-const JOBS = [
-  {
-    name:"관리인", salary:1600, cashflow:600, expense:1000, childCost:100, savings:600,
-    liabilities: {
-      homeMortgage: { principal: 20000, payment: 200 },
-      schoolLoan:   { principal: 0,     payment: 0 },
-      carLoan:      { principal: 4000,  payment: 100 },
-      creditCard:   { principal: 3000,  payment: 100 },
-    },
-  },
-  {
-    name:"비서", salary:2500, cashflow:800, expense:1700, childCost:100, savings:700,
-    liabilities: {
-      homeMortgage: { principal: 38000, payment: 400 },
-      schoolLoan:   { principal: 0,     payment: 0 },
-      carLoan:      { principal: 4000,  payment: 100 },
-      creditCard:   { principal: 3000,  payment: 100 },
-    },
-  },
-  {
-    name:"정비공", salary:2000, cashflow:700, expense:1300, childCost:100, savings:700,
-    liabilities: {
-      homeMortgage: { principal: 31000, payment: 300 },
-      schoolLoan:   { principal: 0,     payment: 0 },
-      carLoan:      { principal: 3000,  payment: 100 },
-      creditCard:   { principal: 3000,  payment: 100 },
-    },
-  },
-  {
-    name:"트럭운전사", salary:2500, cashflow:800, expense:1700, childCost:200, savings:800,
-    liabilities: {
-      homeMortgage: { principal: 38000, payment: 400 },
-      schoolLoan:   { principal: 0,     payment: 0 },
-      carLoan:      { principal: 4000,  payment: 100 },
-      creditCard:   { principal: 3000,  payment: 100 },
-    },
-  },
-  {
-    name:"배송기사", salary:2900, cashflow:720, expense:2180, childCost:200, savings:400,
-    liabilities: {
-      homeMortgage: { principal: 40000, payment: 420 },
-      schoolLoan:   { principal: 0,     payment: 0 },
-      carLoan:      { principal: 15000, payment: 300 },
-      creditCard:   { principal: 8000,  payment: 260 },
-    },
-  },
-  {
-    name:"경찰관", salary:3000, cashflow:1100, expense:1900, childCost:200, savings:500,
-    liabilities: {
-      homeMortgage: { principal: 46000, payment: 400 },
-      schoolLoan:   { principal: 0,     payment: 0 },
-      carLoan:      { principal: 5000,  payment: 100 },
-      creditCard:   { principal: 3000,  payment: 100 },
-    },
-  },
-  {
-    name:"간호사", salary:3100, cashflow:1100, expense:2000, childCost:200, savings:500,
-    liabilities: {
-      homeMortgage: { principal: 47000, payment: 400 },
-      schoolLoan:   { principal: 6000,  payment: 100 },
-      carLoan:      { principal: 5000,  payment: 100 },
-      creditCard:   { principal: 4000,  payment: 200 },
-    },
-  },
-  {
-    name:"교사", salary:3300, cashflow:1200, expense:2100, childCost:200, savings:400,
-    liabilities: {
-      homeMortgage: { principal: 50000, payment: 500 },
-      schoolLoan:   { principal: 12000, payment: 100 },
-      carLoan:      { principal: 5000,  payment: 100 },
-      creditCard:   { principal: 4000,  payment: 200 },
-    },
-  },
-  {
-    name:"비즈니스 매니저", salary:4600, cashflow:1600, expense:3000, childCost:300, savings:400,
-    liabilities: {
-      homeMortgage: { principal: 75000, payment: 700 },
-      schoolLoan:   { principal: 12000, payment: 100 },
-      carLoan:      { principal: 6000,  payment: 100 },
-      creditCard:   { principal: 4000,  payment: 200 },
-    },
-  },
-  {
-    name:"공학자", salary:4900, cashflow:1700, expense:3200, childCost:200, savings:400,
-    liabilities: {
-      homeMortgage: { principal: 75000, payment: 700 },
-      schoolLoan:   { principal: 12000, payment: 100 },
-      carLoan:      { principal: 7000,  payment: 200 },
-      creditCard:   { principal: 5000,  payment: 200 },
-    },
-  },
-  {
-    name:"요리사", salary:5300, cashflow:1800, expense:3500, childCost:450, savings:600,
-    liabilities: {
-      homeMortgage: { principal: 65000, payment: 600 },
-      schoolLoan:   { principal: 18000, payment: 150 },
-      carLoan:      { principal: 12000, payment: 200 },
-      creditCard:   { principal: 8000,  payment: 250 },
-    },
-  },
-  {
-    name:"변호사", salary:7500, cashflow:2400, expense:5100, childCost:400, savings:2000,
-    liabilities: {
-      homeMortgage: { principal: 115000, payment: 1100 },
-      schoolLoan:   { principal: 78000,  payment: 300 },
-      carLoan:      { principal: 11000,  payment: 200 },
-      creditCard:   { principal: 7000,   payment: 200 },
-    },
-  },
-  {
-    name:"비행기 조종사", salary:9500, cashflow:3500, expense:6000, childCost:400, savings:2500,
-    liabilities: {
-      homeMortgage: { principal: 90000, payment: 1000 },
-      schoolLoan:   { principal: 0,     payment: 0 },
-      carLoan:      { principal: 15000, payment: 300 },
-      creditCard:   { principal: 22000, payment: 700 },
-    },
-  },
-  {
-    name:"의사", salary:13200, cashflow:4900, expense:8300, childCost:700, savings:3500,
-    liabilities: {
-      homeMortgage: { principal: 202000, payment: 1900 },
-      schoolLoan:   { principal: 150000, payment: 700 },
-      carLoan:      { principal: 19000,  payment: 300 },
-      creditCard:   { principal: 10000,  payment: 200 },
-    },
-  },
-  {
-    name:"운동선수", salary:23000, cashflow:7200, expense:15800, childCost:1500, savings:4000,
-    liabilities: {
-      homeMortgage: { principal: 300000, payment: 2700 },
-      schoolLoan:   { principal: 0,      payment: 0 },
-      carLoan:      { principal: 80000,  payment: 1100 },
-      creditCard:   { principal: 12000,  payment: 300 },
-    },
-  },
-];
+// 직업 테이블은 @/lib/jobFinance 로 이동 (디브리핑·페르소나와 공유)
 
 /* ═══════════════════════════════════════════════════
    공용 로딩 스피너 (주사위 회전 애니메이션)
@@ -2684,7 +2553,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     // 자동 저장 상태도 함께 맞춘다. 턴이 하나도 안 남으면 진행 세션을 지운다.
     if ((snap.turnLog || []).length === 0) {
       try { deleteGameSession(authUser?.id); } catch (e) { /* noop */ }
-      try { clearLocalGameSession(); } catch (e) { /* noop */ }
+      try { clearLocalGameSession(authUser?.id); } catch (e) { /* noop */ }
     }
   };
 
@@ -3686,14 +3555,16 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     if (sessionRestored || job) return; // 이미 복구했거나 게임 진행 중이면 스킵
     
     // 1차: localStorage 즉시 체크 (동기, 매우 빠름)
+    // 🔑 사용자별 키(cashflow_game_session:<userId>)로 읽는다 — 다른 계정의 진행 게임이
+    //    내 화면에 "이어하기"로 뜨지 않게. (레거시 통합 키는 loadFromLocal이 승계)
     try {
-      const localRaw = typeof window !== "undefined" 
-        ? localStorage.getItem("cashflow_game_session") 
-        : null;
-      
-      if (localRaw) {
-        const local = JSON.parse(localRaw);
-        if (local && local.game_state && local.game_state.turnLog && local.game_state.turnLog.length > 0) {
+      const local = loadLocalGameSession(authUser?.id);
+
+      if (local && local.game_state && local.game_state.turnLog && local.game_state.turnLog.length > 0) {
+        const owner = local.user_id || null;
+        if (owner && authUser?.id && owner !== authUser.id) {
+          console.log("[복구] 다른 사용자의 진행 게임 → 무시");
+        } else {
           console.log("[복구] localStorage에서 진행 중 게임 발견:", local.game_state.turnLog.length + "턴");
           setPendingRestoreData(local);
           setShowRestorePrompt(true);
@@ -3892,17 +3763,14 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           bankLoan, loanInterest, assets, babies, playSessionId,
           timerOn, startTime, charityTurns, downsizeRestTurns, gameEnded,
         };
-        // 동기적으로 localStorage만 저장 (Supabase는 시간 없음)
+        // 로컬은 동기 저장, Supabase는 디바운스(이탈 시 모듈 리스너가 flush)
         try {
-          localStorage.setItem("cashflow_game_session", JSON.stringify({
-            session_id: playSessionId || `play-${Date.now()}`,
-            user_id: authUser?.id,
-            game_state: gameStateToSave,
-            turnCount: turnLog.length,
-            isContest: isContestMode,
-            job,
-            savedAt: Date.now(),
-          }));
+          saveGameSession(
+            authUser?.id,
+            playSessionId || `play-${Date.now()}`,
+            gameStateToSave,
+            { isContest: isContestMode, job, turnCount: turnLog.length }
+          );
         } catch {}
       }
       
@@ -6402,6 +6270,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       {gameSaved && turnLog.length >= 1 && (authUser ? (
         <InlineDebriefSection
           gameKey={savedGameKey}
+          turnLog={turnLog}
           results={(() => {
             // turnLog → results 변환 (MyHistoryTab.handleDebrief와 동일 로직)
             return turnLog.map(t => ({
@@ -6761,6 +6630,8 @@ export default function CoachingSimulator() {
   const [userTotalPlays, setUserTotalPlays] = useState(0);
   const [tierUpModal, setTierUpModal] = useState(null); // { from, to } | null
   const prevPlayCountRef = useRef(0);
+  // onAuthStateChange가 한 번이라도 세션을 알려 줬는지 (초기 조회 실패가 로그아웃으로 보이지 않게)
+  const authRefreshedRef = useRef(false);
   
   // 코칭딜러 자격 (Phase B Day 2 후반)
   const [userCredential, setUserCredential] = useState(null); // 'master' | 'dealer' | null
@@ -6908,16 +6779,15 @@ export default function CoachingSimulator() {
     }, 5000);
     
     (async () => {
+      // 🔧 2026-12-05: 예전에는 getCurrentUser()를 3초 안에 못 끝내면 예외로 보고
+      // 인증 키를 지웠다 → 느린 네트워크/콜드 스타트에서 "새로고침 = 로그아웃"이 됐다.
+      // 이제 getCurrentUser는 로컬 세션을 먼저 읽고(네트워크 없이 즉답), 시간이 걸려도
+      // 세션을 지우지 않는다. 화면 로딩만 5초 안전 타이머로 끊는다.
       try {
-        // getCurrentUser에 자체 타임아웃 (3초)
-        const userPromise = getCurrentUser();
-        const timeoutPromise = new Promise((_, reject) => 
-          setTimeout(() => reject(new Error("getUser 타임아웃")), 3000)
-        );
-        const user = await Promise.race([userPromise, timeoutPromise]);
-        
+        const user = await getCurrentUser();
+
         if (!mounted) return;
-        
+
         if (user) {
           setAuthUser(user);
           try {
@@ -6928,20 +6798,9 @@ export default function CoachingSimulator() {
           }
         }
       } catch (e) {
-        console.warn("[Auth] 세션 확인 실패 - 토큰 만료 가능성:", e.message);
-        // 토큰 만료 시 자동으로 localStorage 정리
-        try {
-          if (typeof window !== "undefined") {
-            // Supabase 관련 토큰만 정리 (다른 데이터는 유지)
-            const keys = Object.keys(localStorage);
-            keys.forEach(key => {
-              if (key.includes('supabase') || key.includes('cashflow-auth') || key.includes('sb-')) {
-                localStorage.removeItem(key);
-              }
-            });
-          }
-        } catch {}
-        if (mounted) {
+        // 예외가 나도 세션·게임 기록은 그대로 둔다 (onAuthStateChange가 최종 판단)
+        console.warn("[Auth] 세션 확인 실패(세션 유지):", e?.message || e);
+        if (mounted && !authRefreshedRef.current) {
           setAuthUser(null);
           setUserIsAdmin(false);
         }
@@ -6960,6 +6819,7 @@ export default function CoachingSimulator() {
           setRecoveryLinkError("");
         }
         const user = session?.user || null;
+        if (user) authRefreshedRef.current = true;
         setAuthUser(user);
         if (user) {
           try {
@@ -6981,12 +6841,15 @@ export default function CoachingSimulator() {
     };
   }, []);
 
-  // 로그아웃 핸들러 (디브리핑 데이터 완벽 보존 + 강제 진행)
-  // ⚠️ Supabase signOut()은 localStorage의 모든 항목을 삭제하고 리다이렉트 유발 가능
-  // → 전략: signOut 호출 없이 클라이언트 단에서 직접 토큰 제거 + 페이지 이동
+  // 로그아웃 핸들러
+  // 2026-12-05 재작성
+  //  - 예전에는 토큰을 손으로 지우고 signOut 이벤트가 없었다 → storage.js의 userId 캐시가
+  //    남아 다음 로그인 사용자의 저장이 옛 user_id로 나갈 수 있었고, 5초 디바운스 중이던
+  //    진행 게임이 유실됐다.
+  //  - 이제 (1) 진행 게임을 먼저 flush, (2) 인증 키만 정리(signOut local, 게임·디브리핑 키는 보존),
+  //    (3) userId 캐시 무효화, (4) 이동.
   const signOutInProgressRef = useRef(false);
   const handleSignOut = async () => {
-    // 중복 클릭 방지
     if (signOutInProgressRef.current) {
       console.log("[handleSignOut] 이미 진행 중 - 무시");
       return;
@@ -6995,68 +6858,27 @@ export default function CoachingSimulator() {
 
     if (typeof window === "undefined") return;
 
-    // ─── 1단계: 백업 (디브리핑 보존) ───
-    const preservedData = {};
+    // ─── 1단계: 진행 중 게임 즉시 저장 (5초 디바운스 대기분 포함) ───
     try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (!k) continue;
-        if (k.startsWith("debrief-永:") || k.startsWith("game:") || k.startsWith("debrief:")) {
-          const v = localStorage.getItem(k);
-          if (v) preservedData[k] = v;
-        }
-      }
-      console.log(`[handleSignOut] 백업 완료: ${Object.keys(preservedData).length}개 키`);
+      await flushGameSession({ supabase: true });
+      console.log("[handleSignOut] 진행 게임 flush 완료");
     } catch (e) {
-      console.warn("[handleSignOut] 백업 실패:", e);
+      console.warn("[handleSignOut] 진행 게임 flush 실패 (로컬은 저장됨):", e?.message);
     }
 
-    // ─── 2단계: Supabase 토큰만 직접 제거 (signOut 호출 안 함) ───
-    // signOut()은 localStorage 전체 삭제 + 리다이렉트 위험 → 우회
+    // ─── 2단계: 인증 세션만 정리 (게임·디브리핑 기록은 절대 건드리지 않는다) ───
     try {
-      const keysToRemove = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (!k) continue;
-        if (k.includes("supabase") || k.includes("sb-") || k.includes("cashflow-auth") || k.includes("auth-token")) {
-          keysToRemove.push(k);
-        }
-      }
-      keysToRemove.forEach(k => {
-        try { localStorage.removeItem(k); } catch {}
-      });
-      console.log(`[handleSignOut] 인증 토큰 제거: ${keysToRemove.length}개`);
-
-      // sessionStorage 전체 삭제 (영구 저장 아님)
-      try { sessionStorage.clear(); } catch {}
+      await signOutLocal("로그아웃");
     } catch (e) {
-      console.error("[handleSignOut] 토큰 제거 실패:", e);
+      console.warn("[handleSignOut] 세션 정리 실패(무시):", e?.message);
     }
 
-    // ─── 3단계: 백업 데이터 복원 (혹시 signOut 이벤트가 뭔가 지웠을 경우 대비) ───
+    // ─── 3단계: 서버 세션 정리는 백그라운드로 (응답 기다리지 않음) ───
     try {
-      let restored = 0;
-      for (const [k, v] of Object.entries(preservedData)) {
-        try {
-          localStorage.setItem(k, v);
-          restored++;
-        } catch {}
-      }
-      console.log(`[handleSignOut] ✅ 디브리핑 데이터 복원: ${restored}/${Object.keys(preservedData).length}개`);
-    } catch (e) {
-      console.error("[handleSignOut] 복원 실패:", e);
-    }
+      signOut().catch((e) => console.warn("[handleSignOut] 백그라운드 signOut 에러(무시):", e));
+    } catch {}
 
-    // ─── 4단계: Supabase signOut은 백그라운드로 (응답 기다리지 않음) ───
-    // 네트워크 호출해서 서버 세션 정리만 해두기
-    // 실패해도 토큰은 이미 제거됐으므로 로그아웃 상태
-    try {
-      signOut().catch(e => console.warn("[handleSignOut] 백그라운드 signOut 에러(무시):", e));
-    } catch (e) {
-      console.warn("[handleSignOut] signOut 호출 실패(무시):", e);
-    }
-
-    // ─── 5단계: 즉시 페이지 이동 (signOut 응답 기다리지 않음) ───
+    // ─── 4단계: 즉시 페이지 이동 ───
     console.log("[handleSignOut] 페이지 이동: /");
     window.location.href = "/";
   };
@@ -9386,7 +9208,7 @@ RULES:
 // - 결과는 savedGameKey의 Supabase에 analysis로 저장
 // - 프로필에서 재호출 없이 다시 볼 수 있도록
 // - 🆕 분석 후 무료 요약/상세($9)/프리미엄($20) 피드백 + 카카오 공유 추가
-function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }) {
+function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, turnLog = null }) {
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState(null);
   const [error, setError] = useState("");
@@ -9403,6 +9225,35 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
   // 디브리핑 시작 시 모달로 입력받음. 모든 분석/표시에 반영.
   const [startAge, setStartAge] = useState(20);
   const [showAgeModal, setShowAgeModal] = useState(false);
+
+  // 🆕 이번 판의 사분면 위치 — 지난 판(로컬 백업)과 이어서 그린다
+  const debriefTrajectory = useMemo(() => {
+    try {
+      const past = gamesFromLocalStorage(30);
+      // results는 디브리핑 프롬프트용으로 변환된 배열(action이 card._action으로 들어감)이라
+      // 페르소나 역산에는 원본 turnLog를 쓴다.
+      const rawLog = Array.isArray(turnLog) && turnLog.length > 0
+        ? turnLog
+        : (Array.isArray(results) ? results : []);
+      const current = {
+        key: gameKey || "current",
+        turnLog: rawLog,
+        ...(gameSnapshot || {}),
+      };
+      return computeTrajectory(past, {
+        limit: 12,
+        currentGame: current,
+        currentLabel: "이번 판",
+      });
+    } catch (e) {
+      console.warn("[InlineDebrief] 궤적 계산 실패:", e?.message);
+      return [];
+    }
+  }, [gameKey, results, gameSnapshot, turnLog]);
+  const debriefTrajectorySummary = useMemo(
+    () => summarizeTrajectory(debriefTrajectory),
+    [debriefTrajectory]
+  );
 
   // 컴포넌트 마운트 시 localStorage에서 startAge 복원
   useEffect(() => {
@@ -9721,6 +9572,18 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
           이 분석은 자동 저장되어 프로필 탭에서 언제든 다시 볼 수 있습니다
         </div>
         <AnalysisReport analysis={analysis} turns={turns} gameSnapshot={gameSnapshot} />
+
+        {/* 🆕 성향 궤적 — 지난 판들과 이번 판을 사분면에 이어 그린다 */}
+        {debriefTrajectory.length > 0 && (
+          <div style={{ marginTop: 16 }}>
+            <PersonaTrajectoryCard
+              points={debriefTrajectory}
+              summary={debriefTrajectorySummary}
+              title="성향 궤적"
+              subtitle="지난 판들과 이번 판을 사분면에 이어 그렸습니다 · X축 안정성 · Y축 성취도"
+            />
+          </div>
+        )}
 
         {/* 티어별 피드백 선택 영역 */}
         <div style={{

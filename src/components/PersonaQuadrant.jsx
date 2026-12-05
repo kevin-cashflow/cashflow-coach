@@ -1,0 +1,280 @@
+"use client";
+
+/**
+ * PersonaQuadrant.jsx — 다회 플레이 성향 궤적 (사분면 차트)
+ *
+ * Drawings.jsx와 같은 손그림 톤(크림 종이, 에메랄드·황토·테라코타 잉크)으로 그린 SVG 차트.
+ *  · X축 = 안정성(S), Y축 = 성취도(A) 0~100
+ *  · 점 = 한 판, 점 크기 = 행동력(활동성)
+ *  · 점들을 화살표로 이어 "1회차 → 2회차 → 3회차…" 변화를 한눈에 본다
+ *
+ * 사용:
+ *   <PersonaTrajectoryCard points={points} summary={...} />
+ *   <PersonaQuadrantChart points={points} />
+ */
+
+import { INK } from "./Drawings";
+
+const QUADRANTS = [
+  { key: "MASTER", x: "right", y: "top", short: "완성형 설계자", tone: INK.emerald },
+  { key: "EXPLORER", x: "left", y: "top", short: "여유로운 탐험가", tone: INK.blue },
+  { key: "ANXIOUS", x: "right", y: "bottom", short: "신중한 성취자", tone: INK.gold },
+  { key: "CHALLENGER", x: "left", y: "bottom", short: "성장이 필요한 도전가", tone: INK.clay },
+];
+
+const PAD = { left: 30, right: 12, top: 14, bottom: 30 };
+const W = 330;
+const H = 300;
+const PLOT_W = W - PAD.left - PAD.right;
+const PLOT_H = H - PAD.top - PAD.bottom;
+
+const px = (s) => PAD.left + (Math.max(0, Math.min(100, s)) / 100) * PLOT_W;
+const py = (a) => PAD.top + (1 - Math.max(0, Math.min(100, a)) / 100) * PLOT_H;
+
+function ArrowHead({ from, to, color = INK.ink }) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const tip = { x: to.x - ux * 10, y: to.y - uy * 10 };
+  const size = 4.6;
+  const baseX = tip.x - ux * size * 1.6;
+  const baseY = tip.y - uy * size * 1.6;
+  const nx = -uy;
+  const ny = ux;
+  return (
+    <path
+      d={`M${tip.x.toFixed(2)} ${tip.y.toFixed(2)} L${(baseX + nx * size).toFixed(2)} ${(baseY + ny * size).toFixed(2)} L${(baseX - nx * size).toFixed(2)} ${(baseY - ny * size).toFixed(2)} Z`}
+      fill={color}
+      opacity="0.55"
+      stroke="none"
+    />
+  );
+}
+
+export function PersonaQuadrantChart({ points = [], height = 300 }) {
+  const pts = Array.isArray(points) ? points : [];
+  const midX = px(50);
+  const midY = py(50);
+
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      width="100%"
+      height={height}
+      role="img"
+      aria-label="다회 플레이 성향 궤적 사분면 차트"
+      style={{ display: "block", overflow: "visible" }}
+    >
+      {/* 종이 바탕 */}
+      <rect x="0.5" y="0.5" width={W - 1} height={H - 1} rx="10" fill={INK.paper} opacity="0.55" />
+
+      {/* 사분면 옅은 워시 */}
+      <rect x={midX} y={midY} width={PAD.left + PLOT_W - midX} height={PAD.top + PLOT_H - midY}
+        fill={INK.emerald} opacity="0.05" />
+      <rect x={PAD.left} y={PAD.top} width={midX - PAD.left} height={midY - PAD.top}
+        fill={INK.blue} opacity="0.045" />
+      <rect x={midX} y={PAD.top} width={PAD.left + PLOT_W - midX} height={midY - PAD.top}
+        fill={INK.gold} opacity="0.05" />
+      <rect x={PAD.left} y={midY} width={midX - PAD.left} height={PAD.top + PLOT_H - midY}
+        fill={INK.clay} opacity="0.045" />
+
+      {/* 사분면 이름 */}
+      {QUADRANTS.map((q) => {
+        const x = q.x === "right" ? PAD.left + PLOT_W - 2 : PAD.left + 2;
+        const y = q.y === "top" ? PAD.top + 9 : PAD.top + PLOT_H - 3;
+        return (
+          <text
+            key={q.key}
+            x={x}
+            y={y}
+            textAnchor={q.x === "right" ? "end" : "start"}
+            fontSize="7.5"
+            fill={q.tone}
+            opacity="0.7"
+            style={{ letterSpacing: 0.1 }}
+          >
+            {q.short}
+          </text>
+        );
+      })}
+
+      {/* 프레임 · 중앙선 */}
+      <rect
+        x={PAD.left} y={PAD.top} width={PLOT_W} height={PLOT_H}
+        fill="none" stroke={INK.ink} strokeWidth="1.3" opacity="0.35" rx="3"
+      />
+      <line x1={midX} y1={PAD.top} x2={midX} y2={PAD.top + PLOT_H}
+        stroke={INK.ink} strokeWidth="0.9" strokeDasharray="3 4" opacity="0.35" />
+      <line x1={PAD.left} y1={midY} x2={PAD.left + PLOT_W} y2={midY}
+        stroke={INK.ink} strokeWidth="0.9" strokeDasharray="3 4" opacity="0.35" />
+
+      {/* 눈금 */}
+      {[0, 50, 100].map((v) => (
+        <g key={`y${v}`} opacity="0.55">
+          <text x={PAD.left - 5} y={py(v) + 3} textAnchor="end" fontSize="7" fill={INK.ink}>{v}</text>
+          <line x1={PAD.left - 3} y1={py(v)} x2={PAD.left} y2={py(v)} stroke={INK.ink} strokeWidth="0.8" />
+        </g>
+      ))}
+      {[0, 50, 100].map((v) => (
+        <g key={`x${v}`} opacity="0.55">
+          <text x={px(v)} y={PAD.top + PLOT_H + 10} textAnchor="middle" fontSize="7" fill={INK.ink}>{v}</text>
+          <line x1={px(v)} y1={PAD.top + PLOT_H} x2={px(v)} y2={PAD.top + PLOT_H + 3} stroke={INK.ink} strokeWidth="0.8" />
+        </g>
+      ))}
+
+      {/* 축 이름 */}
+      <text x={PAD.left + PLOT_W / 2} y={H - 4} textAnchor="middle" fontSize="8.5" fill={INK.ink} opacity="0.8">
+        안정성 →
+      </text>
+      <text
+        x={11} y={PAD.top + PLOT_H / 2} textAnchor="middle" fontSize="8.5" fill={INK.ink} opacity="0.8"
+        transform={`rotate(-90 11 ${PAD.top + PLOT_H / 2})`}
+      >
+        성취도 →
+      </text>
+
+      {/* 궤적 선 + 화살표 */}
+      {pts.slice(1).map((p, i) => {
+        const prev = pts[i];
+        const from = { x: px(prev.S), y: py(prev.A) };
+        const to = { x: px(p.S), y: py(p.A) };
+        return (
+          <g key={`seg-${i}`}>
+            <line
+              x1={from.x} y1={from.y} x2={to.x} y2={to.y}
+              stroke={INK.ink} strokeWidth="1.2" strokeDasharray="5 3" opacity="0.45"
+              strokeLinecap="round"
+            />
+            <ArrowHead from={from} to={to} />
+          </g>
+        );
+      })}
+
+      {/* 점 */}
+      {pts.map((p, i) => {
+        const cx = px(p.S);
+        const cy = py(p.A);
+        const r = 4.6 + (Math.min(100, Math.max(0, p.activityScore || 0)) / 100) * 3.4;
+        const isLast = i === pts.length - 1;
+        return (
+          <g key={`pt-${i}`}>
+            {isLast && (
+              <circle cx={cx} cy={cy} r={r + 4} fill={p.color} opacity="0.14" />
+            )}
+            <circle
+              cx={cx} cy={cy} r={r}
+              fill={p.color} fillOpacity={isLast ? 0.92 : 0.72}
+              stroke={INK.paper} strokeWidth="1.4"
+            />
+            <text
+              x={cx} y={cy + 2.6} textAnchor="middle" fontSize="6.8" fontWeight="700"
+              fill="#FFFDF7" style={{ pointerEvents: "none" }}
+            >
+              {p.index}
+            </text>
+            <title>
+              {`${p.roundLabel}${p.job ? ` · ${p.job}` : ""} · ${p.turnCount}턴\n성취 ${p.A} · 안정 ${p.S} · ${p.personaName}`}
+            </title>
+          </g>
+        );
+      })}
+
+      {pts.length === 0 && (
+        <text x={W / 2} y={H / 2} textAnchor="middle" fontSize="9" fill={INK.ink} opacity="0.5">
+          아직 그릴 기록이 없습니다
+        </text>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * 카드형 궤적 패널 — 차트 + 요약 + 최근 판 페르소나
+ */
+export function PersonaTrajectoryCard({
+  points = [],
+  summary = "",
+  title = "성향 궤적",
+  subtitle = "X축 안정성 · Y축 성취도 · 점 크기 = 행동력",
+  footer = null,
+  compact = false,
+  embedded = false,
+}) {
+  const pts = Array.isArray(points) ? points : [];
+  const last = pts[pts.length - 1] || null;
+
+  const body = (
+    <>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 4 }}>
+        <div style={{ fontSize: compact ? 12 : 13, fontWeight: 900, color: "var(--text-1)" }}>
+          {title}
+        </div>
+        {last && (
+          <div style={{ fontSize: 10, fontWeight: 700, color: last.color }}>
+            {last.isCurrent ? "이번 판" : last.roundLabel} · {last.personaName}
+          </div>
+        )}
+      </div>
+      <div style={{ fontSize: 9.5, color: "var(--text-2)", marginBottom: 6, lineHeight: 1.4 }}>
+        {subtitle}
+      </div>
+
+      <PersonaQuadrantChart points={pts} height={compact ? 210 : 260} />
+
+      {summary && (
+        <div style={{ fontSize: 10, color: "var(--text-3)", marginTop: 4, lineHeight: 1.5 }}>
+          {summary}
+        </div>
+      )}
+
+      {/* 최근 3판 요약 목록 */}
+      {pts.length > 0 && (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
+          {pts.slice(-3).map((p) => (
+            <div
+              key={`${p.index}-${p.ts || p.label}`}
+              style={{
+                display: "flex", alignItems: "center", gap: 5,
+                padding: "3px 7px", borderRadius: 999,
+                background: "var(--surface-2)", border: `1px solid ${p.color}40`,
+                fontSize: 9, color: "var(--text-2)",
+              }}
+            >
+              <span
+                style={{
+                  width: 12, height: 12, borderRadius: 999, background: p.color,
+                  color: "#FFFDF7", fontSize: 7.5, fontWeight: 800,
+                  display: "inline-flex", alignItems: "center", justifyContent: "center",
+                }}
+              >
+                {p.index}
+              </span>
+              <span style={{ fontWeight: 700, color: p.color }}>{p.personaName}</span>
+              <span>A {p.A} · S {p.S}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {footer}
+    </>
+  );
+
+  if (embedded) return <div>{body}</div>;
+
+  return (
+    <div
+      style={{
+        padding: 14,
+        borderRadius: 12,
+        background: "var(--surface)",
+        border: "1px solid var(--border)",
+        marginBottom: 12,
+      }}
+    >
+      {body}
+    </div>
+  );
+}

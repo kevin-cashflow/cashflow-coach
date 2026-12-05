@@ -17,6 +17,8 @@
  *   const insight = generatePersonaInsight(result, gameLog, playerName);
  */
 
+import { estimateSalary, estimateTotalExpense } from "@/lib/jobFinance";
+
 // ═══════════════════════════════════════════════════════════════
 // 1. 페르소나 메타데이터
 // ═══════════════════════════════════════════════════════════════
@@ -140,11 +142,13 @@ export function calculateMetrics(turnLog, gameData = {}) {
   const escapeTurn = gameData.escapeTurn || null;
 
   // 4. 순자산 증식 배수 (시작 월급 × 12 기준)
-  const startSalary = gameData.startSalary || 1;
+  //    월급을 모르면 배수를 만들지 않는다(0). 예전처럼 1로 나누면 5,000배 같은 값이 나온다.
+  const startSalary = Number(gameData.startSalary) || 0;
   const totalAssets = gameData.totalAssets || 0;
   const totalDebt = gameData.totalDebt || 0;
   const netWorth = totalAssets - totalDebt;
-  const wealthMultiple = netWorth / (startSalary * 12);
+  const salaryBase = startSalary > 0 ? startSalary * 12 : 0;
+  const wealthMultiple = salaryBase > 0 ? netWorth / salaryBase : 0;
 
   // 5. 자산 다각화 (보유 클래스 수)
   const assetClasses = countAssetClasses(gameData.assets || []);
@@ -164,6 +168,19 @@ export function calculateMetrics(turnLog, gameData = {}) {
   const leverageRatio = totalAssets > 0
     ? (totalDebt / totalAssets)
     : 0;
+
+  // 9-1. 매수 1건의 자산 규모 (착수금 + 대출) — "큰 한 방" 판정
+  //      턴 로그의 필드는 _buyCost/_loan (이전 버전 buyCost/loan도 허용)
+  const assetPriceOf = (t) => {
+    const cost = Number(t._buyCost ?? t.buyCost ?? 0) || 0;
+    const loan = Number(t._loan ?? t.loan ?? 0) || 0;
+    return cost + loan;
+  };
+  const buyValues = buyTurns.map(assetPriceOf);
+  const avgAssetPrice = buyValues.length
+    ? buyValues.reduce((a, b) => a + b, 0) / buyValues.length
+    : 0;
+  const bigBetCount = buyValues.filter((v) => v >= 40000).length;
 
   // 10. 현금 비중
   const cash = gameData.cash || 0;
@@ -200,7 +217,7 @@ export function calculateMetrics(turnLog, gameData = {}) {
   const doodadLoanCount = countDoodadTriggeredLoans(turnLog);
 
   // M9. 매수 분포 (전반/중반/후반)
-  const totalTurns = Math.max(...turnLog.map(t => t.turn || 0), 1);
+  const totalTurns = Math.max(...turnLog.map(t => Number(t.turn) || 0), turnLog.length, 1);
   const buyDistribution = calculateBuyDistribution(buyTurns, totalTurns);
 
   // M10. 사업체 보유 수
@@ -238,6 +255,11 @@ export function calculateMetrics(turnLog, gameData = {}) {
     passCount: passTurns.length,
     rightsCount: rightsTurns.length,
     totalTurns,
+    opportunityCount,
+    // 턴 보정 지표
+    buyRate: buyTurns.length / Math.max(1, totalTurns),
+    avgAssetPrice,
+    bigBetCount,
   };
 }
 
@@ -261,6 +283,7 @@ function getEmptyMetrics() {
     buyDistribution: { early: 0, middle: 0, late: 0 },
     businessCount: 0,
     buyCount: 0, sellCount: 0, passCount: 0, rightsCount: 0, totalTurns: 0,
+    opportunityCount: 0, buyRate: 0, avgAssetPrice: 0, bigBetCount: 0,
   };
 }
 
@@ -392,7 +415,8 @@ function calculateAssetClassRatio(buyTurns) {
 }
 
 function calculateLoanUsage(buyTurns) {
-  const loanedBuys = buyTurns.filter(t => t.loan && t.loan > 0).length;
+  // 🐞 수정: 턴 로그는 대출을 _loan(신) / loan(구) 에 담는다. t.loan만 보면 항상 0이었다.
+  const loanedBuys = buyTurns.filter(t => (Number(t._loan ?? t.loan ?? 0) || 0) > 0).length;
   const totalBuys = buyTurns.length;
   return {
     loanedBuys,
@@ -519,47 +543,119 @@ export function diagnosePersona(turnLog, gameData = {}) {
 
   // 3축 점수 계산
   const A = calculateAchievementScore(metrics); // 0~100
-  const S = calculateStabilityScore(metrics);    // 0~100
-  const C = calculateActivityScore(metrics);     // 활동성 LOW/MID/HIGH
+  const S = calculateStabilityScore(metrics);   // 0~100
+  const activityInfo = classifyActivity(metrics); // { level, score, buyRate, utilization }
 
   const isHighA = A >= 60;
   const isHighS = S >= 60;
 
-  let activity;
-  if (metrics.buyCount >= 6) activity = 'HIGH';
-  else if (metrics.buyCount >= 3) activity = 'MID';
-  else activity = 'LOW';
-
   // 페르소나 결정
   const persona = classifyPersona({
-    isHighA, isHighS, activity, metrics
+    isHighA, isHighS, activity: activityInfo.level, metrics
   });
 
   return {
     persona,
     personaInfo: PERSONAS[persona],
     metrics,
-    scores: { A, S, C, activity, isHighA, isHighS },
+    scores: {
+      A, S,
+      C: activityInfo.level,          // 호환: 활동성 LOW/MID/HIGH
+      activity: activityInfo.level,
+      activityScore: activityInfo.score,
+      buyRate: activityInfo.buyRate,
+      utilizationRate: activityInfo.utilization,
+      isHighA, isHighS,
+    },
   };
 }
 
-function calculateAchievementScore(m) {
-  let score = 0;
-  // 쥐경주 탈출: 35점
-  if (m.escaped) score += 35;
-  // P/E Ratio: 30점 만점
-  if (m.peRatio >= 1.0) score += 30;
-  else if (m.peRatio >= 0.7) score += 20;
-  else if (m.peRatio >= 0.5) score += 10;
-  else score += Math.min(10, m.peRatio * 20);
-  // 순자산 증식 배수: 25점 만점
-  if (m.wealthMultiple >= 30) score += 25;
-  else if (m.wealthMultiple >= 10) score += 15;
-  else score += Math.min(15, m.wealthMultiple * 1.5);
-  // 자산 다각화: 10점 만점
-  score += Math.min(10, m.assetClasses * 2.5);
+// ─────────────────────────────────────────────────────────────
+// 활동성: 절대 매수 횟수 → "턴 수 대비 매수 밀도 + 기회 대비 활용률"
+//
+// 예전: 매수 6회 이상 HIGH / 3~5회 MID / 0~2회 LOW
+//   → 10~15턴짜리 짧은 판은 구조적으로 6회를 채울 수 없어서 늘 LOW,
+//     그래서 페르소나가 ⑦·⑧(거의 안 함)로 쏠렸다.
+// 지금: 24턴에 6회(턴당 0.25)를 '매우 적극' 기준으로 두고 밀도로 판정한 뒤,
+//       기회를 만났을 때 실제로 산 비율(활용률)로 한 단계 보정한다.
+// ─────────────────────────────────────────────────────────────
+export function classifyActivity(m) {
+  const turns = Math.max(1, m.totalTurns || 0);
+  const buyRate = (m.buyCount || 0) / turns;
+  const utilization = m.utilizationRate || 0;
 
-  return Math.min(100, Math.round(score));
+  let level =
+    buyRate >= 0.22 ? 'HIGH' :
+    buyRate >= 0.12 ? 'MID' : 'LOW';
+
+  // 기회 대비 활용률 보정 (패스만 반복한 판은 한 단계 내린다)
+  if (level === 'HIGH' && utilization < 0.25 && m.buyCount < 6) level = 'MID';
+  if (level === 'MID' && utilization >= 0.7 && m.buyCount >= 2) level = 'HIGH';
+  if (level === 'LOW' && utilization >= 0.7 && m.buyCount >= 2) level = 'MID';
+
+  // 표시용 0~100 (사분면 점 크기 등)
+  const densityScore = Math.min(1, buyRate / 0.3) * 70;
+  const utilScore = Math.min(1, utilization / 0.7) * 30;
+  return {
+    level,
+    score: Math.round(densityScore + utilScore),
+    buyRate,
+    utilization,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────
+// 성취도 A (0~100)
+//
+// 예전: 쥐경주 탈출 35점 + P/E 30 + 순자산 25 + 다각화 10
+//   → 탈출하지 못한 판은 65점 상한이라 거의 모두 '저성취'가 됐고,
+//     탈출 여부가 사실상 유일한 판정 기준이었다.
+// 지금: 탈출은 '보너스'로 낮추고(30 → 26), 탈출에 이르지 못해도
+//       P/E 진행도·순자산 성장(턴 수 보정)·자산 구성의 질로 성취를 인정한다.
+// ─────────────────────────────────────────────────────────────
+function calculateAchievementScore(m) {
+  const turns = Math.max(1, m.totalTurns || 0);
+
+  // 1) 탈출/탈출 근접 (0~26)
+  let escapeScore = 0;
+  if (m.escaped) escapeScore = 26;
+  else if (m.peRatio >= 0.9) escapeScore = 18;
+  else if (m.peRatio >= 0.7) escapeScore = 12;
+  else if (m.peRatio >= 0.5) escapeScore = 6;
+
+  // 2) 패시브 인컴 진행도 (0~24) — 탈출 여부와 별개로 "얼마나 왔는가"
+  //    짧은 판은 같은 P/E라도 도달 속도가 빠른 것이므로 턴 수로 나눠 보정한다.
+  const pePace = Math.max(0.6, Math.min(1, turns / 24));
+  const peNorm = Math.min(1, (m.peRatio || 0) / pePace);
+  const peScore = 24 * peNorm;
+
+  // 3) 순자산 성장 (0~20) — 시작 월급 1년치 대비 배수, 턴 수로 보정
+  const turnNorm = Math.max(0.55, Math.min(1.4, turns / 24));
+  const wealthAdj = (m.wealthMultiple || 0) / turnNorm;
+  const wealthScore = Math.min(20, Math.max(0, wealthAdj) * 2);
+
+  // 4) 자산 다각화 (0~10)
+  const diversification = Math.min(10, (m.assetClasses || 0) * 2.5);
+
+  // 5) 자산 구성의 질 (0~10) — 현금흐름 자산(부동산·사업체·땅) 비중
+  const incomeAssetRatio =
+    (m.assetClassRatio?.realEstate || 0) +
+    (m.assetClassRatio?.business || 0) +
+    (m.assetClassRatio?.land || 0);
+  const qualityScore = Math.min(
+    10,
+    (m.businessCount || 0) * 2.5 + incomeAssetRatio * 7
+  );
+
+  // 6) "꼭 사시오" 카드 활용 (0~5)
+  const goodDealScore = m.goodDealStats?.encountered > 0
+    ? m.goodDealStats.rate * 5
+    : 0;
+
+  const total =
+    escapeScore + peScore + wealthScore + diversification + qualityScore + goodDealScore;
+
+  return Math.max(0, Math.min(100, Math.round(total)));
 }
 
 function calculateStabilityScore(m) {
@@ -570,7 +666,6 @@ function calculateStabilityScore(m) {
   else score += Math.round(m.consistencyRate * 18);
 
   // 충동 매매 (정규화된 비율 0~1): 25점
-  // impulsiveTradeScore가 0이면 만점, 1이면 0점
   score += Math.round((1 - m.impulsiveTradeScore) * 25);
 
   // 위기 카드 후 침착도: 20점
@@ -592,49 +687,44 @@ function calculateStabilityScore(m) {
   else if (m.doodadLoanCount === 1) score += 8;
   else score += 0;
 
-  return Math.min(100, Math.round(score));
-}
+  score = Math.min(100, Math.round(score));
 
-function calculateActivityScore(m) {
-  // 활용률 + 매수 횟수 결합
-  let score = 0;
-  // 활용률
-  if (m.utilizationRate >= 0.6) score += 50;
-  else if (m.utilizationRate >= 0.3) score += 30;
-  else score += Math.round(m.utilizationRate * 100);
+  // 🔧 표본 보정: 결정 기회가 3~4번뿐이면 "안정적"이라고 단정하기 어렵다.
+  //    근거가 적을수록 중립(50) 쪽으로 당겨, 짧은 판이 기본값으로 고안정 판정되는 것을 막는다.
+  const decisions = (m.buyCount || 0) + (m.passCount || 0) + (m.rightsCount || 0);
+  const confidence = Math.min(1, decisions / 8);   // 8번 이상이면 확신
+  const adjusted = 50 + (score - 50) * (0.6 + 0.4 * confidence);
 
-  // 매수 횟수
-  if (m.buyCount >= 6) score += 50;
-  else if (m.buyCount >= 3) score += 30;
-  else score += Math.round(m.buyCount * 10);
-
-  return Math.min(100, score);
+  return Math.max(0, Math.min(100, Math.round(adjusted)));
 }
 
 function classifyPersona({ isHighA, isHighS, activity, metrics }) {
   const m = metrics;
 
   // ─────────────────────────────────────────
-  // 활동성 LOW (매수 0~2회) — 거의 안 함
+  // 활동성 LOW — "거의 안 함"
+  //   현금만 쌓았으면 ⑧ 성실한 저축가, 자산은 있지만 소극적이면 ⑦ 안정 중심 자산가.
+  //   단, 큰 레버리지로 한두 번 크게 성공한 경우는 ⑤ 전략적 레버리지로 본다.
   // ─────────────────────────────────────────
   if (activity === 'LOW') {
-    // 현금만 모은 경우 = ⑧ 성실한 저축가
-    if (m.cashRatio >= 0.7 && !isHighA) return 'DILIGENT_SAVER';
-
-    // 안전하게 보유 중 = ⑦ 안정 중심 자산가
-    if (m.cashRatio >= 0.5 || m.utilizationRate < 0.3) return 'SAFE_HAVEN_KEEPER';
-
-    // 적게 했지만 큰 한 방 성공 = ⑤ 전략적 레버리지
-    if (isHighA && m.leverageRatio >= 0.4) return 'STRATEGIC_BUILDER';
-
-    // 기본값
+    if (isHighA && (m.leverageRatio >= 0.35 || m.bigBetCount >= 1)) {
+      return 'STRATEGIC_BUILDER';
+    }
+    if ((m.assetClasses || 0) === 0) return 'DILIGENT_SAVER';
     return isHighS ? 'SAFE_HAVEN_KEEPER' : 'DILIGENT_SAVER';
   }
 
   // ─────────────────────────────────────────
-  // 활동성 HIGH (매수 6회+) — 매우 적극
+  // 활동성 HIGH — 매우 적극
   // ─────────────────────────────────────────
   if (activity === 'HIGH') {
+    // 적은 판 수로 큰 베팅을 반복하고 안정적 = ⑤ 전략적 레버리지
+    // (매수가 많고 자산이 고른 경우는 ① 완성형 설계자의 영역이므로 제외)
+    if (isHighA && isHighS && m.buyCount <= 5 && m.turnoverRate < 0.2 &&
+        (m.bigBetCount >= 1 || (m.avgAssetPrice >= 40000 && m.leverageRatio >= 0.3))) {
+      return 'STRATEGIC_BUILDER';
+    }
+
     // 자주 매매했고 회전율 높음 = ⑥ 열정적 행동파
     if (m.turnoverRate >= 0.25 && isHighA) return 'ACTIVE_RISK_TAKER';
 
@@ -652,17 +742,19 @@ function classifyPersona({ isHighA, isHighS, activity, metrics }) {
   }
 
   // ─────────────────────────────────────────
-  // 활동성 MID (매수 3~5회) — 가장 흔한 분포
+  // 활동성 MID — 가장 흔한 분포
   // ─────────────────────────────────────────
 
-  // ⑤ 전략적 레버리지 전문가: 성취 + 안정 + 사업체 + 레버리지 (4가지 모두 충족)
-  // 안정도 HIGH 조건이 핵심 — 안정 낮으면 ③ 신중한 성취자 또는 ⑥ 열정적 행동파
-  if (isHighA && isHighS && m.businessCount >= 1 && m.leverageRatio >= 0.4) {
-    return 'STRATEGIC_BUILDER';
+  // ⑤ 전략적 레버리지 전문가
+  //   예전 조건(사업체 1건 이상 AND 레버리지 40% 이상)은 사업체 카드가 안 나오는 판에서
+  //   사실상 판정 불가였다. '큰 베팅(4만 달러 이상 자산)' 또는 레버리지 30% 이상으로 현실화.
+  if (isHighA && isHighS) {
+    const leveraged = m.leverageRatio >= 0.3 || m.bigBetCount >= 1;
+    const bigPosition = m.businessCount >= 1 || m.avgAssetPrice >= 30000;
+    if (leveraged && bigPosition) return 'STRATEGIC_BUILDER';
   }
 
   // ⑥ 열정적 행동파: 자주 사고팔며 회전 + 성과 좋음
-  // 성취도 HIGH 조건 추가 — 회전율만 높고 결과 안 좋으면 ④ 도전가
   if (m.turnoverRate >= 0.25 && isHighA) return 'ACTIVE_RISK_TAKER';
 
   // 4사분면 기본 분류
@@ -1101,16 +1193,37 @@ export function diagnoseAndGenerate(game) {
   const turnLog = game.turnLog || [];
   const playerName = game.playerName || '당신';
 
+  const assets = game.assets || game.finalAssets || [];
+  const bankLoan = game.bankLoan || 0;
+  const babies = game.babies || 0;
+  const jobName = game.job || game.jobAtEscape || '';
+
+  // 🔧 저장된 게임에는 totalExpense/startSalary가 없는 경우가 많다.
+  //    예전에는 1로 대체해 P/E·순자산 배수가 수십 배로 부풀었다(전원 '고성취').
+  //    이제 직업표(jobFinance)로 월급·총지출을 복원한다.
+  const derivedSalary = Number(game.startSalary || game.salary || 0) || estimateSalary(jobName) || 0;
+  const derivedExpense =
+    Number(game.totalExpense || game.monthlyExpense || 0) ||
+    estimateTotalExpense({
+      jobName,
+      babies,
+      bankLoan,
+      loanInterest: game.loanInterest != null ? game.loanInterest : null,
+    }) ||
+    1;
+
   const gameData = {
     escaped: !!game.escaped || !!game.gameEnded,
     escapeTurn: game.escapeTurn || (game.gameEnded ? turnLog.length : null),
     passiveIncome: game.totalCF || game.passiveIncome || 0,
-    totalExpense: game.totalExpense || game.monthlyExpense || 1,
-    startSalary: game.startSalary || game.salary || 1,
-    totalAssets: game.totalAssets || (game.assets || []).reduce((s, a) => s + (a.value || a.price || 0), 0),
-    totalDebt: game.totalDebt || game.bankLoan || 0,
+    totalExpense: derivedExpense,
+    startSalary: derivedSalary || 1,
+    totalAssets:
+      game.totalAssets ||
+      assets.reduce((s, a) => s + (a.value || a.price || 0), 0) + (game.cash || 0),
+    totalDebt: game.totalDebt || bankLoan,
     cash: game.cash || 0,
-    assets: game.assets || [],
+    assets,
   };
 
   const diagnosis = diagnosePersona(turnLog, gameData);

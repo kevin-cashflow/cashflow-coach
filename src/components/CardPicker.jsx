@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Doodle } from "./Drawings";
 
 /**
@@ -179,6 +179,13 @@ export function CardPicker({
   hint,
 }) {
   const [q, setQ] = useState("");
+  // 카드를 고르면 목록·검색창을 접고 그 카드만 남긴다. "다시 고르기"로 다시 펼친다.
+  const [expanded, setExpanded] = useState(false);
+
+  // 단계가 바뀌어 선택이 달라지면 항상 접힌 상태로 시작
+  useEffect(() => {
+    setExpanded(false);
+  }, [selectedKey]);
 
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -188,6 +195,72 @@ export function CardPicker({
       return hay.includes(needle);
     });
   }, [cards, q]);
+
+  const selectedEntry = useMemo(
+    () => (selectedKey ? cards.find((c) => c.key === selectedKey) : null),
+    [cards, selectedKey]
+  );
+  const collapsed = !!selectedEntry && !expanded;
+
+  const handlePick = (card, key) => {
+    setExpanded(false); // 다른 카드를 고르면 바로 다시 접힌다
+    onSelect?.(card, key);
+  };
+
+  // ── 선택 완료: 그 카드 1장만 ──
+  if (collapsed) {
+    return (
+      <div>
+        <div
+          style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between",
+            gap: 8, marginBottom: 8,
+          }}
+        >
+          <span
+            style={{
+              display: "inline-flex", alignItems: "center", gap: 5,
+              fontSize: 10.5, fontWeight: 800, color: "#2C5540",
+            }}
+          >
+            <Doodle name="check-simple" size={13} tone="#2C5540" />
+            선택한 카드
+          </span>
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            style={{
+              display: "inline-flex", alignItems: "center", gap: 4,
+              padding: "6px 11px", borderRadius: 999,
+              border: "1px solid var(--surface-3)", background: "var(--surface-2)",
+              color: "#4A76A0", fontSize: 10.5, fontWeight: 700, cursor: "pointer",
+            }}
+          >
+            <Doodle name="refresh" size={12} tone="#4A76A0" />
+            다시 고르기
+          </button>
+        </div>
+
+        <CashflowCard
+          card={selectedEntry.card}
+          kind={selectedEntry.kind}
+          fields={selectedEntry.fields}
+          badge={selectedEntry.badge}
+          footnote={selectedEntry.footnote}
+          selected
+        />
+
+        <div
+          style={{
+            marginTop: 7, fontSize: 9.5, color: "var(--text-3b)",
+            textAlign: "center", lineHeight: 1.5,
+          }}
+        >
+          잘못 골랐다면 위의 <strong style={{ color: "#4A76A0" }}>다시 고르기</strong>를 누르면 전체 목록이 다시 열립니다.
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -242,7 +315,7 @@ export function CardPicker({
                 type="button"
                 role="option"
                 aria-selected={selected}
-                onClick={() => onSelect?.(card, key)}
+                onClick={() => handlePick(card, key)}
                 style={{
                   display: "block", width: "100%", padding: 0, border: "none",
                   background: "transparent", cursor: "pointer", textAlign: "left",

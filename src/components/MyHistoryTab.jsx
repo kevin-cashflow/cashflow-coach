@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   generateFreeFeedback, generatePaidFeedback, buildPromptText, computeBestWorstPaths, runFullAnalysis,
   AnalysisReport, diagnoseFinancialLevel, createShareLink, ShareButtonGroup,
@@ -19,6 +19,9 @@ import {
 } from "./eternalStorage";
 // 🆕 진행 중 자동 저장 게임 조회 (CashflowCoachingSim과 동일한 모듈)
 import { loadGameSession } from "@/lib/gameSession";
+import { supabase } from "@/lib/supabase";
+import { computeTrajectory, summarizeTrajectory } from "@/lib/personaTrajectory";
+import { PersonaTrajectoryCard } from "./PersonaQuadrant";
 import { Illustration } from "./Illustration";
 import { Doodle } from "./Drawings";
 
@@ -330,6 +333,16 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
   // 🆕 진행 중 자동 저장 게임 (영구 저장 안 된 게임)
   const [inProgressGame, setInProgressGame] = useState(null);
 
+  // 🆕 다회 플레이 성향 궤적 — 저장된 게임의 turnLog에서 즉석 역산 (오래된 순)
+  const trajectoryPoints = useMemo(
+    () => computeTrajectory(games, { limit: 12 }),
+    [games]
+  );
+  const trajectorySummary = useMemo(
+    () => summarizeTrajectory(trajectoryPoints),
+    [trajectoryPoints]
+  );
+
   // 언마운트 체크용 ref (React state 업데이트 경고 방지)
   const isMountedRef = useRef(true);
   useEffect(() => {
@@ -377,7 +390,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
       // 🆕 Supabase 세션 refresh 시도 (Auth session missing 대응)
       // 세션 만료 상태면 window.storage.list가 빈 결과 반환 → 세션 먼저 갱신
       try {
-        const sb = (typeof window !== "undefined" && window.supabase) || null;
+        const sb = typeof window !== "undefined" ? supabase : null;
         if (sb && sb.auth?.refreshSession) {
           console.log("[MyHistoryTab] 🔄 Supabase 세션 refresh 시도...");
           await Promise.race([
@@ -1715,7 +1728,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                 setSyncResult(null);
                 const result = { success: 0, failed: 0, errors: [] };
                 try {
-                  const sb = (typeof window !== "undefined" && window.supabase) || null;
+                  const sb = typeof window !== "undefined" ? supabase : null;
                     if (sb && sb.auth?.refreshSession) {
                     await Promise.race([
                       sb.auth.refreshSession(),
@@ -1920,6 +1933,21 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
             ><Doodle name="refresh" size={13} /> 새로고침</button>
           </div>
 
+          {/* 🆕 다회 플레이 성향 궤적 (사분면) */}
+          {trajectoryPoints.length > 0 && (
+            <PersonaTrajectoryCard
+              points={trajectoryPoints}
+              summary={trajectorySummary}
+              title="내 성향 궤적"
+              subtitle={`${trajectoryPoints.length}판을 사분면에 이어 그렸습니다 · X축 안정성 · Y축 성취도 · 점 크기 = 행동력`}
+              footer={
+                <div style={{ fontSize: 9, color: "var(--text-3b)", marginTop: 6, lineHeight: 1.5 }}>
+                  과거 기록도 지금 기준으로 다시 진단합니다. 오른쪽 위(완성형)로 갈수록 성취와 안정을 함께 갖춘 플레이입니다.
+                </div>
+              }
+            />
+          )}
+
           {/* localStorage에만 있는 게임 동기화 (Supabase 저장 실패한 게임) */}
           {localOnlyGames.length > 0 && (
             <div style={{
@@ -1955,7 +1983,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
 
                     // Supabase 세션 재확인 (락 해제 시도)
                     try {
-                      const sb = (typeof window !== "undefined" && window.supabase) || null;
+                      const sb = typeof window !== "undefined" ? supabase : null;
                     if (sb && sb.auth?.refreshSession) {
                         console.log("[Sync] Supabase 세션 refresh 시도...");
                         await Promise.race([

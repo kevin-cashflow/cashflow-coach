@@ -250,11 +250,37 @@ function reportFromRow(row) {
   };
 }
 
+// ─── localStorage 백업 조회 (Supabase 실패 시 마지막 안전망) ───
+function readLocal(key) {
+  try {
+    if (typeof localStorage === "undefined") return null;
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    return raw; // JSON 문자열 그대로 (호출자가 parse)
+  } catch {
+    return null;
+  }
+}
+
+function listLocalGameKeys() {
+  try {
+    if (typeof localStorage === "undefined") return [];
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("game:")) keys.push(k);
+    }
+    return keys;
+  } catch {
+    return [];
+  }
+}
+
 // ─── GET (모든 호출에 타임아웃) ───
 async function get(key) {
   const k = parseKey(key);
 
-  try {
+  try { 
     if (k.kind === "players") {
       const { data, error } = await withTimeout(
         supabase.from("players").select("*"),
@@ -279,7 +305,12 @@ async function get(key) {
         null,  // 동적 타임아웃 (콜드: 15s, 웜: 8s)
         "games.select"
       );
-      if (error || !data) return null;
+      if (error || !data) {
+        // 🛡️ 서버 조회 실패/누락 → localStorage 백업으로 응답 (기록 누락 방지)
+        const local = readLocal(key);
+        if (local) return { key, value: local, shared: false, _localOnly: true };
+        return null;
+      }
       return { key, value: JSON.stringify(gameFromRow(data)), shared: false };
     }
 
@@ -289,11 +320,19 @@ async function get(key) {
         null,  // 동적 타임아웃 (콜드: 15s, 웜: 8s)
         "debrief.select"
       );
-      if (error || !data) return null;
+      if (error || !data) {
+        const local = readLocal(key);
+        if (local) return { key, value: local, shared: false, _localOnly: true };
+        return null;
+      }
       return { key, value: JSON.stringify(reportFromRow(data)), shared: false };
     }
   } catch (e) {
     console.warn(`[storage] get(${key}) 실패:`, e?.message);
+    if (k.kind === "game" || k.kind === "debrief") {
+      const local = readLocal(key);
+      if (local) return { key, value: local, shared: false, _localOnly: true };
+    }
     return null;
   }
 
@@ -522,8 +561,13 @@ async function list(prefix) {
           null,  // 동적 타임아웃 (콜드: 15s, 웜: 8s)
           "games.list"
         );
+        const keys = (data || []).map(r => `game:${playerId}:${r.id}`);
+        // 🛡️ 서버 응답이 비면 localStorage 백업 키를 합집합으로 (기록 누락 방지)
+        for (const k of listLocalGameKeys()) {
+          if (!keys.includes(k)) keys.push(k);
+        }
         return {
-          keys: (data || []).map(r => `game:${playerId}:${r.id}`),
+          keys,
           prefix,
           shared: false,
         };
@@ -532,8 +576,10 @@ async function list(prefix) {
         // RLS가 본인 데이터만 필터링하므로 user_id 명시 불필요하지만 안전상 추가
         const userId = await getCurrentUserId();
         if (!userId) {
-          console.warn("[storage] list('game:') 호출 - 세션 없음, 빈 결과 반환");
-          return { keys: [], prefix, shared: false };
+          // 🛡️ 세션 확인 실패 = 로그아웃이 아니라 '일시적 확인 실패'일 수 있다.
+          // 이 기기에 저장된 게임 기록은 그대로 보여 준다 (사라진 것처럼 보이면 안 됨).
+          console.warn("[storage] list('game:') 세션 확인 실패 - 로컬 백업 키 반환");
+          return { keys: listLocalGameKeys(), prefix, shared: false, _localOnly: true };
         }
 
         const { data } = await withTimeout(
@@ -546,8 +592,13 @@ async function list(prefix) {
           "games.list.all"
         );
         // 각 row의 실제 player_id로 키 재구성 (저장 시 사용한 키와 일치)
+        const keys = (data || []).map(r => `game:${r.player_id || "solo"}:${r.id}`);
+        // 🛡️ 서버에 아직 못 올라간 로컬 백업도 함께 (중복 제거)
+        for (const k of listLocalGameKeys()) {
+          if (!keys.includes(k)) keys.push(k);
+        }
         return {
-          keys: (data || []).map(r => `game:${r.player_id || "solo"}:${r.id}`),
+          keys,
           prefix,
           shared: false,
         };
@@ -571,6 +622,10 @@ async function list(prefix) {
     }
   } catch (e) {
     console.warn(`[storage] list(${prefix}) 실패:`, e?.message);
+    // 🛡️ 조회 실패 시에도 로컬 백업 키는 돌려준다
+    if (prefix?.startsWith("game:")) {
+      return { keys: listLocalGameKeys(), prefix, shared: false, _localOnly: true };
+    }
   }
 
   return { keys: [], prefix, shared: false };
