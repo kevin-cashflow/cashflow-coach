@@ -96,10 +96,12 @@ export async function sendPasswordReset(email) {
     redirectTo: typeof window !== "undefined" ? window.location.origin : undefined,
   });
   if (error) throw error;
-  // 메일 링크로 돌아왔을 때 새 비밀번호 모달을 띄우기 위한 표시 (24시간 유효)
+  // 메일 링크로 돌아오면 URL(#type=recovery)만으로 모달이 뜬다 — 인앱 브라우저·다른 기기에서도 동작.
+  // (예전 버전은 localStorage에 표시를 남겼지만, 메일을 연 브라우저에는 그 표시가 없어서 쓰지 않는다)
   try {
     if (typeof window !== "undefined") {
-      localStorage.setItem("cashflow:pwRecovery", String(Date.now()));
+      // 예전 흔적이 남아 있으면 정리
+      localStorage.removeItem("cashflow:pwRecovery");
     }
   } catch { /* ignore */ }
 }

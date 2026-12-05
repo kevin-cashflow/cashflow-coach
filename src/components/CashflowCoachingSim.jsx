@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useMemo, useCallback, memo } from "react";
 import "@/lib/storage";
-import { supabase } from "@/lib/supabase";
+import { supabase, readAuthLinkIntent } from "@/lib/supabase";
 import { signOut, getCurrentUser, isAdmin, getDisplayName } from "@/lib/auth";
 import { deletePlayer as deletePlayerFromDB } from "@/lib/storage";
 import AuthScreen from "./AuthScreen";
@@ -6397,8 +6397,10 @@ export default function CoachingSimulator() {
   const [authLoading, setAuthLoading] = useState(true);
   const [isGuest, setIsGuest] = useState(false);
   const [userIsAdmin, setUserIsAdmin] = useState(false);
-  // 비밀번호 재설정 링크로 돌아온 경우(PASSWORD_RECOVERY) 새 비밀번호 입력 모달
+  // 비밀번호 재설정 링크로 돌아온 경우(PASSWORD_RECOVERY / #type=recovery) 새 비밀번호 입력 모달
   const [recoveryMode, setRecoveryMode] = useState(false);
+  // 링크가 만료·사용됨 등으로 열리지 않은 경우 보여줄 안내
+  const [recoveryLinkError, setRecoveryLinkError] = useState("");
 
   // ─── 게이트 인증 상태 (Phase B) ───
   const [contestUnlocked, setContestUnlocked] = useState(false);
@@ -6572,17 +6574,17 @@ export default function CoachingSimulator() {
   useEffect(() => {
     let mounted = true;
 
-    // 재설정 메일을 눌러 돌아온 경우 (PKCE는 같은 브라우저에서만 코드 교환이 된다)
-    // AuthScreen에서 메일 발송 시 남긴 표시 + URL의 code 파라미터로 판단
+    // 재설정 메일을 눌러 돌아온 경우 → 새 비밀번호 모달
+    // 인앱 브라우저(네이버 메일 등)에서는 메일을 요청한 브라우저의 localStorage 표시가 없으므로
+    // URL의 해시(#access_token=…&type=recovery)만으로 판단한다.
+    // supabase-js가 해시를 지우기 전에 supabase.js가 미리 읽어 둔 값을 쓴다.
     try {
-      const raw = localStorage.getItem("cashflow:pwRecovery");
-      if (raw) {
-        const ts = parseInt(raw, 10) || 0;
-        const fresh = Date.now() - ts < 24 * 60 * 60 * 1000;
-        const url = `${window.location.search}${window.location.hash}`;
-        const fromLink = /[?&#](code|access_token|error_description)=|type=recovery/.test(url);
-        if (fresh && fromLink) setRecoveryMode(true);
-        else if (!fresh) localStorage.removeItem("cashflow:pwRecovery");
+      const intent = readAuthLinkIntent();
+      if (intent?.kind === "recovery" || intent?.kind === "pkce") {
+        setRecoveryMode(true);
+        setRecoveryLinkError("");
+      } else if (intent?.kind === "error") {
+        setRecoveryLinkError(intent.message || "expired");
       }
     } catch { /* ignore */ }
     
@@ -6644,6 +6646,7 @@ export default function CoachingSimulator() {
         // 재설정 메일 링크로 돌아온 경우 → 새 비밀번호 모달
         if (event === "PASSWORD_RECOVERY") {
           setRecoveryMode(true);
+          setRecoveryLinkError("");
         }
         const user = session?.user || null;
         setAuthUser(user);
@@ -7118,10 +7121,12 @@ export default function CoachingSimulator() {
   if (!authUser && !isGuest) {
     return (
       <>
-        {recoveryMode && (
+        {(recoveryMode || recoveryLinkError) && (
           <PasswordRecoveryModal
+            initialError={recoveryLinkError}
             onDone={async () => {
               setRecoveryMode(false);
+              setRecoveryLinkError("");
               try {
                 const u = await getCurrentUser();
                 if (u) setAuthUser(u);
@@ -7141,7 +7146,15 @@ export default function CoachingSimulator() {
     <div style={{ minHeight: "100vh", color: "var(--text-body)" }}>
 
       {/* ═══ 비밀번호 재설정 모달 (메일 링크 복귀 시) ═══ */}
-      {recoveryMode && <PasswordRecoveryModal onDone={() => setRecoveryMode(false)} />}
+      {(recoveryMode || recoveryLinkError) && (
+        <PasswordRecoveryModal
+          initialError={recoveryLinkError}
+          onDone={() => {
+            setRecoveryMode(false);
+            setRecoveryLinkError("");
+          }}
+        />
+      )}
 
       {/* 🆕 인앱 브라우저 경고 배너 — 데이터 손실 방지 */}
       {/* 카카오톡/페이스북/인스타 등 인앱 브라우저는 localStorage가 휘발될 수 있고

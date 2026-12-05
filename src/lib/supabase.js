@@ -5,8 +5,95 @@ import { createClient } from "@supabase/supabase-js";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+// ═══════════════════════════════════════════════════════════
+// 재설정 링크 감지 (supabase 클라이언트보다 먼저 실행)
+//
+// implicit 흐름의 재설정 링크는 토큰이 URL 해시로 들어온다:
+//   https://…/#access_token=…&refresh_token=…&type=recovery
+// 그런데 supabase-js는 초기화 과정에서 이 해시를 곧바로 지워 버리기 때문에,
+// 화면(React)이 뜬 뒤에 읽으면 이미 늦다. 그래서 클라이언트를 만들기 전에
+// "어떤 링크로 들어왔는지"를 동기적으로 읽어 두고, sessionStorage에 남겨
+// 새로고침해도 유지되게 한다.
+// (인앱 브라우저는 메일을 요청한 브라우저의 localStorage 플래그가 없다 → URL만이 단서)
+// ═══════════════════════════════════════════════════════════
+export const AUTH_LINK_STORAGE_KEY = "cashflow:authLink";
+const AUTH_LINK_TTL_MS = 60 * 60 * 1000; // 1시간
+
+function readAuthLinkFromLocation() {
+  if (typeof window === "undefined") return null;
+  try {
+    const hash = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+    const query = new URLSearchParams(window.location.search || "");
+
+    const errorDescription =
+      hash.get("error_description") || query.get("error_description");
+    const errorCode = hash.get("error_code") || query.get("error_code");
+    if (errorDescription || errorCode) {
+      return { kind: "error", message: errorDescription || "", at: Date.now() };
+    }
+
+    const type = hash.get("type") || query.get("type");
+    if (type === "recovery" && hash.get("access_token")) {
+      return { kind: "recovery", at: Date.now() };
+    }
+    // 예전 PKCE 방식 링크(?code=…) — 세션 교환은 같은 브라우저에서만 가능하다.
+    if (query.get("code")) {
+      return { kind: "pkce", at: Date.now() };
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+const initialAuthLink = readAuthLinkFromLocation();
+
+if (initialAuthLink) {
+  try {
+    sessionStorage.setItem(AUTH_LINK_STORAGE_KEY, JSON.stringify(initialAuthLink));
+  } catch {
+    /* ignore */
+  }
+}
+
+/**
+ * 재설정 링크로 들어온 흔적을 돌려준다. 없으면 null.
+ * @returns {{kind: "recovery"|"pkce"|"error", message?: string, at: number} | null}
+ */
+export function readAuthLinkIntent() {
+  if (typeof window === "undefined") return null;
+  const isFresh = (v) =>
+    v && typeof v.at === "number" && Date.now() - v.at < AUTH_LINK_TTL_MS;
+
+  if (isFresh(initialAuthLink)) return initialAuthLink;
+
+  try {
+    const raw = sessionStorage.getItem(AUTH_LINK_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (isFresh(parsed)) return parsed;
+      sessionStorage.removeItem(AUTH_LINK_STORAGE_KEY);
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+/** 재설정 링크 흔적을 지운다. (모달 닫기/완료 시) */
+export function clearAuthLinkIntent() {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.removeItem(AUTH_LINK_STORAGE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
 /**
  * Supabase 클라이언트 (Phase B Day 3 - v4)
+ *
+ * v5 (2026-12) — flowType을 implicit으로 전환해 재설정 링크를 어떤 브라우저/기기에서도 열 수 있게 함
  *
  * v4 핵심 개선 (근본 대책):
  * - 앱 시작 시 토큰 검증 (옛 세션 자동 감지)
@@ -19,7 +106,10 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     persistSession: true,
     detectSessionInUrl: true,
     storageKey: "cashflow-auth",
-    flowType: "pkce",
+    // implicit: 재설정 메일 링크의 토큰이 URL 해시로 돌아온다.
+    // pkce는 메일을 요청한 바로 그 브라우저(localStorage의 code_verifier)에서만
+    // 링크가 열려서, 네이버 메일 인앱 브라우저·다른 기기에서는 실패했다.
+    flowType: "implicit",
   },
 });
 

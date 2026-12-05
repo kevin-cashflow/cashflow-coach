@@ -1,21 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { supabase, clearAuthLinkIntent } from "@/lib/supabase";
 import { BrandMark } from "./Illustration";
 import styles from "./PasswordRecoveryModal.module.css";
 
 /**
  * 비밀번호 재설정 모달
- * - Supabase 메일의 재설정 링크로 돌아왔을 때(PASSWORD_RECOVERY) 표시
+ * - Supabase 메일의 재설정 링크로 돌아왔을 때 표시
+ *   (implicit 흐름이므로 어떤 브라우저/기기에서 열어도 동작)
  * - supabase.auth.updateUser({ password })로 새 비밀번호 저장
+ * - 링크가 만료·사용됨이면 initialError로 안내 화면을 보여준다
  */
-export default function PasswordRecoveryModal({ onDone }) {
+
+// Supabase(영문) 오류 문구를 사용자가 읽을 수 있는 말로 바꾼다
+function friendlyLinkError(message) {
+  const m = String(message || "").toLowerCase();
+  if (
+    m.includes("expired") ||
+    m.includes("invalid") ||
+    m.includes("already") ||
+    m.includes("used")
+  ) {
+    return "링크가 만료됐거나 이미 사용됐어요. 로그인 화면에서 재설정 메일을 다시 받아 주세요.";
+  }
+  return "재설정 링크를 처리하지 못했어요. 로그인 화면에서 재설정 메일을 다시 받아 주세요.";
+}
+
+export default function PasswordRecoveryModal({ onDone, initialError = "" }) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+
+  const linkError = initialError ? friendlyLinkError(initialError) : "";
+  // 재설정 링크를 실제로 처리하지 못한 경우(만료·사용됨)에는 입력란을 보여주지 않는다
+  const showLinkError = Boolean(initialError) && !done;
 
   const submit = async () => {
     setError("");
@@ -31,6 +52,8 @@ export default function PasswordRecoveryModal({ onDone }) {
     try {
       const { error: err } = await supabase.auth.updateUser({ password });
       if (err) throw err;
+      // 여기서부터는 세션이 정상이므로 링크 흔적을 지워도 된다
+      clearAuthLinkIntent();
       setDone(true);
     } catch (e) {
       const msg = e?.message || "";
@@ -47,15 +70,31 @@ export default function PasswordRecoveryModal({ onDone }) {
   };
 
   const finish = () => {
+    // 1) 앱이 남긴 흔적 정리 (이전 버전의 localStorage 표시 포함)
     try {
       localStorage.removeItem("cashflow:pwRecovery");
     } catch {
       /* ignore */
     }
-    // 주소창에 남은 재설정 코드 정리
+    clearAuthLinkIntent();
+
+    // 2) 주소창에 남은 재설정 파라미터 정리
+    //    implicit: #access_token=…&type=recovery  /  PKCE(옛 링크): ?code=…
     try {
       const url = new URL(window.location.href);
-      ["code", "error", "error_description", "type"].forEach((k) => url.searchParams.delete(k));
+      [
+        "code",
+        "error",
+        "error_code",
+        "error_description",
+        "type",
+        "access_token",
+        "refresh_token",
+        "expires_in",
+        "expires_at",
+        "token_type",
+        "provider_token",
+      ].forEach((k) => url.searchParams.delete(k));
       url.hash = "";
       window.history.replaceState({}, "", url.pathname + (url.search || ""));
     } catch {
@@ -75,7 +114,19 @@ export default function PasswordRecoveryModal({ onDone }) {
           </div>
         </div>
 
-        {done ? (
+        {showLinkError ? (
+          <>
+            <div className={styles.badge}>PASSWORD RESET</div>
+            <div className={styles.title}>재설정 링크를 열 수 없어요</div>
+            <div className={styles.desc}>{linkError}</div>
+            <div className={styles.error}>
+              메일이 오래됐거나 이미 한 번 사용된 링크예요. 새 메일을 받으면 다시 바꿀 수 있습니다.
+            </div>
+            <button type="button" onClick={finish} className={styles.primary}>
+              로그인 화면으로
+            </button>
+          </>
+        ) : done ? (
           <>
             <div className={styles.title}>비밀번호를 바꿨어요</div>
             <div className={styles.desc}>
