@@ -32,17 +32,18 @@ const JOB_ILLUSTRATION = {
   "운동선수": "athlete",
 };
 
-// 받침 유무에 따라 주격 조사 (관리인·정비공·경찰관 → 이)
-function subjectParticle(word) {
+// 받침 유무에 따라 '로서 / 으로서' (요리사 → 로서, 관리인 → 으로서, 운전사 → 로서)
+function roleParticle(word) {
   const last = word ? word[word.length - 1] : "";
   const code = last.charCodeAt(0);
-  if (code < 0xac00 || code > 0xd7a3) return "가";
-  return (code - 0xac00) % 28 === 0 ? "가" : "이";
+  if (code < 0xac00 || code > 0xd7a3) return "로서";
+  const jong = (code - 0xac00) % 28;
+  return jong === 0 || jong === 8 ? "로서" : "으로서"; // 8 = ㄹ 받침
 }
 
 function buildScenes(job) {
   const slug = JOB_ILLUSTRATION[job] || "secretary";
-  const josa = subjectParticle(job);
+  const role = roleParticle(job);
 
   return [
     {
@@ -52,7 +53,7 @@ function buildScenes(job) {
       image: `/illustrations/jobs/${slug}.webp`,
       alt: `${job} 일하는 30대 후반 남자의 모습`,
       lines: [
-        { who: "narration", text: `스물다섯. 나는 ${job}${josa} 되고 싶었다.` },
+        { who: "narration", text: `스물다섯. ${job}${role} 첫 직장 생활이 시작됐다.` },
         { who: "나", text: "운이 좋았다. 원하던 자리에 들어갔고, 거기서 10년 넘게 일했다." },
         { who: "나", text: "월급은 조금씩 올랐다. 그런데 통장에 남는 건 늘 비슷했다." },
         { who: "narration", text: "각자가 원하는 직장에 취업하고 열심히 살아왔지만..." },
