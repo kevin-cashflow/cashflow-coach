@@ -4494,7 +4494,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     selectedKey={selectedCard ? selectedCardKey : null}
                     onSelect={chooseCard}
                     usedCount={Math.max(0, filteredCards.length - oppAvailableOptions.length)}
-                    maxHeight={430}
+                    maxHeight="min(58vh, 500px)"
                     hint="카드를 눌러 고르세요"
                     emptyText="이 종류의 카드를 모두 뽑았습니다"
                   />
@@ -4577,7 +4577,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     selectedKey={selectedCard ? selectedCardKey : null}
                     onSelect={chooseCard}
                     usedCount={Math.max(0, filteredMarketCards.length - marketAvailableOptions.length)}
-                    maxHeight={400}
+                    maxHeight="min(52vh, 460px)"
                     hint="카드를 눌러 고르세요"
                     emptyText="이 종류의 카드를 모두 뽑았습니다"
                   />
@@ -4598,7 +4598,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 selectedKey={selectedCard ? selectedCardKey : null}
                 onSelect={chooseCard}
                 usedCount={Math.max(0, cardList.length - availableCardOptions.length)}
-                maxHeight={420}
+                maxHeight="min(58vh, 500px)"
                 hint="카드를 눌러 고르세요"
                 emptyText="이 종류의 카드를 모두 뽑았습니다"
               />

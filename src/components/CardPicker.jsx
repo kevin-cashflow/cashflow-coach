@@ -62,8 +62,16 @@ export function cardPalette(kind) {
    ──────────────────────────────────────────────────────────── */
 export function CashflowCard({ card, kind = "deal1", fields = [], selected = false, disabled = false, badge, footnote }) {
   const p = cardPalette(kind);
-  const title = card?.sub || card?.title || (card?.desc ? String(card.desc).slice(0, 24) : "카드");
   const desc = card?.desc || "";
+  const rawSub = card?.sub || card?.title || "";
+  // 두다드 카드는 sub에 설명이 잘려 들어있는 경우가 많다 → 제목/본문을 나눈다
+  const looksLikeDesc = !!rawSub && (rawSub.length > 26 || (desc && desc.startsWith(rawSub.slice(0, 8))));
+  const m = desc.match(/^(.{2,42}?[.!?])\s*(.*)$/);
+  const derivedTitle = looksLikeDesc || !rawSub;
+  const title = derivedTitle
+    ? (m ? m[1].replace(/[.!?]$/, "") : desc.slice(0, 42) || "카드")
+    : rawSub;
+  const body = derivedTitle ? (m ? m[2] : "") : desc;
   return (
     <div
       style={{
@@ -106,7 +114,7 @@ export function CashflowCard({ card, kind = "deal1", fields = [], selected = fal
         {title}
       </div>
 
-      {desc && (
+      {body && (
         <p
           style={{
             fontSize: 11.5, lineHeight: 1.65, color: p.ink, opacity: 0.92,
@@ -165,7 +173,7 @@ export function CardPicker({
   selectedKey = null,
   onSelect,
   searchable = true,
-  maxHeight = 430,
+  maxHeight = "min(60vh, 520px)",
   emptyText = "선택할 카드가 없습니다",
   usedCount = 0,
   hint,
