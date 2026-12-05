@@ -3204,7 +3204,7 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [], feedbackMap
               points={trajectoryPoints}
               summary={summarizeTrajectory(trajectoryPoints)}
               title="성향 궤적"
-              subtitle="지난 판들과 이어서 그린 위치 · X축 안정성 · Y축 성취도"
+              subtitle="지난 판들과 이어서 그린 위치 · X축 안정 → 도전 · Y축 저성취 → 고성취"
               compact
               embedded
             />

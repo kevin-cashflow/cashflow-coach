@@ -164,9 +164,10 @@ export function personaMapPosition(personaKey, scores = {}) {
   }
 
   const tx = 0.18 + 0.64 * clamp01(challenge / 100);
+  // 세로: 바운더리 안쪽 28~80%만 쓴다 — 맨 아래·위 가장자리의 영역 이름표와 점이 겹치지 않게
   const ty = zone.y0 >= 50
-    ? 0.16 + 0.68 * clamp01((A - 50) / 50)
-    : 0.16 + 0.68 * clamp01(A / 60);
+    ? 0.28 + 0.5 * clamp01((A - 50) / 50)
+    : 0.28 + 0.52 * clamp01(A / 60);
 
   return {
     x: zone.x0 + (zone.x1 - zone.x0) * tx,
