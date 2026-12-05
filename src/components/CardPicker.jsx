@@ -159,7 +159,14 @@ export function CashflowCard({ card, kind = "deal1", fields = [], selected = fal
           }}
         >
           {fields.map((f, i) => (
-            <div key={i} style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 6 }}>
+            <div
+              key={i}
+              style={{
+                display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 6,
+                // 칸 수가 홀수면 마지막 항목이 한 줄을 넓게 쓴다 (빈 반쪽이 생기지 않게)
+                gridColumn: fields.length % 2 === 1 && i === fields.length - 1 ? "1 / -1" : undefined,
+              }}
+            >
               <span style={{ fontSize: 10.5, color: p.ink, opacity: 0.72, whiteSpace: "nowrap" }}>{f.label}</span>
               <span style={{
                 fontSize: 11.5, fontWeight: 800, color: f.tone || p.ink, whiteSpace: "nowrap",

@@ -2365,6 +2365,25 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
   const [shares, setShares] = useState("");
   const [sellPriceInput, setSellPriceInput] = useState(0);
   const [rightsPrice, setRightsPrice] = useState(0);
+
+  // ── 실행 전 한 번 더 확인 (턴 확정·매수·매각·대출·상환) ──
+  // { title, summary: [{label,value,tone}], note, warning, confirmLabel, run }
+  const [actionConfirm, setActionConfirm] = useState(null);
+  const actionConfirmRef = useRef(null);
+  const askConfirm = useCallback((opts) => {
+    actionConfirmRef.current = opts;
+    setActionConfirm(opts);
+  }, []);
+  const closeConfirm = useCallback(() => {
+    actionConfirmRef.current = null;
+    setActionConfirm(null);
+  }, []);
+  const runConfirmedAction = useCallback(() => {
+    const run = actionConfirmRef.current?.run;
+    actionConfirmRef.current = null;
+    setActionConfirm(null);
+    if (run) setTimeout(run, 0);
+  }, []);
   // 🆕 부채발생 두대드 카드(세탁기/카라반)의 결제 방식 선택: "cash" | "debt" | null
   // 카드 선택 시 기본값 "debt"(카드 텍스트 그대로) — 사용자가 "cash"로 바꿀 수 있음
   const [debtCardPayment, setDebtCardPayment] = useState(null);
@@ -4041,6 +4060,19 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
   return (
     <div>
+      {/* ═══ 실행 전 확인 팝업 (턴 기록·매수·매각·대출·상환) ═══ */}
+      {actionConfirm && (
+        <ActionConfirmDialog
+          title={actionConfirm.title}
+          summary={actionConfirm.summary}
+          note={actionConfirm.note}
+          warning={actionConfirm.warning}
+          confirmLabel={actionConfirm.confirmLabel}
+          onCancel={closeConfirm}
+          onConfirm={runConfirmedAction}
+        />
+      )}
+
       {/* 재무 요약 */}
       <div style={{ padding: "14px 16px", borderRadius: 14, background: escaped ? "#2E6F5E20" : "var(--surface)", border: `1px solid ${escaped ? "#2E7D6350" : "var(--border)"}`, marginBottom: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
@@ -6915,25 +6947,6 @@ export default function CoachingSimulator() {
   const [contestUnlocked, setContestUnlocked] = useState(false);
   const [debriefUnlocked, setDebriefUnlocked] = useState(false);
   const [gateDialog, setGateDialog] = useState(null); // null | "contest" | "debrief"
-
-  // ── 실행 전 한 번 더 확인 (턴 확정·매수·매각·대출·상환 등) ──
-  // { title, summary: [{label,value,tone}], note, warning, confirmLabel, run }
-  const [actionConfirm, setActionConfirm] = useState(null);
-  const actionConfirmRef = useRef(null);
-  const askConfirm = useCallback((opts) => {
-    actionConfirmRef.current = opts;
-    setActionConfirm(opts);
-  }, []);
-  const closeConfirm = useCallback(() => {
-    actionConfirmRef.current = null;
-    setActionConfirm(null);
-  }, []);
-  const runConfirmedAction = useCallback(() => {
-    const run = actionConfirmRef.current?.run;
-    actionConfirmRef.current = null;
-    setActionConfirm(null);
-    if (run) setTimeout(run, 0);
-  }, []);
   const gateDialogResolveRef = useRef(null);
 
   // 게이트 검증 함수 (Promise 반환)
@@ -7618,19 +7631,6 @@ export default function CoachingSimulator() {
 
   return (
     <div style={{ minHeight: "100vh", color: "var(--text-body)" }}>
-
-      {/* ═══ 실행 전 확인 팝업 (턴 기록·매수·매각·대출·상환) ═══ */}
-      {actionConfirm && (
-        <ActionConfirmDialog
-          title={actionConfirm.title}
-          summary={actionConfirm.summary}
-          note={actionConfirm.note}
-          warning={actionConfirm.warning}
-          confirmLabel={actionConfirm.confirmLabel}
-          onCancel={closeConfirm}
-          onConfirm={runConfirmedAction}
-        />
-      )}
 
       {/* ═══ 비밀번호 재설정 모달 (메일 링크 복귀 시) ═══ */}
       {(recoveryMode || recoveryLinkError) && (
