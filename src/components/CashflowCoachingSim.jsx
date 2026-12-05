@@ -2768,6 +2768,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     if (cellType !== "OPPORTUNITY") return [];
     const acc = { "주식": 0, "부동산": 0, "사업": 0, "기타": 0 };
     for (const c of cardList) {
+      if (usedCardKeys.has(cardKeyAt(c))) continue; // 이미 뽑힌 카드 제외
       const cat = classifyCardCategory(c);
       acc[cat] = (acc[cat] || 0) + 1;
     }
@@ -2779,6 +2780,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     if (cellType !== "OPPORTUNITY" || !cardCategory) return [];
     const acc = new Map();
     for (const c of cardList) {
+      if (usedCardKeys.has(cardKeyAt(c))) continue;
       if (classifyCardCategory(c) !== cardCategory) continue;
       const sub = getCardSubtype(c, dealType);
       acc.set(sub, (acc.get(sub) || 0) + 1);
@@ -2808,6 +2810,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     if (cellType !== "MARKET") return [];
     const acc = { "부동산": 0, "사업": 0, "이벤트": 0 };
     for (const c of cardList) {
+      if (usedCardKeys.has(cardKeyAt(c))) continue;
       const cat = classifyMarketCategory(c);
       if (acc[cat] !== undefined) acc[cat]++;
     }
@@ -2818,6 +2821,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     if (cellType !== "MARKET" || !marketCategory) return [];
     const acc = new Map();
     for (const c of cardList) {
+      if (usedCardKeys.has(cardKeyAt(c))) continue;
       if (classifyMarketCategory(c) !== marketCategory) continue;
       const sub = getMarketSubtype(c);
       acc.set(sub, (acc.get(sub) || 0) + 1);
