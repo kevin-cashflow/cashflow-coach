@@ -229,17 +229,17 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
         : personaMapPosition(p.personaKey, { A: p.A, S: p.S, challenge: challengeOf(p) });
     const zone = PERSONA_MAP_ZONES.find((z) => z.key === (p.personaKey || ""))?.map || null;
     const bounds = zone
-      ? { x0: zone.x0 + 1.4, x1: zone.x1 - 1.4, y0: zone.y0 + 1.4, y1: zone.y1 - 1.4 }
+      ? { x0: zone.x0 + 1.4, x1: zone.x1 - 1.4, y0: zone.y0 + 10, y1: zone.y1 - 10 }
       : { x0: 2, x1: 98, y0: 2, y1: 98 };
     let { x, y } = pos;
     let shift = 0;
     while (
-      placed.some((q) => Math.abs(q.x - x) < 3.4 && Math.abs(q.y - y) < 3.4) &&
-      shift < 24
+      placed.some((q) => Math.abs(q.x - x) < 4.2 && Math.abs(q.y - y) < 4.2) &&
+      shift < 30
     ) {
       shift += 1;
-      x = clamp(pos.x + 2.4 * Math.cos(shift * 1.7), bounds.x0, bounds.x1);
-      y = clamp(pos.y + 2.4 * Math.sin(shift * 1.7), bounds.y0, bounds.y1);
+      x = clamp(pos.x + 4.6 * Math.cos(shift * 1.9), bounds.x0, bounds.x1);
+      y = clamp(pos.y + 4.6 * Math.sin(shift * 1.9), bounds.y0, bounds.y1);
     }
     placed.push({ x, y });
     return { ...p, _x: x, _y: y };
