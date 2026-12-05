@@ -68,10 +68,24 @@ export function CashflowCard({ card, kind = "deal1", fields = [], selected = fal
   const looksLikeDesc = !!rawSub && (rawSub.length > 26 || (desc && desc.startsWith(rawSub.slice(0, 8))));
   const m = desc.match(/^(.{2,42}?[.!?])\s*(.*)$/);
   const derivedTitle = looksLikeDesc || !rawSub;
-  const title = derivedTitle
-    ? (m ? m[1].replace(/[.!?]$/, "") : desc.slice(0, 42) || "카드")
-    : rawSub;
-  const body = derivedTitle ? (m ? m[2] : "") : desc;
+  // 본문이 잘리지 않게: 첫 문장을 제목으로 쓰되, 문장 부호가 없거나 길면 나머지를 그대로 본문으로 넘긴다.
+  let title;
+  let body;
+  if (derivedTitle) {
+    if (m) {
+      title = m[1].replace(/[.!?]$/, "");
+      body = m[2];
+    } else if (desc.length > 42) {
+      title = desc.slice(0, 42);
+      body = desc.slice(42);
+    } else {
+      title = desc || "카드";
+      body = "";
+    }
+  } else {
+    title = rawSub;
+    body = desc;
+  }
   return (
     <div
       style={{

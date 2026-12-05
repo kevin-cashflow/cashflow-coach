@@ -167,7 +167,46 @@ div[style*="background: var(--surface-2)"] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+/* 사용자 이름 + 뱃지 묶음 — 좁은 화면에서는 뱃지가 다음 줄로 내려간다 */
+.cf-topbar__user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* 이름/버튼은 절대 세로로 쪼개지지 않게 */
+.cf-topbar__user > *,
+.cf-topbar__actions > * {
+  white-space: nowrap;
+  word-break: keep-all;
+  flex: 0 0 auto;
+}
+
+.cf-topbar__name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 40vw;
+}
+
+.cf-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
 }
 
 /* ── 홈 히어로 ── */

@@ -180,19 +180,19 @@ export default function TierGuide({ userStats }) {
                     padding: "10px 12px",
                     borderRadius: 8,
                     background: isCurrent ? tier.bgColor : "var(--surface-2)",
-                    border: isCurrent ? `2px solid ${tier.color}` : "1px solid var(--border)",
+                    border: isCurrent ? `2px solid ${tier.textColor || tier.color}` : "1px solid var(--border)",
                     cursor: "pointer",
                     transition: "all 0.2s",
                     opacity: isAchieved ? 1 : 0.5,
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <div style={{ display: "flex", justifyContent: "center" }}><Doodle name={tier.doodle || "medal"} size={22} tone={tier.color} /></div>
+                    <div style={{ display: "flex", justifyContent: "center" }}><Doodle name={tier.doodle || "medal"} size={22} tone={tier.textColor || tier.color} /></div>
                     <div style={{ flex: 1 }}>
                       <div style={{
                         fontSize: 13,
                         fontWeight: 800,
-                        color: isCurrent ? tier.color : "var(--text-1)",
+                        color: isCurrent ? (tier.textColor || tier.color) : "var(--text-1)",
                       }}>
                         {tier.name}
                         {isCurrent && (

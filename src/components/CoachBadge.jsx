@@ -21,18 +21,18 @@ export default function CoachBadge({ credential, size = "sm", showName = true })
     master: {
       icon: "cap",
       name: "마스터 강사",
-      color: "#FFD700",
-      bgColor: "#B8860B20",
-      borderColor: "#FFD70060",
-      glow: "0 0 10px #FFD70040",
+      color: "#6F4A05",
+      bgColor: "#F2DFA8",
+      borderColor: "#B8860B70",
+      glow: "none",
     },
     dealer: {
       icon: "briefcase",
       name: "코칭딜러",
-      color: "#4C7EB2",
-      bgColor: "#2F5F8F30",
+      color: "#1F4E7A",
+      bgColor: "#D8E7F6",
       borderColor: "#3A6EA560",
-      glow: "0 0 8px #3A6EA540",
+      glow: "none",
     },
   };
 
@@ -69,14 +69,14 @@ export default function CoachBadge({ credential, size = "sm", showName = true })
 
 // 자격 이름 (외부에서 사용)
 export const CREDENTIAL_NAMES = {
-  master: " 마스터 강사",
-  dealer: " 코칭딜러",
+  master: "🎓 마스터 강사",
+  dealer: "🎯 코칭딜러",
 };
 
 export function getCredentialConfig(credential) {
   const configs = {
-    master: { icon: "cap", name: "마스터 강사", color: "#FFD700" },
-    dealer: { icon: "briefcase", name: "코칭딜러", color: "#4C7EB2" },
+    master: { icon: "cap", name: "마스터 강사", color: "#6F4A05" },
+    dealer: { icon: "briefcase", name: "코칭딜러", color: "#1F4E7A" },
   };
   return configs[credential] || null;
 }

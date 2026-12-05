@@ -30,6 +30,8 @@ export default function TierBadge({ playCount, tierKey, size = "sm", showName = 
     lg: { fontSize: 18, padding: "6px 14px", gap: 5 },
   };
   const style = sizes[size] || sizes.sm;
+  // 뱃지 글자는 밝은 배지 바탕(연노랑·연회색)에서도 읽히도록 진한 톤을 쓴다.
+  const ink = tier.textColor || tier.color;
 
   return (
     <span style={{
@@ -38,13 +40,13 @@ export default function TierBadge({ playCount, tierKey, size = "sm", showName = 
       alignItems: "center",
       borderRadius: 6,
       background: tier.bgColor,
-      border: `1px solid ${tier.color}60`,
-      color: tier.color,
+      border: `1px solid ${ink}55`,
+      color: ink,
       fontWeight: 800,
       whiteSpace: "nowrap",
       lineHeight: 1,
     }}>
-      <Doodle name={tier.doodle || "medal"} size={style.fontSize + 3} tone={tier.color} />
+      <Doodle name={tier.doodle || "medal"} size={style.fontSize + 3} tone={ink} />
       {showName && <span style={{ fontSize: style.fontSize - 1 }}>{tier.name}</span>}
     </span>
   );
@@ -62,9 +64,9 @@ export function TierProgressCard({ playCount }) {
       border: `1px solid ${current.color}40`,
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-        <div style={{ display: "flex", justifyContent: "center" }}><Doodle name={current.doodle || "medal"} size={36} tone={current.color} /></div>
+        <div style={{ display: "flex", justifyContent: "center" }}><Doodle name={current.doodle || "medal"} size={36} tone={current.textColor || current.color} /></div>
         <div>
-          <div style={{ fontSize: 18, fontWeight: 900, color: current.color }}>
+          <div style={{ fontSize: 18, fontWeight: 900, color: current.textColor || current.color }}>
             {current.name}
           </div>
           <div style={{ fontSize: 11, color: "var(--text-3)", marginTop: 2 }}>
@@ -105,7 +107,7 @@ export function TierProgressCard({ playCount }) {
       )}
       
       {!next && (
-        <div style={{ fontSize: 11, color: "#FFD700", textAlign: "center" }}>
+        <div style={{ fontSize: 11, color: "#7A5A00", textAlign: "center" }}>
            최고 티어 달성!
         </div>
       )}

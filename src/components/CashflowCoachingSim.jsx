@@ -8,6 +8,7 @@ import { deletePlayer as deletePlayerFromDB } from "@/lib/storage";
 import AuthScreen from "./AuthScreen";
 import PasswordRecoveryModal from "./PasswordRecoveryModal";
 import GatePasswordDialog from "./GatePasswordDialog";
+import ActionConfirmDialog from "./ActionConfirmDialog";
 import DebriefUnlockModal from "./DebriefUnlockModal";
 import TierBadge, { TierProgressCard } from "./TierBadge";
 import TierUpModal from "./TierUpModal";
@@ -2598,8 +2599,29 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     const fields = [];
     if (type === "OPPORTUNITY") {
       if (isStock(card)) {
-        if (card.price) fields.push({ label: "주당 가격", value: String(card.price) });
+        const desc = String(card.desc || "");
+        // 주당 가격 (무상증자/감자 카드처럼 금액이 아닌 값은 별도 표시로 넘긴다)
+        if (card.price && /^\s*\$/.test(String(card.price))) {
+          fields.push({ label: "주당 가격", value: String(card.price) });
+        }
+        // 시장 거래가 — 카드 본문의 "시장 거래가 $10~$30" / "시장가 $5~$40"
+        const marketMatch = desc.match(/시장\s*거래가\s*(\$[0-9,]+(?:\s*~\s*\$[0-9,]+)?)/)
+          || desc.match(/시장가\s*(\$[0-9,]+(?:\s*~\s*\$[0-9,]+)?)/);
+        if (marketMatch) {
+          fields.push({ label: "시장 거래가", value: marketMatch[1].replace(/\s*~\s*/, "~") });
+        }
+        // 배당금 — 본문의 "배당금 없음" / "배당금 $X"
+        const dividendMatch = desc.match(/배당금\s*(없음|\$[0-9,]+)/);
+        if (dividendMatch) {
+          fields.push({ label: "배당금", value: dividendMatch[1] });
+        }
         if (card.cf) fields.push({ label: "현금흐름", value: String(card.cf) });
+        // 거래 조건 (옵션·공매도·누구나 매도 등 카드별 제한)
+        if (/공매도/.test(desc)) fields.push({ label: "거래 조건", value: "공매도 의무매수" });
+        else if (/풋\s*옵션|콜옵션|콜 옵션|풋 옵션/.test(desc)) fields.push({ label: "거래 조건", value: "옵션 보유자" });
+        else if (/이 카드를 뽑은 사람과/.test(desc)) fields.push({ label: "거래 조건", value: "카드 뽑은 사람·옵션 보유자" });
+        else if (/모든 사람들은? 이 가격에 팔 수 있다/.test(desc)) fields.push({ label: "거래 조건", value: "누구나 매도 가능" });
+        if (isSplitCard(card)) fields.push({ label: "주식 수량", value: card.special || (getSplitMultiplier(card) >= 1 ? "2배 무상증자" : "1/2 감자") });
         return fields;
       }
       const price = parseNum(card.price);
@@ -2612,7 +2634,6 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       }
       if (cf !== 0) fields.push({ label: "현금흐름", value: `${cf > 0 ? "+" : "-"}$${fmtNum(Math.abs(cf))}`, tone: cf >= 0 ? "#2C5540" : "#8A3A4E" });
       else if (card.cf) fields.push({ label: "현금흐름", value: String(card.cf) });
-      if (card.roi) fields.push({ label: "ROI", value: String(card.roi) });
       return fields;
     }
     if (type === "MARKET") {
@@ -2985,6 +3006,81 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
         : "" 
     } :
     { enough: true, shortage: 0, message: "" };
+
+  // ── 실행 전 확인 팝업에 띄울 요약 (게임 상태를 바꾸는 실행 직전 값) ──
+  const buildTurnSummary = () => {
+    const rows = [];
+    const cellLabel = CELL_LABELS[cellType] || "실행";
+    rows.push({ label: "턴", value: `T${currentTurn} · 칸 ${boardPos || "-"}${diceInput ? ` · 주사위 ${diceInput}` : ""}` });
+    rows.push({ label: "칸 종류", value: cellLabel });
+    if (passedPaydays > 0) rows.push({ label: "페이데이 통과", value: `${passedPaydays}회` });
+    if (selectedCard) rows.push({ label: "카드", value: selectedCard.sub || String(selectedCard.desc || "").slice(0, 26) });
+
+    if (cellType === "OPPORTUNITY" && selectedCard) {
+      const qty = parseInt(shares) || 0;
+      if (action === "buy") {
+        if (isStock(selectedCard)) {
+          rows.push({ label: "매수", value: `${(selectedCard.sub || "주식").trim()} ${qty}주 × ${selectedCard.price}` });
+          rows.push({ label: "지출", value: `-$${fmtNum(buyCost)}`, tone: "#9E4436" });
+        } else {
+          const cf = parseNumNeg(selectedCard.cf);
+          rows.push({ label: "매수 자산", value: `${getAssetType(selectedCard)} · ${(selectedCard.sub || "").trim()}` });
+          rows.push({ label: "착수금", value: `-$${fmtNum(extractDown(selectedCard))}`, tone: "#9E4436" });
+          rows.push({ label: "현금흐름", value: `${cf >= 0 ? "+" : "-"}$${fmtNum(Math.abs(cf))}/월`, tone: cf >= 0 ? "#2C5540" : "#8A3A4E" });
+        }
+      } else if (action === "sell" && isStock(selectedCard)) {
+        rows.push({ label: "매각", value: `${(selectedCard.sub || "주식").trim()} ${qty}주 × $${sellPriceInput || 0}` });
+        rows.push({ label: "입금", value: `+$${fmtNum((sellPriceInput || 0) * qty)}`, tone: "#2C5540" });
+      } else if (action === "rights") {
+        rows.push({ label: "권리 판매", value: `+$${fmtNum(rightsPrice || 0)}`, tone: "#2C5540" });
+      } else if (action === "pass") {
+        rows.push({ label: "선택", value: "패스 (구매하지 않음)" });
+      } else if (action === "split") {
+        rows.push({ label: "주식 수량", value: getSplitMultiplier(selectedCard) >= 1 ? "무상증자 ×2" : "1/2 감자" });
+      }
+    } else if (cellType === "MARKET" && selectedCard) {
+      if (action === "sell") rows.push({ label: "매각", value: selectedCard.sell ? `카드 조건 매각 (${selectedCard.sell})` : "카드 조건 매각", tone: "#2C5540" });
+      else if (action === "hold") rows.push({ label: "선택", value: "보유 (팔지 않음)" });
+      else rows.push({ label: "선택", value: "해당없음 (턴만 진행)" });
+    } else if (cellType === "DOODAD" && selectedCard) {
+      const isChildCard = RE_CHILD_DOODAD.test(selectedCard.desc || "");
+      const amt = parseNum(selectedCard.amount);
+      rows.push({ label: "지출", value: `-$${fmtNum(isChildCard ? amt * babies : amt)}`, tone: "#9E4436" });
+      if (isChildCard) rows.push({ label: "자녀 수", value: `${babies}명 × $${fmtNum(amt)}` });
+    } else if (cellType === "PAYDAY") {
+      const paydayAmount = jobData ? (jobData.salary + totalCF - totalExpense) : 0;
+      rows.push({ label: "수입", value: `+$${fmtNum(paydayAmount)}`, tone: "#2C5540" });
+    } else if (cellType === "CHARITY") {
+      if (action === "charity_yes") {
+        const totalIncome = (jobData?.salary || 0) + totalCF;
+        rows.push({ label: "기부", value: `-$${fmtNum(Math.round(totalIncome * 0.1))}`, tone: "#9E4436" });
+        rows.push({ label: "효과", value: "주사위 2개 × 3턴" });
+      } else {
+        rows.push({ label: "선택", value: "기부하지 않음" });
+      }
+    } else if (cellType === "BABY") {
+      rows.push({ label: "자녀 수", value: `${babies} → ${Math.min(babies + 1, 3)}명` });
+      rows.push({ label: "양육비", value: `-$${fmtNum(jobData?.childCost || 0)}/월` });
+    } else if (cellType === "DOWNSIZED") {
+      rows.push({ label: "지출", value: `-$${fmtNum(totalExpense)}`, tone: "#9E4436" });
+      rows.push({ label: "효과", value: "이후 2턴 휴식" });
+    }
+    return rows;
+  };
+
+  // 턴 기록 버튼 → 한 번 더 확인 후 실제 기록
+  const handleRecordTurn = () => {
+    askConfirm({
+      title: `턴 ${currentTurn} 기록 — ${CELL_LABELS[cellType] || "실행"}`,
+      summary: buildTurnSummary(),
+      warning: (cellType === "OPPORTUNITY" && action === "buy" && !cashCheck.enough)
+        ? `현금이 $${fmtNum(cashCheck.shortage)} 부족합니다. 대출을 먼저 받아야 합니다.`
+        : undefined,
+      note: "실행을 누르면 턴이 기록되고 다음 턴으로 넘어갑니다. 잘못 기록했으면 기록에서 되돌릴 수 있습니다.",
+      confirmLabel: `턴 ${currentTurn} 기록`,
+      run: addTurn,
+    });
+  };
 
   const addTurn = () => {
     if (!selectedCard && !["PAYDAY","CHARITY","BABY","DOWNSIZED"].includes(cellType)) return;
@@ -4080,7 +4176,16 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   주사위를 굴리지 않고 턴을 넘깁니다. 지출 차감 없음. 남은 휴식 턴 <b style={{ color: "#B4574A" }}>{downsizeRestTurns}턴</b>.
                 </p>
               </div>
-              <button onClick={() => {
+              <button onClick={() => askConfirm({
+                title: `턴 ${currentTurn} 휴식 (다운사이즈)`,
+                summary: [
+                  { label: "턴", value: `T${currentTurn} · 칸 ${boardPos || "-"}` },
+                  { label: "남은 휴식", value: `${downsizeRestTurns}턴 → ${Math.max(0, downsizeRestTurns - 1)}턴` },
+                  { label: "지출", value: "없음" },
+                ],
+                note: "주사위를 굴리지 않고 턴만 넘깁니다.",
+                confirmLabel: "휴식 턴 진행",
+                run: () => {
                 const restEntry = {
                   turn: currentTurn, cellType: "DOWNSIZED_REST", boardPos,
                   dice: 0, passedPaydays: 0, dealType: "DOWNSIZED",
@@ -4093,7 +4198,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 setTurnLog(prev => [...prev, restEntry]);
                 setCurrentTurn(prev => prev + 1);
                 // downsizeRestTurns와 charityTurns는 파생 상태이므로 엔진이 자동으로 감소시킴.
-              }} style={{ width: "100%", padding: "14px", borderRadius: 12, border: "none", cursor: "pointer", background: "#C0392B", color: "#fff", fontSize: 14, fontWeight: 800, marginBottom: 12 }}>
+                },
+              })} style={{ width: "100%", padding: "14px", borderRadius: 12, border: "none", cursor: "pointer", background: "#C0392B", color: "#fff", fontSize: 14, fontWeight: 800, marginBottom: 12 }}>
                  턴 {currentTurn} 휴식 (지출 없음)
               </button>
             </div>
@@ -4733,7 +4839,14 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       bankLoan={bankLoan}
                       monthlyCF={jobData ? (jobData.salary + totalCF - adjustedTotalExpense + loanInterest - thisTurnNewLoanInterest) : 0}
                       currentInterest={loanInterest}
-                      onLoan={(amount) => {
+                      onLoan={(amount) => askConfirm({
+                        title: "은행 대출 실행",
+                        summary: [
+                          { label: "대출 금액", value: `+$${fmtNum(amount)}`, tone: "#2C5540" },
+                          { label: "월 이자 (10%)", value: `-$${fmtNum(Math.round(amount * 0.1))}`, tone: "#9E4436" },
+                        ],
+                        confirmLabel: "대출 받기",
+                        run: () => {
                         const loanEntry = createExtraLoanTurn({
                           turn: currentTurn,
                           loanAction: "borrow",
@@ -4743,7 +4856,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         loanEntry.transaction = `은행 대출 +$${fmtNum(amount)} (이자 월 +$${fmtNum(Math.round(amount * 0.1))})`;
                         pushUndo("은행 대출");
                         setTurnLog(prev => [...prev, loanEntry]);
-                      }}
+                        },
+                      })}
                     />
                   )}
                 </div>
@@ -5375,6 +5489,16 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         const asset_ = realEstateAssets[idx];
                         if (!asset_ || sellPrice_ <= 0) return;
                         const net = Math.max(0, sellPrice_ - (asset_.loan || 0));
+                        askConfirm({
+                          title: "외부 매도 실행",
+                          summary: [
+                            { label: "자산", value: asset_.name },
+                            { label: "매도가", value: `$${fmtNum(sellPrice_)}` },
+                            { label: "대출 상환", value: `-$${fmtNum(asset_.loan || 0)}` },
+                            { label: "수령액", value: `+$${fmtNum(net)}`, tone: "#2C5540" },
+                          ],
+                          confirmLabel: "매도 실행",
+                          run: () => {
                         const extSellEntry = {
                           turn: currentTurn, cellType: "EXT_SELL",
                           boardPos: 0, dice: 0, passedPaydays: 0,
@@ -5393,6 +5517,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         pushUndo("외부 매도");
                         setTurnLog(prev => [...prev, extSellEntry]);
                         setReSellPrice(""); setReSellIdx(0);
+                          },
+                        });
                       }}
                       disabled={!sellPrice || !asset}
                       style={{
@@ -5507,6 +5633,15 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       const sellQty = Math.min(a.shares, Math.max(1, parseInt(qtyRaw) || a.shares));
                       const sellPrice = Math.max(1, parseInt(priceRaw) || 0);
                       const sellTotal = sellPrice * sellQty;
+                      askConfirm({
+                        title: "주식 매각 실행",
+                        summary: [
+                          { label: "종목", value: a.name },
+                          { label: "수량·가격", value: `${sellQty}주 × $${sellPrice}` },
+                          { label: "입금", value: `+$${fmtNum(sellTotal)}`, tone: "#2C5540" },
+                        ],
+                        confirmLabel: "매각 실행",
+                        run: () => {
                       const stockSellEntry = createStockSellTurn({
                         turn: currentTurn,
                         assetId: a.id,
@@ -5519,6 +5654,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       setTurnLog(prev => [...prev, stockSellEntry]);
                       setStockSellQty(prev => { const c = { ...prev }; delete c[i]; return c; });
                       setStockSellPrice(prev => { const c = { ...prev }; delete c[i]; return c; });
+                        },
+                      });
                     }} style={{
                       flex: 1, padding: "6px 8px", borderRadius: 6, border: "none", cursor: "pointer",
                       background: "#B87A14", color: "#000", fontSize: 11, fontWeight: 700,
@@ -5641,7 +5778,15 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                       alert(`현금 부족\n\n필요: $${fmtNum(d.principal)}\n보유: $${fmtNum(cash)}`);
                                       return;
                                     }
-                                    if (!window.confirm(`${label} 전액 상환\n\n현금 -$${fmtNum(d.principal)}\n월 지출 -$${fmtNum(d.payment)} (현금흐름 +$${fmtNum(d.payment)})\n\n상환하시겠습니까?`)) return;
+                                    askConfirm({
+                                      title: `${label} 전액 상환`,
+                                      summary: [
+                                        { label: "현금", value: `-$${fmtNum(d.principal)}`, tone: "#9E4436" },
+                                        { label: "월 지출", value: `-$${fmtNum(d.payment)}` },
+                                        { label: "현금흐름", value: `+$${fmtNum(d.payment)}`, tone: "#2C5540" },
+                                      ],
+                                      confirmLabel: "상환 실행",
+                                      run: () => {
                                     const entry = createDebtRepayTurn({
                                       turn: currentTurn,
                                       debtType: key,
@@ -5652,6 +5797,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                     });
                                     pushUndo("직업 부채 상환");
                                     setTurnLog(prev => [...prev, entry]);
+                                      },
+                                    });
                                   }}
                                   disabled={!canAfford}
                                   style={{
@@ -5695,6 +5842,15 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                             alert("대출 불가: 월별 현금흐름이 부족합니다.");
                             return;
                           }
+                          askConfirm({
+                            title: "신용 대출 실행",
+                            summary: [
+                              { label: "대출 금액", value: `+$${fmtNum(amt)}`, tone: "#2C5540" },
+                              { label: "월 이자 (10%)", value: `-$${fmtNum(Math.round(amt * 0.1))}`, tone: "#9E4436" },
+                              { label: "대출 잔액", value: `$${fmtNum((bankLoan || 0) + amt)}` },
+                            ],
+                            confirmLabel: "대출 받기",
+                            run: () => {
                           const loanEntry = createExtraLoanTurn({
                             turn: currentTurn,
                             loanAction: "borrow",
@@ -5704,6 +5860,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           loanEntry.transaction = `은행 대출 +$${fmtNum(amt)} (월 이자 +$${fmtNum(Math.round(amt * 0.1))})`;
                           pushUndo("신용 대출");
                           setTurnLog(prev => [...prev, loanEntry]);
+                            },
+                          });
                         }} style={{
                           flex: "1 1 60px", padding: "8px", borderRadius: 8, border: "1px solid #B87A1440",
                           background: "#B87A1415", color: "#8C6412", fontSize: 11, fontWeight: 700, cursor: "pointer",
@@ -5730,6 +5888,15 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       <div style={{ display: "flex", gap: 6 }}>
                         {[1000, Math.min(5000, bankLoan), bankLoan].filter((v, i, a) => v <= cash && v <= bankLoan && a.indexOf(v) === i).map(amt => (
                           <button key={amt} onClick={() => {
+                            askConfirm({
+                              title: "대출 상환 실행",
+                              summary: [
+                                { label: "상환 금액", value: `-$${fmtNum(amt)}`, tone: "#9E4436" },
+                                { label: "남은 대출", value: `$${fmtNum(Math.max(0, (bankLoan || 0) - amt))}` },
+                                { label: "월 이자 감소", value: `-$${fmtNum(Math.round(amt * 0.1))}`, tone: "#2C5540" },
+                              ],
+                              confirmLabel: "상환 실행",
+                              run: () => {
                             const repayEntry = createExtraLoanTurn({
                               turn: currentTurn,
                               loanAction: "repay",
@@ -5739,6 +5906,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                             repayEntry.transaction = `은행 대출 $${fmtNum(amt)} 상환 (잔액 $${fmtNum((bankLoan - amt))})`;
                             pushUndo("대출 상환");
                             setTurnLog(prev => [...prev, repayEntry]);
+                              },
+                            });
                           }} style={{
                             flex: 1, padding: "8px", borderRadius: 8, border: "1px solid #2E7D6330",
                             background: "#2E7D6310", color: "#3F7C61", fontSize: 11, fontWeight: 700, cursor: "pointer",
@@ -5825,6 +5994,14 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       onClick={() => {
                         if (!extraSplitName) { alert("종목을 선택해주세요"); return; }
                         const mult = parseFloat(extraSplitMultiplier);
+                        askConfirm({
+                          title: mult >= 1 ? "무상증자 적용" : "감자 적용",
+                          summary: [
+                            { label: "종목", value: extraSplitName },
+                            { label: "적용", value: mult >= 1 ? "2배 무상증자" : "1/2 감자" },
+                          ],
+                          confirmLabel: "적용",
+                          run: () => {
                         const entry = createExtraSplitTurn({
                           turn: currentTurn,
                           stockName: extraSplitName,
@@ -5838,6 +6015,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         pushUndo("증자/감자");
                         setTurnLog(prev => [...prev, entry]);
                         setExtraSplitName(""); setExtraSplitMultiplier("2"); setExtraTool(null);
+                          },
+                        });
                       }}
                       disabled={!extraSplitName}
                       style={{
@@ -5863,7 +6042,15 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     <button
                       onClick={() => {
                         if (totalStockShares === 0) { alert("보유 주식이 없습니다"); return; }
-                        if (!window.confirm(`보유 중인 모든 주식(${stockAssets.length}종목 ${totalStockShares}주)이 사라집니다.\n\n계속하시겠습니까?`)) return;
+                        askConfirm({
+                          title: "전 주식 상장폐지 실행",
+                          summary: [
+                            { label: "대상", value: `${stockAssets.length}종목 ${totalStockShares}주` },
+                            { label: "결과", value: "전량 $0 처리", tone: "#9E4436" },
+                          ],
+                          warning: "되돌릴 수 없습니다. 부동산·사업 자산은 영향받지 않습니다.",
+                          confirmLabel: "상장폐지 실행",
+                          run: () => {
                         const entry = createExtraWipeTurn({
                           turn: currentTurn,
                           time: timerOn ? elapsed : null,
@@ -5872,6 +6059,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         pushUndo("상장폐지");
                         setTurnLog(prev => [...prev, entry]);
                         setExtraTool(null);
+                          },
+                        });
                       }}
                       disabled={totalStockShares === 0}
                       style={{
@@ -6106,6 +6295,17 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                 // 구매 확정 — entry 생성
                                 const totalLoan = cardLoan + extraBuyExtraLoan;
                                 const cardCF = parseNumNeg(extraBuySelectedCard.cf);
+                                askConfirm({
+                                  title: "권리금 인수 — 구매 확정",
+                                  summary: [
+                                    { label: "자산", value: `${extraBuyType} · ${extraBuyName}` },
+                                    { label: "권리금", value: `-$${fmtNum(extraBuyDeposit)}`, tone: "#9E4436" },
+                                    { label: "착수금", value: `-$${fmtNum(cardDown)}`, tone: "#9E4436" },
+                                    { label: "대출", value: `$${fmtNum(totalLoan)}` },
+                                    { label: "현금흐름", value: `${cardCF >= 0 ? "+" : "-"}$${fmtNum(Math.abs(cardCF))}/월`, tone: cardCF >= 0 ? "#2C5540" : "#8A3A4E" },
+                                  ],
+                                  confirmLabel: "구매 확정",
+                                  run: () => {
                                 const entry = createExtraBuyTurn({
                                   turn: currentTurn,
                                   assetName: extraBuyName,
@@ -6125,6 +6325,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                 setExtraBuyCategory(null); setExtraBuySubtype(null); setExtraBuySelectedCard(null);
                                 setExtraBuyStep(1); setExtraBuyDeposit(0); setExtraBuyExtraLoan(0);
                                 setExtraTool(null);
+                                  },
+                                });
                               }}
                               disabled={!canBuy}
                               style={{
@@ -6138,6 +6340,14 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                             <button
                               onClick={() => {
                                 // 포기 — 권리금만 지불, 자산 미인수
+                                askConfirm({
+                                  title: "권리금 인수 — 포기",
+                                  summary: [
+                                    { label: "자산", value: `${extraBuyType} · ${extraBuyName} (미인수)` },
+                                    { label: "권리금 지불", value: `-$${fmtNum(extraBuyDeposit)}`, tone: "#9E4436" },
+                                  ],
+                                  confirmLabel: "포기하고 권리금만 지불",
+                                  run: () => {
                                 const entry = createExtraBuyTurn({
                                   turn: currentTurn,
                                   assetName: extraBuyName,
@@ -6156,6 +6366,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                 setExtraBuyCategory(null); setExtraBuySubtype(null); setExtraBuySelectedCard(null);
                                 setExtraBuyStep(1); setExtraBuyDeposit(0); setExtraBuyExtraLoan(0);
                                 setExtraTool(null);
+                                  },
+                                });
                               }}
                               style={{
                                 flex: 1, padding: "10px", borderRadius: 8, border: "1px solid #C0392B40",
@@ -6193,6 +6405,14 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       onClick={() => {
                         const delta = parseInt(extraCashAmount) || 0;
                         if (delta === 0) { alert("금액을 입력해주세요"); return; }
+                        askConfirm({
+                          title: "현금 보정 실행",
+                          summary: [
+                            { label: "보정 금액", value: `${delta >= 0 ? "+" : ""}$${fmtNum(delta)}`, tone: delta >= 0 ? "#2C5540" : "#9E4436" },
+                            { label: "사유", value: extraCashReason || "현금 수동 조정" },
+                          ],
+                          confirmLabel: "보정 실행",
+                          run: () => {
                         const entry = createExtraCashTurn({
                           turn: currentTurn, cashDelta: delta,
                           reason: extraCashReason || `현금 수동 조정 ${delta >= 0 ? "+" : ""}$${delta}`,
@@ -6203,6 +6423,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         setTurnLog(prev => [...prev, entry]);
                         setExtraCashAmount(""); setExtraCashReason("");
                         setExtraTool(null);
+                          },
+                        });
                       }}
                       style={{
                         width: "100%", marginTop: 8, padding: "8px", borderRadius: 8, border: "none", cursor: "pointer",
@@ -6693,6 +6915,25 @@ export default function CoachingSimulator() {
   const [contestUnlocked, setContestUnlocked] = useState(false);
   const [debriefUnlocked, setDebriefUnlocked] = useState(false);
   const [gateDialog, setGateDialog] = useState(null); // null | "contest" | "debrief"
+
+  // ── 실행 전 한 번 더 확인 (턴 확정·매수·매각·대출·상환 등) ──
+  // { title, summary: [{label,value,tone}], note, warning, confirmLabel, run }
+  const [actionConfirm, setActionConfirm] = useState(null);
+  const actionConfirmRef = useRef(null);
+  const askConfirm = useCallback((opts) => {
+    actionConfirmRef.current = opts;
+    setActionConfirm(opts);
+  }, []);
+  const closeConfirm = useCallback(() => {
+    actionConfirmRef.current = null;
+    setActionConfirm(null);
+  }, []);
+  const runConfirmedAction = useCallback(() => {
+    const run = actionConfirmRef.current?.run;
+    actionConfirmRef.current = null;
+    setActionConfirm(null);
+    if (run) setTimeout(run, 0);
+  }, []);
   const gateDialogResolveRef = useRef(null);
 
   // 게이트 검증 함수 (Promise 반환)
@@ -7378,6 +7619,19 @@ export default function CoachingSimulator() {
   return (
     <div style={{ minHeight: "100vh", color: "var(--text-body)" }}>
 
+      {/* ═══ 실행 전 확인 팝업 (턴 기록·매수·매각·대출·상환) ═══ */}
+      {actionConfirm && (
+        <ActionConfirmDialog
+          title={actionConfirm.title}
+          summary={actionConfirm.summary}
+          note={actionConfirm.note}
+          warning={actionConfirm.warning}
+          confirmLabel={actionConfirm.confirmLabel}
+          onCancel={closeConfirm}
+          onConfirm={runConfirmedAction}
+        />
+      )}
+
       {/* ═══ 비밀번호 재설정 모달 (메일 링크 복귀 시) ═══ */}
       {(recoveryMode || recoveryLinkError) && (
         <PasswordRecoveryModal
@@ -7414,26 +7668,14 @@ export default function CoachingSimulator() {
       {/* ═══ 상단 사용자 바 (Phase A) ═══ */}
       <div className="cf-topbar">
         <div className="cf-topbar__inner">
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div className="cf-topbar__user">
           {authUser ? (
             <>
-              <span style={{ fontSize: 12, color: "var(--text-1)", fontWeight: 700 }}>
+              <span className="cf-topbar__name" title={getDisplayName(authUser)}>
                 {getDisplayName(authUser)}
               </span>
               <TierBadge playCount={userTotalPlays} size="sm" showName={true} />
               {userCredential && <CoachBadge credential={userCredential} size="sm" showName={true} />}
-              {userIsAdmin && (
-                <span style={{
-                  fontSize: 9,
-                  fontWeight: 800,
-                  padding: "2px 6px",
-                  borderRadius: 4,
-                  background: "#B87A14",
-                  color: "#000",
-                }}>
-                   <Doodle name="key" size={10} tone="#3A2C10" /> ADMIN
-                </span>
-              )}
             </>
           ) : (
             <span style={{ fontSize: 12, color: "var(--text-3)" }}>
@@ -7442,22 +7684,29 @@ export default function CoachingSimulator() {
           )}
         </div>
         {authUser ? (
-          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <div className="cf-topbar__actions">
             {userIsAdmin && (
               <button
-                onClick={() => setAppMode("admin")}
+                onClick={() => setAppMode(appMode === "admin" ? "sim" : "admin")}
+                title={appMode === "admin" ? "관리자 패널 닫기" : "관리자 패널 열기"}
+                aria-pressed={appMode === "admin"}
                 style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
                   padding: "4px 10px",
                   borderRadius: 6,
-                  border: `1px solid ${appMode === "admin" ? "#C0392B" : "#C0392B40"}`,
-                  background: appMode === "admin" ? "#C0392B20" : "transparent",
-                  color: "#B4574A",
+                  border: `1px solid ${appMode === "admin" ? "#9E4436" : "#B87A1455"}`,
+                  background: appMode === "admin" ? "#9E4436" : "#F4E7C9",
+                  color: appMode === "admin" ? "#FFF6E6" : "#7A5510",
                   fontSize: 11,
-                  fontWeight: 700,
+                  fontWeight: 800,
+                  whiteSpace: "nowrap",
                   cursor: "pointer",
                 }}
               >
-                 Admin
+                <Doodle name="key" size={11} tone={appMode === "admin" ? "#FFF6E6" : "#7A5510"} />
+                {appMode === "admin" ? "관리자" : "ADMIN"}
               </button>
             )}
             <button
@@ -7469,6 +7718,7 @@ export default function CoachingSimulator() {
                 background: "transparent",
                 color: "var(--text-3)",
                 fontSize: 11,
+                whiteSpace: "nowrap",
                 cursor: "pointer",
               }}
             >
