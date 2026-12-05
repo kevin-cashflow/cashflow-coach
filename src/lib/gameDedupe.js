@@ -31,6 +31,12 @@ function sessionOf(g) {
   return typeof raw === "string" && raw ? raw : null;
 }
 
+// 실제 저장·활동 시각 (ts는 이제 세션 시작 시각이므로 dateTime도 함께 본다)
+function activityOf(g) {
+  const dt = g?.dateTime ? Date.parse(g.dateTime) : NaN;
+  return Math.max(timeOf(g), Number.isFinite(dt) ? dt : 0);
+}
+
 function ownerOf(g) {
   const raw =
     g?.user_id ||
@@ -182,10 +188,12 @@ function mergeGroup(group) {
   const sorted = [...group].sort((a, b) => {
     const byTurns = turnsOf(b).length - turnsOf(a).length;
     if (byTurns !== 0) return byTurns;
-    return timeOf(b) - timeOf(a);
+    return activityOf(b) - activityOf(a);
   });
 
   const base = sorted[0];
+  // 카드에 보이는 날짜는 "가장 최근에 저장된" 기록 기준
+  const latest = [...group].sort((a, b) => activityOf(b) - activityOf(a))[0];
   let debrief = null;
   for (const g of sorted) {
     debrief = mergeDebriefData(debrief, g.debriefData || null);
@@ -195,6 +203,9 @@ function mergeGroup(group) {
 
   return {
     ...base,
+    dateTime: latest?.dateTime || base.dateTime,
+    date: latest?.date ?? base.date,
+    time: latest?.time ?? base.time,
     debriefData: debrief || base.debriefData,
     // 병합으로 사라진 기록의 키 (삭제·이어쓰기 때 참고용)
     _mergedKeys: keys,
