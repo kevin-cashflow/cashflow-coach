@@ -4620,8 +4620,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             const isStockCard = isStock(selectedCard);
             return (
             <div style={{ padding: "12px 14px", borderRadius: 10, background: "var(--surface-2)", marginBottom: 12 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "#4A76A0", marginBottom: 6 }}>{selectedCard.sub || selectedCard.desc?.substring(0, 30)}</div>
-              <p style={{ fontSize: 11, color: "var(--text-3)", margin: "0 0 8px", lineHeight: 1.5 }}>{selectedCard.desc}</p>
+              {/* 카드 자체가 위 선택기에 그려지므로 여기서는 재무 요약·행동만 보여준다 */}
+              <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 700, color: "#4A76A0", marginBottom: 8 }}>
+                <Doodle name="check" size={13} tone="#4A76A0" /> 위 카드로 진행합니다
+              </div>
 
               {/* 재무 정보 테이블 — 기회카드(부동산/사업) */}
               {isOppCard && !isStockCard && (cardPrice > 0 || cardDown > 0 || cardCF !== 0) && (
