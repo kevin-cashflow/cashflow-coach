@@ -9,6 +9,7 @@ import AuthScreen from "./AuthScreen";
 import PasswordRecoveryModal from "./PasswordRecoveryModal";
 import GatePasswordDialog from "./GatePasswordDialog";
 import ActionConfirmDialog from "./ActionConfirmDialog";
+import RpgOpening from "./RpgOpening";
 import DebriefUnlockModal from "./DebriefUnlockModal";
 import TierBadge, { TierProgressCard } from "./TierBadge";
 import TierUpModal from "./TierUpModal";
@@ -2351,6 +2352,8 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
 function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewClickedSessions, isContestMode = false, authUser = null }) {
   const deck = DECKS[version];
   const [job, setJob] = useState(null);
+  // 직업 선택 직후 재생되는 RPG 오프닝 컷신 (보드로 들어가기 전)
+  const [openingOpen, setOpeningOpen] = useState(false);
   const [turnLog, setTurnLog] = useState([]);
   const [currentTurn, setCurrentTurn] = useState(1);
   const [boardPos, setBoardPos] = useState(0); // 현재 보드 위치 (0=시작, 1~24)
@@ -2623,17 +2626,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
         if (card.price && /^\s*\$/.test(String(card.price))) {
           fields.push({ label: "주당 가격", value: String(card.price) });
         }
-        // 시장 거래가 — 카드 본문의 "시장 거래가 $10~$30" / "시장가 $5~$40"
-        const marketMatch = desc.match(/시장\s*거래가\s*(\$[0-9,]+(?:\s*~\s*\$[0-9,]+)?)/)
-          || desc.match(/시장가\s*(\$[0-9,]+(?:\s*~\s*\$[0-9,]+)?)/);
-        if (marketMatch) {
-          fields.push({ label: "시장 거래가", value: marketMatch[1].replace(/\s*~\s*/, "~") });
-        }
-        // 배당금 — 본문의 "배당금 없음" / "배당금 $X"
-        const dividendMatch = desc.match(/배당금\s*(없음|\$[0-9,]+)/);
-        if (dividendMatch) {
-          fields.push({ label: "배당금", value: dividendMatch[1] });
-        }
+        // 시장 거래가·배당금은 정보칸에 넣지 않는다 — 카드 본문(desc)에만 표시
         if (card.cf) fields.push({ label: "현금흐름", value: String(card.cf) });
         // 옵션 카드 (202덱 모더나·애플 Call/Put) — 옵션가·행사가
         const optPrice = desc.match(/옵션가\s*주당\s*(\$[0-9,]+)/);
@@ -4047,7 +4040,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
         )}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
           {JOBS.map(j => (
-            <button key={j.name} onClick={() => { setJob(j.name); setTimerOn(true); setStartTime(Date.now()); setPlaySessionId(`play-${Date.now()}`); }} style={{
+            <button key={j.name} onClick={() => { setJob(j.name); setTimerOn(true); setStartTime(Date.now()); setPlaySessionId(`play-${Date.now()}`); if (!isContestMode) setOpeningOpen(true); }} style={{
               padding: "14px 12px", borderRadius: 12, border: "1px solid var(--border)",
               background: "var(--surface)", cursor: "pointer", textAlign: "left",
             }}>
@@ -4065,6 +4058,11 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
   return (
     <div>
+      {/* ═══ RPG 오프닝 컷신 (직업 선택 직후 3컷 · 건너뛰기 가능) ═══ */}
+      {openingOpen && job && (
+        <RpgOpening job={job} onFinish={() => setOpeningOpen(false)} />
+      )}
+
       {/* ═══ 실행 전 확인 팝업 (턴 기록·매수·매각·대출·상환) ═══ */}
       {actionConfirm && (
         <ActionConfirmDialog
