@@ -6271,6 +6271,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
         <InlineDebriefSection
           gameKey={savedGameKey}
           turnLog={turnLog}
+          ownerId={authUser?.id || null}
           results={(() => {
             // turnLog → results 변환 (MyHistoryTab.handleDebrief와 동일 로직)
             return turnLog.map(t => ({
@@ -9216,7 +9217,7 @@ RULES:
 // - 결과는 savedGameKey의 Supabase에 analysis로 저장
 // - 프로필에서 재호출 없이 다시 볼 수 있도록
 // - 🆕 분석 후 무료 요약/상세($9)/프리미엄($20) 피드백 + 카카오 공유 추가
-function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, turnLog = null }) {
+function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, turnLog = null, ownerId = null }) {
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState(null);
   const [error, setError] = useState("");
@@ -9237,7 +9238,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
   // 🆕 이번 판의 사분면 위치 — 지난 판(로컬 백업)과 이어서 그린다
   const debriefTrajectory = useMemo(() => {
     try {
-      const past = gamesFromLocalStorage(30);
+      const past = gamesFromLocalStorage(30, ownerId);
       // results는 디브리핑 프롬프트용으로 변환된 배열(action이 card._action으로 들어감)이라
       // 페르소나 역산에는 원본 turnLog를 쓴다.
       const rawLog = Array.isArray(turnLog) && turnLog.length > 0
@@ -9257,7 +9258,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       console.warn("[InlineDebrief] 궤적 계산 실패:", e?.message);
       return [];
     }
-  }, [gameKey, results, gameSnapshot, turnLog]);
+  }, [gameKey, results, gameSnapshot, turnLog, ownerId]);
   const debriefTrajectorySummary = useMemo(
     () => summarizeTrajectory(debriefTrajectory),
     [debriefTrajectory]

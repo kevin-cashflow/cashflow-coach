@@ -150,7 +150,7 @@ export function computeTrajectory(games = [], opts = {}) {
  * localStorage에 백업된 game:* 기록에서 궤적용 게임 배열을 만든다.
  * (디브리핑 화면처럼 저장 목록을 불러오지 않은 곳에서 사용 — 동기, 즉답)
  */
-export function gamesFromLocalStorage(max = 30) {
+export function gamesFromLocalStorage(max = 30, ownerId = null) {
   if (typeof localStorage === "undefined") return [];
   const out = [];
   try {
@@ -162,6 +162,9 @@ export function gamesFromLocalStorage(max = 30) {
         if (!raw) continue;
         const data = JSON.parse(raw);
         if (!Array.isArray(data?.turnLog) || data.turnLog.length === 0) continue;
+        // 🔒 다른 계정이 이 브라우저에 남긴 기록은 궤적에 넣지 않는다
+        const owner = data.user_id || data.saveLog?.savedByUserId || null;
+        if (ownerId && owner && owner !== ownerId) continue;
         out.push({ key: k, ...data });
       } catch {}
     }
