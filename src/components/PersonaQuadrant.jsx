@@ -54,7 +54,7 @@ function ArrowHead({ from, to, color = INK.ink }) {
   );
 }
 
-export function PersonaQuadrantChart({ points = [], height = 300 }) {
+export function PersonaQuadrantChart({ points = [], height }) {
   const raw = Array.isArray(points) ? points : [];
   // 같은 점수(A·S 동일)가 겹치면 보이지 않으므로, 겹친 만큼 조금씩 비켜 그린다.
   const placed = [];
@@ -78,10 +78,10 @@ export function PersonaQuadrantChart({ points = [], height = 300 }) {
     <svg
       viewBox={`0 0 ${W} ${H}`}
       width="100%"
-      height={height}
+      height={height || undefined}
       role="img"
       aria-label="다회 플레이 성향 궤적 사분면 차트"
-      style={{ display: "block", overflow: "visible" }}
+      style={{ display: "block", width: "100%", height: height || "auto", overflow: "visible" }}
     >
       {/* 종이 바탕 */}
       <rect x="0.5" y="0.5" width={W - 1} height={H - 1} rx="10" fill={INK.paper} opacity="0.55" />
@@ -106,7 +106,7 @@ export function PersonaQuadrantChart({ points = [], height = 300 }) {
             x={x}
             y={y}
             textAnchor={q.x === "right" ? "end" : "start"}
-            fontSize="7.5"
+            fontSize="8.5"
             fill={q.tone}
             opacity="0.7"
             style={{ letterSpacing: 0.1 }}
@@ -129,23 +129,23 @@ export function PersonaQuadrantChart({ points = [], height = 300 }) {
       {/* 눈금 */}
       {[0, 50, 100].map((v) => (
         <g key={`y${v}`} opacity="0.55">
-          <text x={PAD.left - 5} y={py(v) + 3} textAnchor="end" fontSize="7" fill={INK.ink}>{v}</text>
+          <text x={PAD.left - 5} y={py(v) + 3} textAnchor="end" fontSize="8" fill={INK.ink}>{v}</text>
           <line x1={PAD.left - 3} y1={py(v)} x2={PAD.left} y2={py(v)} stroke={INK.ink} strokeWidth="0.8" />
         </g>
       ))}
       {[0, 50, 100].map((v) => (
         <g key={`x${v}`} opacity="0.55">
-          <text x={px(v)} y={PAD.top + PLOT_H + 10} textAnchor="middle" fontSize="7" fill={INK.ink}>{v}</text>
+          <text x={px(v)} y={PAD.top + PLOT_H + 10} textAnchor="middle" fontSize="8" fill={INK.ink}>{v}</text>
           <line x1={px(v)} y1={PAD.top + PLOT_H} x2={px(v)} y2={PAD.top + PLOT_H + 3} stroke={INK.ink} strokeWidth="0.8" />
         </g>
       ))}
 
       {/* 축 이름 */}
-      <text x={PAD.left + PLOT_W / 2} y={H - 4} textAnchor="middle" fontSize="8.5" fill={INK.ink} opacity="0.8">
+      <text x={PAD.left + PLOT_W / 2} y={H - 4} textAnchor="middle" fontSize="9.5" fill={INK.ink} opacity="0.85">
         안정성 →
       </text>
       <text
-        x={11} y={PAD.top + PLOT_H / 2} textAnchor="middle" fontSize="8.5" fill={INK.ink} opacity="0.8"
+        x={11} y={PAD.top + PLOT_H / 2} textAnchor="middle" fontSize="9.5" fill={INK.ink} opacity="0.85"
         transform={`rotate(-90 11 ${PAD.top + PLOT_H / 2})`}
       >
         성취도 →
@@ -237,7 +237,7 @@ export function PersonaTrajectoryCard({
         {subtitle}
       </div>
 
-      <PersonaQuadrantChart points={pts} height={compact ? 210 : 260} />
+      <PersonaQuadrantChart points={pts} />
 
       {summary && (
         <div style={{ fontSize: 10, color: "var(--text-3)", marginTop: 4, lineHeight: 1.5 }}>
