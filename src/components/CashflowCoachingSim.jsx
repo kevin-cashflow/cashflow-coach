@@ -9668,11 +9668,14 @@ function scrollToDebrief() {
   if (typeof window === "undefined") return;
   const el = document.getElementById("cf-debrief");
   if (!el) return;
+  // 즉시 이동(부드러운 스크롤은 일부 브라우저/백그라운드 탭에서 동작하지 않는다)
   try {
     const y = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8);
-    window.scrollTo({ top: y, behavior: "smooth" });
+    window.scrollTo(0, y);
+    if (document.documentElement) document.documentElement.scrollTop = y;
+    if (document.body) document.body.scrollTop = y;
   } catch { /* ignore */ }
-  try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* ignore */ }
+  try { el.scrollIntoView({ block: "start" }); } catch { /* ignore */ }
 }
 
 // ═══════════════════════════════════════════════════
