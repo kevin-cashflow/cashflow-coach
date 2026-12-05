@@ -50,7 +50,7 @@ function buildScenes(job) {
       chapter: "CHAPTER 1",
       heading: "일하는 나",
       image: `/illustrations/jobs/${slug}.webp`,
-      alt: `${job}로 일하는 30대 후반 남자의 모습`,
+      alt: `${job} 일하는 30대 후반 남자의 모습`,
       lines: [
         { who: "narration", text: `스물다섯. 나는 ${job}${josa} 되고 싶었다.` },
         { who: "나", text: "운이 좋았다. 원하던 자리에 들어갔고, 거기서 10년 넘게 일했다." },
