@@ -9737,7 +9737,7 @@ function DebriefJobBanner({ onOpen }) {
 // ─────────────────────────────────────────────────────────────
 const DEBRIEF_PLAN = [
   {
-    tier: 0, title: "무료 (자동)", price: "0원", tone: "#2E7D63", icon: "memo",
+    tier: 0, title: "무료 (자동)", price: "무료", tone: "#2E7D63", icon: "memo",
     stack: null,
     lines: ["기본 브리핑 자동 생성", "게임 요약 · 핵심 인사이트", "전체 분석 리포트 · 성향 궤적"],
   },

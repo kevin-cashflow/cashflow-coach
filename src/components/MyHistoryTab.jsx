@@ -1996,7 +1996,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               subtitle={`${trajectoryPoints.length}판을 8대 성향 바운더리에 이어 그렸습니다 · X축 안정 → 도전 · Y축 저성취 → 고성취 · 점 크기 = 행동력`}
               footer={
                 <div style={{ fontSize: 9, color: "var(--text-3b)", marginTop: 6, lineHeight: 1.5 }}>
-                  과거 기록도 지금 기준으로 다시 진단합니다. 오른쪽 위(완성형)로 갈수록 성취와 안정을 함께 갖춘 플레이입니다.
+                  과거 기록도 지금 기준으로 다시 진단합니다. 점이 8개 성향 바운더리 안에서 움직이며, 영역이 바뀌면 성향도 바뀐 것입니다.
                 </div>
               }
             />
@@ -2463,7 +2463,7 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [], feedbackMap
   const detailText = feedbackMap?.detail?.text || null;
   const premiumText = feedbackMap?.premium?.text || (tier === "premium" ? text : null);
   const planCards = [
-    { key: "free", title: "무료 (자동)", price: "0원", tone: "#2E7D63", icon: "memo", included: true, stack: "기본 브리핑" },
+    { key: "free", title: "무료 (자동)", price: "무료", tone: "#2E7D63", icon: "memo", included: true, stack: "기본 브리핑" },
     { key: "detail", title: "상세", price: "4,900원", tone: "#3A6EA5", icon: "gem", included: !!detailText, stack: "무료 포함" },
     { key: "premium", title: "프리미엄", price: "9,900원", tone: "#B87A14", icon: "crown", included: !!premiumText, stack: "무료 + 상세 포함" },
   ];
