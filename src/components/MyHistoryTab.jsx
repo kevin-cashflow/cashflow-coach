@@ -1418,7 +1418,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
             model: "Sonnet",
             chars: "2,000~2,500자",
             time: "약 1분",
-            desc: "전 턴 핵심 요약 + 최선/최악 선택 수치 비교\n+ 6 Levels 현재 단계 진단 + 현실 경제 연결\n\n한 번 생성되면 영구 저장되어 이후 재호출 없이\n언제든 다시 보실 수 있습니다.",
+            desc: "전 턴 핵심 요약 + 최선/최악 선택 수치 비교\n6 Levels 현재 단계 진단 + 현실 경제 연결\n\n한 번 생성되면 영구 저장되어 이후 재호출 없이\n언제든 다시 보실 수 있습니다.",
           }
         : {
             name: "프리미엄 피드백",

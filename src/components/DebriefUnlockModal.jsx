@@ -191,7 +191,8 @@ export default function DebriefUnlockModal({
             value={code}
             onChange={handleChange}
             onKeyDown={onKeyDown}
-            placeholder="••••"
+            placeholder=""
+            aria-label="진행 비밀번호 4자리"
             disabled={submitting}
             style={{
               width: "100%",
