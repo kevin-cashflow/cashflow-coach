@@ -88,6 +88,8 @@ export function CashflowCard({ card, kind = "deal1", fields = [], selected = fal
     title = rawSub;
     body = desc;
   }
+  // 정보칸 첫 칸이 종목명 같은 '제목역'이면 위의 큰 제목을 또 쓰지 않는다 (카드 이름 중복 방지)
+  const hasHeadingField = fields.some((f) => f && f.heading);
   return (
     <div
       style={{
@@ -126,9 +128,11 @@ export function CashflowCard({ card, kind = "deal1", fields = [], selected = fal
         ) : null}
       </div>
 
-      <div style={{ fontSize: 15.5, fontWeight: 900, color: p.ink, textAlign: "center", lineHeight: 1.35 }}>
-        {title}
-      </div>
+      {!hasHeadingField && (
+        <div style={{ fontSize: 15.5, fontWeight: 900, color: p.ink, textAlign: "center", lineHeight: 1.35 }}>
+          {title}
+        </div>
+      )}
 
       {body && (
         <p
@@ -169,13 +173,24 @@ export function CashflowCard({ card, kind = "deal1", fields = [], selected = fal
                 gridColumn: fields.length % 2 === 1 && i === fields.length - 1 ? "1 / -1" : undefined,
               }}
             >
-              <span style={{ fontSize: 10.5, color: p.ink, opacity: 0.72, whiteSpace: "nowrap" }}>{f.label}</span>
-              <span style={{
-                fontSize: 11.5, fontWeight: 800, color: f.tone || p.ink, whiteSpace: "nowrap",
-                fontVariantNumeric: "tabular-nums",
-              }}>
-                {f.value}
-              </span>
+              {f.heading ? (
+                <span style={{
+                  fontSize: 13.5, fontWeight: 900, color: f.tone || p.ink,
+                  letterSpacing: "-0.2px", whiteSpace: "nowrap",
+                }}>
+                  {f.value}
+                </span>
+              ) : (
+                <>
+                  <span style={{ fontSize: 10.5, color: p.ink, opacity: 0.72, whiteSpace: "nowrap" }}>{f.label}</span>
+                  <span style={{
+                    fontSize: 11.5, fontWeight: 800, color: f.tone || p.ink, whiteSpace: "nowrap",
+                    fontVariantNumeric: "tabular-nums",
+                  }}>
+                    {f.value}
+                  </span>
+                </>
+              )}
             </div>
           ))}
         </div>

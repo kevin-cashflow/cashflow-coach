@@ -2625,18 +2625,18 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     if (type === "OPPORTUNITY") {
       if (isStock(card)) {
         const desc = String(card.desc || "");
-        // 주당 가격 (무상증자/감자 카드처럼 금액이 아닌 값은 별도 표시로 넘긴다)
-        if (card.price && /^\s*\$/.test(String(card.price))) {
-          fields.push({ label: "주당 가격", value: String(card.price) });
+        const split = isSplitCard(card);
+        // 📋 주식 카드 하단 정보칸 — 실물 카드와 같은 2×2 순서
+        //   ① 왼쪽 위: 종목명(예: 테슬라)      ② 오른쪽 위: 시장가(현재 카드 가격)
+        //   ③ 왼쪽 아래: 배당금(없음/금액)      ④ 오른쪽 아래: 시장거래가($5~$30)
+        if (card.sub) fields.push({ label: "", value: String(card.sub), heading: true });
+        if (!split && card.price && /^\s*\$/.test(String(card.price))) {
+          fields.push({ label: "시장가", value: String(card.price) });
         }
-        // 시장 거래가·배당금 — 본문에서는 걷어내고 점선 아래 정보칸에만 둔다.
-        // (본문은 스토리 설명만: storyOnlyText 참조)
-        // 무상증자/감자 카드는 본문의 특수 안내 문장(예: "여전히 배당금 없음")을 그대로 두므로
-        // 정보칸에 같은 값을 또 넣지 않는다.
-        if (!isSplitCard(card)) {
+        if (!split) {
           const stockMeta = stockMetaFromText(desc);
-          if (stockMeta.market) fields.push({ label: "시장 거래가", value: stockMeta.market });
           if (stockMeta.dividend) fields.push({ label: "배당금", value: stockMeta.dividend });
+          if (stockMeta.market) fields.push({ label: "시장거래가", value: stockMeta.market });
         }
         if (card.cf) fields.push({ label: "현금흐름", value: String(card.cf) });
         // 옵션 카드 (202덱 모더나·애플 Call/Put) — 옵션가·행사가
@@ -2649,7 +2649,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
         else if (/풋\s*옵션|콜옵션|콜 옵션|풋 옵션/.test(desc)) fields.push({ label: "거래 조건", value: "옵션 보유자" });
         else if (/이 카드를 뽑은 사람과/.test(desc)) fields.push({ label: "거래 조건", value: "카드 뽑은 사람·옵션 보유자" });
         else if (/모든 사람들은? 이 가격에 팔 수 있다/.test(desc)) fields.push({ label: "거래 조건", value: "누구나 매도 가능" });
-        if (isSplitCard(card)) fields.push({ label: "주식 수량", value: card.special || (getSplitMultiplier(card) >= 1 ? "2배 무상증자" : "1/2 감자") });
+        if (split) fields.push({ label: "주식 수량", value: card.special || (getSplitMultiplier(card) >= 1 ? "2배 무상증자" : "1/2 감자") });
         return fields;
       }
       const price = parseNum(card.price);
@@ -9729,6 +9729,109 @@ function DebriefJobBanner({ onOpen }) {
   );
 }
 
+// ─────────────────────────────────────────────────────────────
+// 🎟️ DebriefTierChooser — 디브리핑 화면 맨 위의 3티어 선택 카드
+//
+//   무료(자동) ⊂ 상세(4,900원) ⊂ 프리미엄(9,900원)
+//   위 단계를 고르면 앞 단계 내용이 모두 함께 나온다.
+// ─────────────────────────────────────────────────────────────
+const DEBRIEF_PLAN = [
+  {
+    tier: 0, title: "무료 (자동)", price: "0원", tone: "#2E7D63", icon: "memo",
+    stack: null,
+    lines: ["기본 브리핑 자동 생성", "게임 요약 · 핵심 인사이트", "전체 분석 리포트 · 성향 궤적"],
+  },
+  {
+    tier: 1, title: "상세", price: "4,900원", tone: "#3A6EA5", icon: "gem",
+    stack: "무료 전부 포함",
+    lines: ["전 턴 핵심 요약", "최선·최악 선택 수치 비교", "현실 경제 연결 코칭"],
+  },
+  {
+    tier: 2, title: "프리미엄", price: "9,900원", tone: "#B87A14", icon: "crown",
+    stack: "무료 + 상세 전부 포함",
+    lines: ["페르소나 진단 · 4축 성향", "카드형 시각화", "Opus 심층 코칭 리포트"],
+  },
+];
+
+function DebriefTierChooser({ selectedTier = 0, onSelect, hasText = {}, loadingTier = null }) {
+  return (
+    <div
+      style={{
+        marginTop: 4, marginBottom: 14, padding: "13px 13px 12px", borderRadius: 16,
+        background: "linear-gradient(150deg, #FFFDF7 0%, #F8F2E4 100%)",
+        border: "1px solid #E7DCC6", boxShadow: "0 8px 22px -20px rgba(60,44,20,0.8)",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
+        <Doodle name="gem" size={14} tone="#8C6412" />
+        <div style={{ fontSize: 13, fontWeight: 900, color: "var(--text-1)" }}>코칭 리포트 선택</div>
+      </div>
+      <div style={{ fontSize: 9.5, color: "var(--text-2)", lineHeight: 1.55, marginBottom: 10 }}>
+        <strong style={{ color: "#2E7D63" }}>무료</strong> ⊂ <strong style={{ color: "#3A6EA5" }}>상세</strong> ⊂{" "}
+        <strong style={{ color: "#B87A14" }}>프리미엄</strong> — 위 단계를 고르면 앞 단계 내용이{" "}
+        <strong>모두 함께</strong> 나옵니다.
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
+        {DEBRIEF_PLAN.map((plan) => {
+          const isActive = selectedTier === plan.tier;
+          const isLoading = loadingTier === plan.tier;
+          const ready = plan.tier === 0 ? true : !!hasText[plan.tier === 1 ? "detail" : "premium"];
+          return (
+            <button
+              key={plan.tier}
+              type="button"
+              onClick={() => onSelect?.(plan.tier)}
+              aria-pressed={isActive}
+              style={{
+                position: "relative", textAlign: "left", padding: "9px 8px 8px",
+                borderRadius: 11, cursor: loadingTier != null && !isLoading ? "progress" : "pointer",
+                border: `1.5px solid ${isActive ? plan.tone : plan.tone + "38"}`,
+                background: isActive ? plan.tone + "16" : "#FFFFFFAA",
+                boxShadow: isActive ? `0 0 0 2px ${plan.tone}22` : "none",
+                display: "flex", flexDirection: "column", gap: 3,
+                opacity: loadingTier != null && !isLoading ? 0.55 : 1,
+                transition: "all .15s ease",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                <Doodle name={plan.icon} size={12} tone={plan.tone} />
+                <span style={{ fontSize: 10.5, fontWeight: 900, color: plan.tone }}>{plan.title}</span>
+              </div>
+              <div style={{ fontSize: 12, fontWeight: 900, color: "var(--text-1)", letterSpacing: "-0.3px" }}>
+                {plan.price}
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 1.5, marginTop: 1 }}>
+                {plan.lines.map((line) => (
+                  <span key={line} style={{ fontSize: 8.3, color: "var(--text-3)", lineHeight: 1.35 }}>
+                    · {line}
+                  </span>
+                ))}
+              </div>
+              <div
+                style={{
+                  marginTop: 3, alignSelf: "flex-start", padding: "1.5px 6px", borderRadius: 999,
+                  fontSize: 7.8, fontWeight: 800,
+                  color: isActive ? "#FFFDF7" : plan.tone,
+                  background: isActive ? plan.tone : plan.tone + "14",
+                  border: `1px solid ${plan.tone}40`,
+                }}
+              >
+                {isLoading ? "만드는 중..." : isActive ? "선택됨" : ready ? "보기" : plan.tier === 0 ? "기본" : "잠금 해제"}
+              </div>
+              {plan.stack && (
+                <div style={{ fontSize: 7.5, color: plan.tone, fontWeight: 700, opacity: 0.85 }}>
+                  {plan.stack}
+                </div>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // 🎯 InlineDebriefSection: 플레이 모드 인라인 디브리핑 (저장 후)
 // ═══════════════════════════════════════════════════
 // - "📋 총평" 무료 분석 1회 진행 (runFullAnalysis)
@@ -9765,9 +9868,39 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
     try {
       setAnalysis(debriefJob.analysis);
       setFeedbackCache(prev => ({ ...prev, free: generateFreeFeedback(results, turns) }));
-      setActiveTier(0);
+      setActiveTier(prev => (prev == null ? 0 : prev));
     } catch (e) { /* ignore */ }
   }, [jobDone, analysis, debriefJob, results, turns]);
+
+  // 🆕 이전에 만들어 둔 상세·프리미엄 코칭이 있으면 불러온다 (다시 결제하지 않고 보기)
+  useEffect(() => {
+    if (!gameKey || typeof localStorage === "undefined") return;
+    try {
+      const hydrated = {};
+      const raw = localStorage.getItem(gameKey);
+      if (raw) {
+        const payload = JSON.parse(raw);
+        const fb = payload?.debriefData?.feedback || {};
+        for (const k of ["free", "detail", "premium"]) {
+          if (fb[k]?.text) hydrated[k] = fb[k].text;
+        }
+      }
+      for (const k of ["free", "detail", "premium"]) {
+        if (hydrated[k]) continue;
+        try {
+          const v = localStorage.getItem(`debrief-永:${gameKey}:${k}`);
+          if (v) {
+            const d = JSON.parse(v);
+            if (d?.text) hydrated[k] = d.text;
+          }
+        } catch { /* ignore */ }
+      }
+      if (Object.keys(hydrated).length === 0) return;
+      setFeedbackCache(prev => ({ ...hydrated, ...prev }));
+      if (hydrated.premium) setActiveTier(prev => (prev == null || prev < 2 ? 2 : prev));
+      else if (hydrated.detail) setActiveTier(prev => (prev == null || prev < 1 ? 1 : prev));
+    } catch { /* ignore */ }
+  }, [gameKey]);
 
   // 분석이 오류로 끝났으면 화면에 알린다
   useEffect(() => {
@@ -9862,7 +9995,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       // 🆕 무료(자동) 요약 — 디브리핑 진입과 동시에 생성·표시 (추가 클릭 없음)
       const freeSummary = generateFreeFeedback(results, turns);
       setFeedbackCache(prev => ({ ...prev, free: freeSummary }));
-      setActiveTier(0);
+      setActiveTier(prev => (prev == null ? 0 : prev));
 
       setAnalysis(fullAnalysis);
 
@@ -9965,28 +10098,43 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
   // 유료 티어는 진행 비밀번호 확인 팝업을 거친 뒤 생성한다.
   const [unlockTier, setUnlockTier] = useState(null);
 
-  const handleGenerateFeedback = async (tier) => {
+  // 🎟️ 3티어 선택 — 이미 만든 단계는 바로 보여주고, 없으면 비밀번호 확인 후 생성
+  const selectTier = (tier) => {
     if (feedbackLoading !== null) return;
-
+    if (tier === 0) {
+      setActiveTier(0);
+      return;
+    }
     const meta = tierMeta(tier);
-
-    // 캐시에 있으면 바로 표시
     if (feedbackCache[meta.cacheKey]) {
       setActiveTier(tier);
       return;
     }
+    setUnlockTier(tier);
+  };
 
-    // 유료 티어: 비밀번호 확인 후 생성
-    if (tier !== 0) {
-      setUnlockTier(tier);
+  // 앞 단계 → 뒷 단계 순서로 만들고, 단계마다 만든 만큼 먼저 보여준다.
+  // (프리미엄을 고르면 상세가 없을 때 상세부터 만들고 이어서 프리미엄을 만든다 — 누적 포함)
+  const runFeedbackChain = async (targetTier) => {
+    if (targetTier === 0) {
+      setActiveTier(0);
       return;
     }
-
-    await runFeedback(tier);
+    for (let t = 1; t <= targetTier; t++) {
+      const meta = tierMeta(t);
+      if (feedbackCache[meta.cacheKey]) continue;
+      const text = await runFeedback(t);
+      if (!text) return; // 실패한 단계에서 멈춤 (앞에서 만든 것은 그대로 보임)
+      if (t < targetTier) setActiveTier(t);
+    }
+    setActiveTier(targetTier);
+    try {
+      document.getElementById("cf-debrief-coaching")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch { /* ignore */ }
   };
 
   const runFeedback = async (tier) => {
-    if (feedbackLoading !== null) return;
+    if (feedbackLoading !== null) return null;
     const meta = tierMeta(tier);
 
     setFeedbackLoading(tier);
@@ -10012,6 +10160,8 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
           startAge,
         });
       }
+
+      if (!feedbackText) throw new Error("피드백이 비어 있습니다");
 
       // 캐시 저장
       setFeedbackCache(prev => ({ ...prev, [meta.cacheKey]: feedbackText }));
@@ -10042,9 +10192,11 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
           console.warn(`[InlineDebrief] 피드백 저장 실패 (화면 표시는 계속):`, saveErr.message);
         }
       }
+      return feedbackText;
     } catch (e) {
       console.error("[InlineDebrief] 피드백 생성 실패:", e);
       setFeedbackError(e.message || "피드백 생성 실패");
+      return null;
     } finally {
       setFeedbackLoading(null);
     }
@@ -10139,8 +10291,9 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
 
   // 분석 결과가 있으면 AnalysisReport 렌더링
   if (analysis) {
-    const cacheKey = activeTier === null ? null : tierMeta(activeTier).cacheKey;
-    const activeFeedbackText = cacheKey ? feedbackCache[cacheKey] : null;
+    const viewTier = activeTier ?? 0;
+    const deepestText = feedbackCache[tierMeta(viewTier).cacheKey] || null;
+    const tierTone = { 1: "#3A6EA5", 2: "#B87A14" };
 
     return (
       <div id="cf-debrief" style={{ marginTop: 20 }}>
@@ -10150,132 +10303,177 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
         <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 10 }}>
           이 분석은 자동 저장되어 프로필 탭에서 언제든 다시 볼 수 있습니다
         </div>
-        <AnalysisReport analysis={analysis} turns={turns} gameSnapshot={gameSnapshot} />
 
-        {/* 🆕 성향 궤적 — 지난 판들과 이번 판을 사분면에 이어 그린다 */}
-        {debriefTrajectory.length > 0 && (
-          <div style={{ marginTop: 16 }}>
-            <PersonaTrajectoryCard
-              points={debriefTrajectory}
-              summary={debriefTrajectorySummary}
-              title="성향 궤적"
-              subtitle="지난 판들과 이번 판을 사분면에 이어 그렸습니다 · X축 안정성 · Y축 성취도"
-            />
-          </div>
-        )}
+        {/* ═══ ① 코칭 리포트 3티어 선택 — 화면 맨 위 ═══ */}
+        <DebriefTierChooser
+          selectedTier={viewTier}
+          onSelect={selectTier}
+          hasText={feedbackCache}
+          loadingTier={feedbackLoading}
+        />
 
-        {/* 티어별 피드백 선택 영역 */}
-        <div style={{
-          marginTop: 20, padding: 16, borderRadius: 12,
-          background: "linear-gradient(135deg, #2E7D6308, #3A6EA508, #B87A1408)",
-          border: "1px solid var(--surface-3)",
-        }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}>
-             AI 코칭 피드백 받기
-          </div>
-          <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 12 }}>
-            무료 요약은 자동으로 만들어져 있습니다. 상세·프리미엄은 필요할 때만 생성합니다.
-          </div>
+        {/* ═══ ② 누적 코칭 리포트 — 무료 ⊂ 상세 ⊂ 프리미엄 ═══ */}
+        <div
+          id="cf-debrief-coaching"
+          style={{ display: "flex", flexDirection: "column", gap: 10, scrollMarginTop: 12 }}
+        >
+          {/* 무료(자동) — 어떤 단계를 골라도 항상 표시 */}
+          <section
+            style={{
+              padding: "13px 14px", borderRadius: 14,
+              background: "linear-gradient(160deg, #FFFDF7 0%, #F7F2E4 100%)",
+              border: "1px solid #2E7D6330",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, marginBottom: 7 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                <Doodle name="memo" size={13} tone="#2E7D63" />
+                <span style={{ fontSize: 11.5, fontWeight: 900, color: "#2E7D63" }}>무료 (자동) · 기본 브리핑</span>
+              </div>
+              <span style={{
+                fontSize: 8, fontWeight: 800, color: "#2E7D63", padding: "2px 7px",
+                borderRadius: 999, background: "#2E7D6314", border: "1px solid #2E7D6335",
+              }}>항상 포함</span>
+            </div>
+            {feedbackCache.free ? (
+              <div style={{
+                fontSize: 12, lineHeight: 1.72, color: "var(--text-1b)",
+                whiteSpace: "pre-wrap", wordBreak: "break-word",
+              }}>
+                {feedbackCache.free}
+              </div>
+            ) : (
+              <div style={{ fontSize: 11, color: "var(--text-3)" }}>무료 요약을 준비하고 있습니다…</div>
+            )}
+            <div style={{ fontSize: 9, color: "var(--text-3b)", marginTop: 8, lineHeight: 1.5 }}>
+              아래 <strong>전체 분석 리포트</strong>와 <strong>성향 궤적</strong>까지 함께 기본으로 제공됩니다.
+            </div>
+          </section>
 
-          <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
-            {[
-              { tier: 0, label: "무료 (자동)", price: "무료", icon: "", color: "#2E7D63" },
-              { tier: 1, label: "상세", price: "4,900원", icon: "", color: "#3A6EA5" },
-              { tier: 2, label: "프리미엄", price: "9,900원", icon: "", color: "#B87A14" },
-            ].map(t => {
-              const m = tierMeta(t.tier);
-              const isLoading = feedbackLoading === t.tier;
-              const isActive = activeTier === t.tier;
-              const hasCache = !!feedbackCache[m.cacheKey];
+          {/* 상세·프리미엄 — 선택한 단계까지 누적 */}
+          {[1, 2]
+            .filter((t) => viewTier >= t)
+            .map((t) => {
+              const m = tierMeta(t);
+              const tone = tierTone[t];
+              const text = feedbackCache[m.cacheKey];
+              const isLoading = feedbackLoading === t;
+              const isPremium = t === 2;
+              const personaSplit = isPremium && text
+                ? extractPersonaFromText(text)
+                : { cleanedText: text || "", personaData: null };
               return (
-                <button
-                  key={t.tier}
-                  onClick={() => handleGenerateFeedback(t.tier)}
-                  disabled={feedbackLoading !== null}
+                <section
+                  key={t}
                   style={{
-                    flex: 1, padding: "10px 8px", borderRadius: 8,
-                    border: `1px solid ${isActive ? t.color : t.color + "40"}`,
-                    background: isActive ? t.color + "20" : t.color + "08",
-                    color: t.color,
-                    fontSize: 11, fontWeight: 700,
-                    cursor: feedbackLoading !== null ? "not-allowed" : "pointer",
-                    opacity: feedbackLoading !== null && !isLoading ? 0.5 : 1,
-                    display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
+                    padding: "13px 14px", borderRadius: 14,
+                    background: isPremium
+                      ? "linear-gradient(160deg, #FFFBF2 0%, #FBF1DC 100%)"
+                      : "var(--bg)",
+                    border: `1px solid ${tone}38`,
                   }}
                 >
-                  <span style={{ fontSize: 16 }}>{isLoading ? "" : t.icon}</span>
-                  <span>{isLoading ? "생성 중..." : t.label}</span>
-                  <span style={{ fontSize: 8, opacity: 0.7 }}>
-                    {hasCache ? " 보기" : t.price}
-                  </span>
-                </button>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, marginBottom: 8 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                      <Doodle name={isPremium ? "crown" : "gem"} size={13} tone={tone} />
+                      <span style={{ fontSize: 11.5, fontWeight: 900, color: tone }}>
+                        {m.name} · {m.price}
+                      </span>
+                    </div>
+                    <span style={{
+                      fontSize: 8, fontWeight: 800, color: tone, padding: "2px 7px",
+                      borderRadius: 999, background: `${tone}14`, border: `1px solid ${tone}35`,
+                    }}>{isPremium ? "무료 + 상세 포함" : "무료 포함"}</span>
+                  </div>
+
+                  {text ? (
+                    isPremium ? (
+                      <div style={{ maxHeight: 720, overflow: "auto" }}>
+                        <FeedbackSections text={personaSplit.cleanedText} />
+                        {personaSplit.personaData?.name && (
+                          <PersonaCard
+                            personaName={personaSplit.personaData.name}
+                            personaClass={personaSplit.personaData.class}
+                            evidence={personaSplit.personaData.evidence}
+                            meaning={personaSplit.personaData.meaning}
+                            nextStep={personaSplit.personaData.nextStep}
+                            traits={personaSplit.personaData.traits}
+                          />
+                        )}
+                      </div>
+                    ) : (
+                      <div style={{
+                        fontSize: 12, lineHeight: 1.72, color: "var(--text-1b)",
+                        whiteSpace: "pre-wrap", wordBreak: "break-word",
+                        maxHeight: 640, overflow: "auto",
+                      }}>
+                        {text}
+                      </div>
+                    )
+                  ) : isLoading ? (
+                    <div style={{ padding: "14px 10px", textAlign: "center", fontSize: 11.5, color: tone, fontWeight: 700 }}>
+                      {isPremium && !feedbackCache.detail
+                        ? "상세 코칭 → 프리미엄 순서로 만들고 있습니다 (약 2~4분)"
+                        : `만드는 중… (${m.time})`}
+                      <div style={{ marginTop: 5, fontSize: 9.5, color: "var(--text-3)", fontWeight: 500 }}>
+                        화면을 닫아도 분석은 백그라운드에서 계속됩니다
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => selectTier(t)}
+                      style={{
+                        width: "100%", padding: "11px 12px", borderRadius: 10,
+                        border: `1px solid ${tone}50`, background: `${tone}10`,
+                        color: tone, fontSize: 11.5, fontWeight: 800, cursor: "pointer",
+                      }}
+                    >
+                      {isPremium ? "프리미엄 심층 코칭 만들기" : "상세 코칭 만들기"} · {m.price}
+                    </button>
+                  )}
+                </section>
               );
             })}
-          </div>
 
           {feedbackError && (
             <div style={{
-              marginBottom: 10, padding: "8px 12px", borderRadius: 6,
+              padding: "8px 12px", borderRadius: 8,
               background: "#AD342715", border: "1px solid #AD342750",
               color: "#B4574A", fontSize: 11,
             }}>
                {feedbackError}
             </div>
           )}
+        </div>
 
-          {/* 활성 피드백 본문 표시 */}
-          {activeFeedbackText && (
-            <div style={{
-              padding: 14, borderRadius: 8,
-              background: "var(--bg)", border: "1px solid var(--border)",
-              marginBottom: 12,
-            }}>
-              <div style={{ fontSize: 10, color: "var(--text-3)", marginBottom: 8, textAlign: "right" }}>
-                {activeTier === 0 ? " 무료 요약 (자동 생성)" : activeTier === 1 ? " 상세 피드백 (Sonnet · 2,000~2,500자)" : " 프리미엄 피드백 (Opus · 5,000자)"}
-              </div>
-              {(() => {
-                // 🆕 프리미엄(2) 일 때만 PersonaCard 분리 렌더 + 본문 카드화
-                const { cleanedText, personaData } = activeTier === 2
-                  ? extractPersonaFromText(activeFeedbackText)
-                  : { cleanedText: activeFeedbackText, personaData: null };
+        {/* ═══ ③ 전체 분석 리포트 (무료) ═══ */}
+        <div style={{ marginTop: 18 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+            <span style={{ fontSize: 12, fontWeight: 900, color: "var(--text-1)" }}>전체 분석 리포트</span>
+            <span style={{
+              fontSize: 8, fontWeight: 800, color: "#2E7D63", padding: "2px 7px",
+              borderRadius: 999, background: "#2E7D6314", border: "1px solid #2E7D6335",
+            }}>무료</span>
+          </div>
+          <AnalysisReport analysis={analysis} turns={turns} gameSnapshot={gameSnapshot} />
+        </div>
 
-                return (
-                  <>
-                    {activeTier === 2 ? (
-                      // 프리미엄: 카드형 시각화 + maxHeight 해제 (스크롤 자연스럽게)
-                      <div style={{ maxHeight: 700, overflow: "auto" }}>
-                        <FeedbackSections text={cleanedText} />
-                      </div>
-                    ) : (
-                      // 요약/상세: 기존 plain text 유지
-                      <div style={{
-                        fontSize: 12, lineHeight: 1.7, color: "var(--text-1b)",
-                        whiteSpace: "pre-wrap", wordBreak: "break-word",
-                        maxHeight: 600, overflow: "auto",
-                      }}>
-                        {cleanedText}
-                      </div>
-                    )}
+        {/* 🆕 성향 궤적 — 지난 판들과 이번 판을 8대 성향 바운더리에 이어 그린다 */}
+        {debriefTrajectory.length > 0 && (
+          <div style={{ marginTop: 16 }}>
+            <PersonaTrajectoryCard
+              points={debriefTrajectory}
+              summary={debriefTrajectorySummary}
+              title="성향 궤적"
+              subtitle="지난 판들과 이번 판을 8대 성향 바운더리에 이어 그렸습니다 · X축 안정 → 도전 · Y축 저성취 → 고성취"
+            />
+          </div>
+        )}
 
-                    {/* 프리미엄 페르소나 카드 */}
-                    {personaData && personaData.name && (
-                      <PersonaCard
-                        personaName={personaData.name}
-                        personaClass={personaData.class}
-                        evidence={personaData.evidence}
-                        meaning={personaData.meaning}
-                        nextStep={personaData.nextStep}
-                        traits={personaData.traits}
-                      />
-                    )}
-                  </>
-                );
-              })()}
-            </div>
-          )}
-
-          {/* 디브리핑 공유 - URL 복사 우선 + 카카오 보조 */}
-          {activeFeedbackText && (
+        {/* 디브리핑 공유 - URL 복사 우선 + 카카오 보조 */}
+        {deepestText && (
+          <div style={{ marginTop: 14 }}>
             <ShareButtonGroup
               context="InlineDebrief"
               shareData={{
@@ -10286,20 +10484,20 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
                 escaped: gameSnapshot?.escaped || false,
                 datePlayed: new Date().toISOString().slice(0, 10),
                 analysis: analysis || null,
-                feedbackText: activeFeedbackText,
-                feedbackTier: activeTier,
+                feedbackText: deepestText,
+                feedbackTier: viewTier,
                 personaKey: gameSnapshot?.personaKey || null,
                 personaName: gameSnapshot?.personaName || null,
               }}
               kakaoTemplate={{
-                title: `${activeTier === 0 ? "" : ""} ${activeTier === 0 ? "무료 요약" : activeTier === 1 ? "상세 피드백" : "프리미엄 피드백"} - ${gameSnapshot?.job || "캐쉬플로우"}`,
+                title: `${viewTier === 0 ? "무료 요약" : viewTier === 1 ? "상세 피드백" : "프리미엄 피드백"} - ${gameSnapshot?.job || "캐쉬플로우"}`,
                 description: ` ${new Date().toLocaleDateString("ko-KR")} · ${version} · ${turns}턴`,
               }}
             />
-          )}
-        </div>
+          </div>
+        )}
 
-        {/* 유료 티어 진행 비밀번호 확인 */}
+        {/* 유료 티어 진행 비밀번호 확인 — 확인하면 앞 단계부터 차례로 생성 (누적) */}
         {unlockTier !== null && (
           <DebriefUnlockModal
             tier={tierMeta(unlockTier)}
@@ -10308,7 +10506,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
             onConfirm={() => {
               const nextTier = unlockTier;
               setUnlockTier(null);
-              runFeedback(nextTier);
+              runFeedbackChain(nextTier);
             }}
           />
         )}

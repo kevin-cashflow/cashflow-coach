@@ -1993,7 +1993,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               points={trajectoryPoints}
               summary={trajectorySummary}
               title="내 성향 궤적"
-              subtitle={`${trajectoryPoints.length}판을 사분면에 이어 그렸습니다 · X축 안정성 · Y축 성취도 · 점 크기 = 행동력`}
+              subtitle={`${trajectoryPoints.length}판을 8대 성향 바운더리에 이어 그렸습니다 · X축 안정 → 도전 · Y축 저성취 → 고성취 · 점 크기 = 행동력`}
               footer={
                 <div style={{ fontSize: 9, color: "var(--text-3b)", marginTop: 6, lineHeight: 1.5 }}>
                   과거 기록도 지금 기준으로 다시 진단합니다. 오른쪽 위(완성형)로 갈수록 성취와 안정을 함께 갖춘 플레이입니다.
@@ -2413,6 +2413,8 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
         <DebriefResultModal
           modal={debriefModal}
           trajectoryPoints={trajectoryPoints}
+          feedbackMap={debriefModal.game?.debriefData?.feedback || {}}
+          onSelectTier={(key) => handleDebrief(debriefModal.game, key)}
           onClose={() => setDebriefModal(null)}
         />
       )}
@@ -2445,7 +2447,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
 /* ═══════════════════════════════════════════════════
    디브리핑 결과 표시 모달
 ═══════════════════════════════════════════════════ */
-function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
+function DebriefResultModal({ modal, onClose, trajectoryPoints = [], feedbackMap = {}, onSelectTier = null }) {
   const { game, tier, text, analysis, generatedAt, loading, error, savedReplay, freeText } = modal;
 
   const TIER_LABEL = {
@@ -2455,6 +2457,16 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
     premium: { icon: "", name: "프리미엄 피드백 (9,900원)", color: "#B87A14" },
   };
   const meta = TIER_LABEL[tier] || TIER_LABEL.free;
+
+  // 🎟️ 누적 포함 구조 — 무료 ⊂ 상세 ⊂ 프리미엄
+  const freeSummary = feedbackMap?.free?.text || freeText || "";
+  const detailText = feedbackMap?.detail?.text || null;
+  const premiumText = feedbackMap?.premium?.text || (tier === "premium" ? text : null);
+  const planCards = [
+    { key: "free", title: "무료 (자동)", price: "0원", tone: "#2E7D63", icon: "memo", included: true, stack: "기본 브리핑" },
+    { key: "detail", title: "상세", price: "4,900원", tone: "#3A6EA5", icon: "gem", included: !!detailText, stack: "무료 포함" },
+    { key: "premium", title: "프리미엄", price: "9,900원", tone: "#B87A14", icon: "crown", included: !!premiumText, stack: "무료 + 상세 포함" },
+  ];
 
   // ── 다운로드 기능 ──
   const handleDownload = (format) => {
@@ -3139,6 +3151,52 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
           > 닫기</button>
         </div>
 
+        {/* ═══ 3티어 선택 — 화면 맨 위에서 무엇을 볼지 고른다 ═══ */}
+        {!loading && (
+          <div style={{ marginBottom: 12 }}>
+            <div style={{ fontSize: 9.5, color: "var(--text-2)", marginBottom: 6, lineHeight: 1.5 }}>
+              <strong style={{ color: "#2E7D63" }}>무료</strong> ⊂ <strong style={{ color: "#3A6EA5" }}>상세</strong> ⊂{" "}
+              <strong style={{ color: "#B87A14" }}>프리미엄</strong> — 위 단계를 열면 앞 단계 내용이 모두 함께 나옵니다.
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
+              {planCards.map((plan) => {
+                const active = plan.key === (tier === "analysis" ? "free" : tier);
+                return (
+                  <button
+                    key={plan.key}
+                    type="button"
+                    onClick={() => onSelectTier?.(plan.key)}
+                    aria-pressed={active}
+                    style={{
+                      textAlign: "left", padding: "8px 8px 7px", borderRadius: 10,
+                      border: `1.5px solid ${active ? plan.tone : plan.tone + "38"}`,
+                      background: active ? plan.tone + "16" : "transparent",
+                      cursor: onSelectTier ? "pointer" : "default",
+                      display: "flex", flexDirection: "column", gap: 2,
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                      <Doodle name={plan.icon} size={11} tone={plan.tone} />
+                      <span style={{ fontSize: 10, fontWeight: 900, color: plan.tone }}>{plan.title}</span>
+                    </div>
+                    <span style={{ fontSize: 11, fontWeight: 900, color: "var(--text-1)" }}>{plan.price}</span>
+                    <span style={{ fontSize: 7.6, color: "var(--text-3)" }}>{plan.stack}</span>
+                    <span style={{
+                      alignSelf: "flex-start", marginTop: 1, padding: "1px 6px", borderRadius: 999,
+                      fontSize: 7.4, fontWeight: 800,
+                      color: active ? "#FFFDF7" : plan.tone,
+                      background: active ? plan.tone : plan.tone + "14",
+                      border: `1px solid ${plan.tone}40`,
+                    }}>
+                      {active ? "보는 중" : plan.included ? "보기" : "잠금 해제"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* 🆕 성향 궤적 — 이 화면에서도 지난 판과의 위치를 바로 본다 */}
         {!loading && !error && trajectoryPoints.length > 0 && (
           <div style={{ marginBottom: 12 }}>
@@ -3181,10 +3239,10 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
             </div>
           )}
 
-          {!loading && !error && (text || (tier === "analysis" && analysis)) && (
+          {!loading && !error && (text || (tier === "analysis" && analysis) || freeSummary) && (
             <>
-              {/* 🆕 무료 요약(자동) — 총평 화면에서도 바로 보인다 */}
-              {tier === "analysis" && freeText && (
+              {/* 🎟️ 무료(자동) 기본 브리핑 — 어떤 단계를 골라도 항상 표시 */}
+              {freeSummary && (
                 <div style={{
                   marginBottom: 16, padding: "14px 16px", borderRadius: 12,
                   background: "linear-gradient(160deg, #FFFDF7 0%, #F7F2E4 100%)",
@@ -3194,10 +3252,10 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
                     <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 999, background: "#2E7D6318", color: "#2E7D63" }}>
                       무료 (자동)
                     </span>
-                    <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-2)" }}>요약 피드백</span>
+                    <span style={{ fontSize: 11, fontWeight: 700, color: "var(--text-2)" }}>기본 브리핑</span>
                   </div>
                   <div style={{ fontSize: 12.5, color: "var(--text-1b)", lineHeight: 1.8, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
-                    {freeText}
+                    {freeSummary}
                   </div>
                 </div>
               )}
@@ -3212,8 +3270,25 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
                 </div>
               )}
 
-              {/* 텍스트 피드백 (요약/상세/프리미엄만, analysis 티어는 제외) */}
-              {tier !== "analysis" && text && (() => {
+              {/* 🎟️ 누적: 프리미엄을 열면 상세 코칭도 함께 (있을 때) */}
+              {tier === "premium" && detailText && (
+                <div style={{
+                  marginBottom: 16, padding: "13px 15px", borderRadius: 12,
+                  background: "var(--bg)", border: "1px solid #3A6EA530",
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
+                    <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 8px", borderRadius: 999, background: "#3A6EA514", color: "#3A6EA5" }}>
+                      상세 (4,900원) · 포함
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 12.5, color: "var(--text-1b)", lineHeight: 1.75, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
+                    {detailText}
+                  </div>
+                </div>
+              )}
+
+              {/* 텍스트 피드백 (상세/프리미엄만, analysis·free는 위에서 표시) */}
+              {tier !== "analysis" && tier !== "free" && text && (() => {
                 // 🆕 프리미엄(premium)일 때만 페르소나 분리 + 카드형 시각화
                 // (DebriefSection과 동일한 처리)
                 const isPremium = tier === "premium";

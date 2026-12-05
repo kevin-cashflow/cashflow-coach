@@ -11,7 +11,7 @@
  *  · 저장본에 없는 재무 필드(totalExpense, salary 등)는 직업표로 복원한다.
  */
 
-import { diagnosePersona } from "@/components/pdf/personaDiagnosis";
+import { diagnosePersona, personaMapPosition } from "@/components/pdf/personaDiagnosis";
 import { estimateSalary, estimateTotalExpense, findJob } from "./jobFinance";
 
 /** 저장된 게임 객체 → diagnosePersona 입력 */
@@ -149,6 +149,13 @@ export function computeTrajectory(games = [], opts = {}) {
       roundLabel: `${i + 1}회차`,
       A: d.scores.A,
       S: d.scores.S,
+      challenge: d.scores.challenge,
+      // 🗺️ 8대 성향 바운더리 안의 좌표 (성향과 점 위치를 일치시킨다)
+      map: personaMapPosition(info.key, {
+        A: d.scores.A,
+        S: d.scores.S,
+        challenge: d.scores.challenge,
+      }),
       activity: d.scores.activity,
       activityScore: d.scores.activityScore,
       personaKey: info.key || null,
@@ -195,12 +202,12 @@ export function summarizeTrajectory(points = []) {
   if (!points.length) return "";
   if (points.length === 1) {
     const p = points[0];
-    return `첫 기록: 성취도 ${p.A} · 안정성 ${p.S} — ${p.personaName}`;
+    return `첫 기록: ${p.personaName} · 성취 ${p.A} · 도전 ${p.challenge ?? 100 - p.S}`;
   }
   const first = points[0];
   const last = points[points.length - 1];
   const dA = last.A - first.A;
-  const dS = last.S - first.S;
+  const dC = (last.challenge ?? 100 - last.S) - (first.challenge ?? 100 - first.S);
   const trend = (v) => (v > 4 ? "상승" : v < -4 ? "하락" : "유지");
-  return `${points.length}판 기록 · 성취도 ${trend(dA)}(${first.A}→${last.A}) · 안정성 ${trend(dS)}(${first.S}→${last.S})`;
+  return `${points.length}판 기록 · 성취도 ${trend(dA)}(${first.A}→${last.A}) · 도전성 ${trend(dC)}(${first.challenge ?? 100 - first.S}→${last.challenge ?? 100 - last.S})`;
 }

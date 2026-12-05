@@ -23,6 +23,17 @@ import { estimateSalary, estimateTotalExpense } from "@/lib/jobFinance";
 // 1. 페르소나 메타데이터
 // ═══════════════════════════════════════════════════════════════
 
+//
+// 🗺️ map: 8대 성향 바운더리 맵 좌표 (0~100)
+//    X축 = 안정(0) → 도전(100) · Y축 = 저성취(0) → 고성취(100)
+//    PersonaQuadrant.jsx(웹 차트)·PDF가 이 좌표를 그대로 쓴다.
+//    → 진단 결과(성향)와 화면의 점 위치가 어긋나지 않는다.
+//
+//    ┌ 신중한 성취자 0~30 │ 완성형 설계자 30~50 ┐  (안정 · 고성취)
+//    ├ 전략적 레버리지 50~75 │ 열정적인 행동파 75~100 ┤ (도전 · 고성취)
+//    ├ 여유로운 탐험가 50~75 │ 성장이 필요한 도전가 75~100 ┤ (도전 · 저성취)
+//    └ 성실한 저축가 0~25 │ 안정 중심 자산가 25~50 ┘  (안정 · 저성취)
+//
 export const PERSONAS = {
   MASTER_ARCHITECT: {
     id: 1,
@@ -32,6 +43,7 @@ export const PERSONAS = {
     classification: '고성취 / 고안정 / 적극',
     icon: '👑',
     color: '#10b981', // emerald
+    map: { x0: 30, x1: 50, y0: 50, y1: 100 },
   },
   OPTIMISTIC_EXPLORER: {
     id: 2,
@@ -41,6 +53,7 @@ export const PERSONAS = {
     classification: '저성취 / 고안정 / 적극',
     icon: '🧭',
     color: '#3b82f6', // blue
+    map: { x0: 50, x1: 75, y0: 0, y1: 50 },
   },
   ANXIOUS_ACHIEVER: {
     id: 3,
@@ -50,6 +63,7 @@ export const PERSONAS = {
     classification: '고성취 / 저안정 / 적극',
     icon: '🛡️',
     color: '#f59e0b', // amber
+    map: { x0: 0, x1: 30, y0: 50, y1: 100 },
   },
   SENSITIVE_CHALLENGER: {
     id: 4,
@@ -59,6 +73,7 @@ export const PERSONAS = {
     classification: '저성취 / 저안정 / 적극',
     icon: '🌱',
     color: '#ef4444', // red
+    map: { x0: 75, x1: 100, y0: 0, y1: 50 },
   },
   STRATEGIC_BUILDER: {
     id: 5,
@@ -68,6 +83,7 @@ export const PERSONAS = {
     classification: '고성취 / 고안정 / 큰 한방',
     icon: '🚀',
     color: '#8b5cf6', // violet
+    map: { x0: 50, x1: 75, y0: 50, y1: 100 },
   },
   ACTIVE_RISK_TAKER: {
     id: 6,
@@ -77,6 +93,7 @@ export const PERSONAS = {
     classification: '고성취 / 저안정 / 매우 적극',
     icon: '🔥',
     color: '#ec4899', // pink
+    map: { x0: 75, x1: 100, y0: 50, y1: 100 },
   },
   SAFE_HAVEN_KEEPER: {
     id: 7,
@@ -86,6 +103,7 @@ export const PERSONAS = {
     classification: '저성취 / 고안정 / 거의 안 함',
     icon: '🏦',
     color: '#06b6d4', // cyan
+    map: { x0: 25, x1: 50, y0: 0, y1: 50 },
   },
   DILIGENT_SAVER: {
     id: 8,
@@ -95,8 +113,66 @@ export const PERSONAS = {
     classification: '저성취 / 저안정 / 거의 안 함',
     icon: '🐷',
     color: '#f97316', // orange
+    map: { x0: 0, x1: 25, y0: 0, y1: 50 },
   },
 };
+
+/** 8개 바운더리 목록 (그리기 순서: 왼쪽 아래 → 오른쪽 위) */
+export const PERSONA_MAP_ZONES = [
+  PERSONAS.DILIGENT_SAVER,
+  PERSONAS.SAFE_HAVEN_KEEPER,
+  PERSONAS.OPTIMISTIC_EXPLORER,
+  PERSONAS.SENSITIVE_CHALLENGER,
+  PERSONAS.ANXIOUS_ACHIEVER,
+  PERSONAS.MASTER_ARCHITECT,
+  PERSONAS.STRATEGIC_BUILDER,
+  PERSONAS.ACTIVE_RISK_TAKER,
+];
+
+const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
+
+/**
+ * 도전성(0~100) — X축 "안정 → 도전"의 근거 점수.
+ * 활동 밀도·자산 회전·레버리지·주식 대담성을 합쳐 "얼마나 과감하게 움직였나"를 본다.
+ * (성향 판정에는 쓰지 않고, 판정된 바운더리 안에서 점의 상대 위치만 정한다)
+ */
+export function calculateChallengeScore(m = {}) {
+  const act = classifyActivity(m).score; // 0~100 (매수 밀도 + 기회 활용률)
+  const lev = clamp01((m.leverageRatio || 0) / 0.7) * 100;
+  const turn = clamp01((m.turnoverRate || 0) / 0.5) * 100;
+  const bold = { NONE: 0, TIMID: 20, CAUTIOUS: 45, BOLD: 75, AGGRESSIVE: 100 }[
+    m.stockBoldness?.level || 'NONE'
+  ];
+  const score = act * 0.45 + lev * 0.25 + turn * 0.2 + bold * 0.1;
+  return Math.round(Math.max(0, Math.min(100, score)));
+}
+
+/**
+ * 진단된 성향 → 차트 좌표 (0~100).
+ * 성향이 정해지면 그 바운더리 안에서만 움직인다 → 점과 이름이 100% 일치한다.
+ *   · 가로: 도전성(0~100)을 바운더리 안쪽 18~82%로 매핑
+ *   · 세로: 성취도 A를 저성취(0~60)/고성취(50~100) 구간 안쪽 16~84%로 매핑
+ */
+export function personaMapPosition(personaKey, scores = {}) {
+  const zone = PERSONAS[personaKey]?.map;
+  const A = Math.max(0, Math.min(100, Number(scores.A) || 0));
+  const challenge = Math.max(0, Math.min(100, Number(scores.challenge) || 0));
+
+  if (!zone) {
+    // 성향을 모르는 기록은 중앙에 둔다 (바운더리 밖으로 나가지 않게)
+    return { x: 50, y: Math.max(2, Math.min(98, A)) };
+  }
+
+  const tx = 0.18 + 0.64 * clamp01(challenge / 100);
+  const ty = zone.y0 >= 50
+    ? 0.16 + 0.68 * clamp01((A - 50) / 50)
+    : 0.16 + 0.68 * clamp01(A / 60);
+
+  return {
+    x: zone.x0 + (zone.x1 - zone.x0) * tx,
+    y: zone.y0 + (zone.y1 - zone.y0) * ty,
+  };
+}
 
 // ═══════════════════════════════════════════════════════════════
 // 2. 메트릭 계산 함수 (분류 결정 지표 10개 + 메시지 보강 지표 10개)
@@ -544,6 +620,7 @@ export function diagnosePersona(turnLog, gameData = {}) {
   // 3축 점수 계산
   const A = calculateAchievementScore(metrics); // 0~100
   const S = calculateStabilityScore(metrics);   // 0~100
+  const challenge = calculateChallengeScore(metrics); // 0~100 (X축 안정 → 도전)
   const activityInfo = classifyActivity(metrics); // { level, score, buyRate, utilization }
 
   const isHighA = A >= 60;
@@ -560,6 +637,8 @@ export function diagnosePersona(turnLog, gameData = {}) {
     metrics,
     scores: {
       A, S,
+      challenge,                      // 도전성 (차트 X축)
+      map: personaMapPosition(persona, { A, S, challenge }),
       C: activityInfo.level,          // 호환: 활동성 LOW/MID/HIGH
       activity: activityInfo.level,
       activityScore: activityInfo.score,

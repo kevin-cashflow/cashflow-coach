@@ -1,13 +1,16 @@
 "use client";
 
 /**
- * PersonaQuadrant.jsx — 다회 플레이 성향 궤적 (사분면 차트)
+ * PersonaQuadrant.jsx — 다회 플레이 성향 궤적 (8대 성향 바운더리 맵)
  *
  * Drawings.jsx와 같은 손그림 톤(크림 종이, 에메랄드·황토·테라코타 잉크)으로 그린 SVG 차트.
- *  · X축 = 안정성(S), Y축 = 성취도(A) 0~100
- *  · 점 = 한 판, 점 크기 = 행동력(활동성)
+ *  · X축 = 안정(0) → 도전(100)   · Y축 = 저성취(0) → 고성취(100)
+ *  · 8개 성향 각각의 파스텔 바운더리 영역 + 아이콘·이름을 차트 위에 그린다.
+ *  · 점 = 한 판. 진단된 성향(personaDiagnosis)의 바운더리 안에만 찍는다
+ *    → 점 위치와 성향 이름이 어긋나지 않는다. 영역 안 상대 위치는 도전성·성취도로 정한다.
+ *  · 점 크기 = 행동력(활동성)
  *  · 점들을 부드러운 베지어 점선 화살표로 이어 "1회차 → 2회차 → 3회차…" 변화를 한눈에 본다
- *  · 사분면마다 수채 워시 + 작은 손그림(새싹·저금통·나침반·열쇠), 모서리엔 이름 배지
+ *  · 점을 누르면 그 판의 요약 말풍선이 뜬다.
  *
  * 사용:
  *   <PersonaTrajectoryCard points={points} summary={...} />
@@ -16,68 +19,43 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Doodle, INK } from "./Drawings";
+import { PERSONA_MAP_ZONES, personaMapPosition } from "./pdf/personaDiagnosis";
 
-/* ── 사분면 정의 ─────────────────────────────────────────── */
-const QUADRANTS = [
-  { key: "MASTER", corner: "tr", short: "완성형 설계자", tone: INK.emerald, icon: "crown" },
-  { key: "EXPLORER", corner: "tl", short: "여유로운 탐험가", tone: INK.blue, icon: "compass" },
-  { key: "ANXIOUS", corner: "br", short: "신중한 성취자", tone: INK.gold, icon: "shield" },
-  { key: "CHALLENGER", corner: "bl", short: "성장이 필요한 도전가", tone: INK.clay, icon: "sprout" },
-];
+/* ── 8대 성향 바운더리 (좌표는 personaDiagnosis.PERSONAS.map 이 원본) ── */
+const ZONE_LABEL = {
+  DILIGENT_SAVER: ["성실한 저축가"],
+  SAFE_HAVEN_KEEPER: ["안정 중심", "자산가"],
+  ANXIOUS_ACHIEVER: ["신중한 성취자"],
+  MASTER_ARCHITECT: ["완성형 설계자"],
+  OPTIMISTIC_EXPLORER: ["여유로운 탐험가"],
+  SENSITIVE_CHALLENGER: ["성장이 필요한", "도전가"],
+  STRATEGIC_BUILDER: ["전략적 레버리지", "전문가"],
+  ACTIVE_RISK_TAKER: ["열정적인 행동파"],
+};
+
+const ZONE_ICON = {
+  DILIGENT_SAVER: "piggy",
+  SAFE_HAVEN_KEEPER: "bank",
+  ANXIOUS_ACHIEVER: "shield",
+  MASTER_ARCHITECT: "crown",
+  OPTIMISTIC_EXPLORER: "compass",
+  SENSITIVE_CHALLENGER: "sprout",
+  STRATEGIC_BUILDER: "rocket",
+  ACTIVE_RISK_TAKER: "fire",
+};
 
 /* ── 캔버스 · 여백 ──────────────────────────────────────── */
 const W = 360;
-const H = 356;
-const PAD = { left: 44, right: 16, top: 44, bottom: 68 };
+const H = 362;
+const PAD = { left: 44, right: 16, top: 44, bottom: 70 };
 const PLOT_W = W - PAD.left - PAD.right; // 300
-const PLOT_H = H - PAD.top - PAD.bottom; // 244
+const PLOT_H = H - PAD.top - PAD.bottom; // 248
 const PLOT_RIGHT = PAD.left + PLOT_W;
 const PLOT_BOTTOM = PAD.top + PLOT_H;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const px = (s) => PAD.left + (clamp(s, 0, 100) / 100) * PLOT_W;
 const py = (a) => PAD.top + (1 - clamp(a, 0, 100) / 100) * PLOT_H;
-
-const BADGE_POS = {
-  tl: { x: PAD.left, y: 25, anchor: "start" },
-  tr: { x: PLOT_RIGHT, y: 25, anchor: "end" },
-  bl: { x: PAD.left, y: 316, anchor: "start" },
-  br: { x: PLOT_RIGHT, y: 316, anchor: "end" },
-};
-
-const QUAD_BOX = {
-  tl: { x: PAD.left, y: PAD.top, w: PLOT_W / 2, h: PLOT_H / 2 },
-  tr: { x: PAD.left + PLOT_W / 2, y: PAD.top, w: PLOT_W / 2, h: PLOT_H / 2 },
-  bl: { x: PAD.left, y: PAD.top + PLOT_H / 2, w: PLOT_W / 2, h: PLOT_H / 2 },
-  br: { x: PAD.left + PLOT_W / 2, y: PAD.top + PLOT_H / 2, w: PLOT_W / 2, h: PLOT_H / 2 },
-};
-
-/* 수채 번짐 모양 (사분면별로 살짝 다른 손그림 얼룩) */
-const WASH_BLOBS = {
-  tl: [
-    "M46 40c28 2 80-4 112 2 22 4 34 18 36 38 2 22-2 50-10 68-8 18-26 22-46 22-24 0-58 4-78-4-18-8-24-26-24-46 0-22 2-50 2-62 0-10 4-16 8-18Z",
-    "M96 86c22-12 54-10 66 6 10 14 4 38-16 46-22 10-52 4-62-12-8-14-6-32 12-40Z",
-  ],
-  tr: [
-    "M196 42c30-2 78-6 108 0 20 4 34 16 36 40 2 24 0 52-8 70-8 18-28 20-50 20-26 0-60 2-78-6-18-8-24-28-24-48 0-24 2-48 4-60 1-8 6-14 12-16Z",
-    "M240 96c18-10 48-8 60 6 10 12 4 34-14 42-20 8-46 2-54-12-6-14-2-30 8-36Z",
-  ],
-  bl: [
-    "M46 164c30-4 84-6 112 2 18 5 30 16 32 36 2 22-4 48-14 64-10 16-30 20-52 18-26-2-58 2-76-8-16-9-20-30-20-50 0-22 6-44 10-52 3-6 5-9 8-10Z",
-    "M84 214c20-12 52-10 64 4 10 12 6 34-12 42-20 8-48 2-58-12-6-12-4-28 6-34Z",
-  ],
-  br: [
-    "M196 164c28-4 78-4 106 4 18 5 30 18 32 38 2 22-4 46-14 62-10 16-30 18-52 16-26-2-56 2-74-8-16-9-20-28-20-48 0-22 6-44 12-54 3-5 6-9 10-10Z",
-    "M240 212c18-10 46-8 58 4 10 10 8 32-8 40-18 10-46 6-56-8-8-12-4-28 6-36Z",
-  ],
-};
-
-const SPECKLES = {
-  tl: [[74, 148], [150, 68], [106, 96], [176, 142], [64, 92]],
-  tr: [[214, 62], [302, 122], [326, 76], [250, 150], [330, 140]],
-  bl: [[72, 202], [140, 268], [176, 216], [96, 258], [62, 240]],
-  br: [[212, 268], [300, 216], [330, 250], [252, 194], [318, 274]],
-};
 
 /* ── 작은 색 계산 ───────────────────────────────────────── */
 function hexToRgb(hex) {
@@ -134,158 +112,105 @@ function bezierAt(p0, c1, c2, p3, t) {
   return { x, y, dx, dy };
 }
 
-/* ── 사분면 일러스트 (64×64 로컬 좌표) ─────────────────── */
-function IllusSprout({ tone }) {
-  return (
-    <g fill="none" stroke={tone} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      {/* 흙 언덕 */}
-      <path d="M4 56c10-3 44-3 56 0" opacity="0.5" />
-      {/* 동전 씨앗 */}
-      <ellipse cx="32" cy="51.5" rx="8.6" ry="3.4" opacity="0.9" />
-      <path d="M32 48.8v5.4" opacity="0.6" strokeWidth="1.2" />
-      <path d="M35 50.4c-1-.9-3.5-1-3.5.7 0 1.6 3.5.9 3.5 2.5 0 1.4-2.5 1.3-3.7.6" opacity="0.5" strokeWidth="1.1" />
-      {/* 줄기 */}
-      <path d="M32 48.8c-1.4-6 1-11 0-17" strokeWidth="1.8" />
-      {/* 잎 두 장 */}
-      <path d="M32 38.6C25.6 37.4 21 33 20.6 27.6 26.4 27 31 31 32 37.2Z" fill={tone} fillOpacity="0.12" />
-      <path d="M32 34.4c1.6-7 7-10.6 13-10.4 0 6.2-5.4 10.4-13 10.4Z" fill={tone} fillOpacity="0.12" />
-      {/* 잔잔한 점 */}
-      <circle cx="48" cy="20" r="1.2" fill={tone} stroke="none" opacity="0.45" />
-      <circle cx="17" cy="18" r="0.9" fill={tone} stroke="none" opacity="0.35" />
-      <path d="M50 44c1.6-1.4 3.4-1.6 5-.6" opacity="0.35" strokeWidth="1.2" />
-    </g>
-  );
-}
-
-function IllusPiggy({ tone }) {
-  return (
-    <g fill="none" stroke={tone} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      {/* 뿌리 */}
-      <path d="M22 46c-2.6 4.4-7 6.2-11 6.4M42 46c2.6 4.4 7 6.2 11 6.4" opacity="0.45" />
-      <path d="M15 51c-1.8 1-2.6 2.4-2.8 4M49 51c1.8 1 2.6 2.4 2.8 4" opacity="0.3" strokeWidth="1.3" />
-      {/* 저금통 몸통 */}
-      <path
-        d="M14 30.5c0-7.4 7.6-12.4 18-12.4s18 5 18 12.4c0 6.4-6.6 10.6-15.4 10.6h-5.2C20.6 41.1 14 36.9 14 30.5Z"
-        fill={tone}
-        fillOpacity="0.1"
-      />
-      {/* 귀 */}
-      <path d="M20.6 19.6 18 12.4l8 4.6" />
-      {/* 코 */}
-      <ellipse cx="47.4" cy="30" rx="4.4" ry="5" fill={tone} fillOpacity="0.14" />
-      <circle cx="47.6" cy="28.6" r="0.9" fill={tone} stroke="none" />
-      <circle cx="47.6" cy="31.6" r="0.9" fill={tone} stroke="none" />
-      {/* 다리 */}
-      <path d="M24 41v5M39 41v5" />
-      {/* 동전 넣는 틈 + 동전 */}
-      <path d="M27 21.6h9" opacity="0.85" />
-      <circle cx="31.5" cy="8.6" r="3.2" opacity="0.85" />
-      <path d="M31.6 7.2v2.8M33.2 8c-.5-.4-1.8-.5-1.8.4 0 .9 1.8.5 1.8 1.4 0 .8-1.4.7-2 .3" strokeWidth="1" opacity="0.6" />
-      {/* 꼬리 */}
-      <path d="M13 27.8c-4.4-.6-5.6 5.4.6 5" opacity="0.8" />
-    </g>
-  );
-}
-
-function IllusExplorer({ tone }) {
-  return (
-    <g fill="none" stroke={tone} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      {/* 나침반 */}
-      <circle cx="21" cy="21" r="12" fill={tone} fillOpacity="0.08" />
-      <path d="M21 6.6v2.6M21 32.8v2.6M6.6 21h2.6M32.8 21h2.6" opacity="0.45" strokeWidth="1.2" />
-      <path d="M26.6 15.4 24 24l-8.6 2.6L18 18Z" fill={tone} fillOpacity="0.16" />
-      <circle cx="21" cy="21" r="0.9" fill={tone} stroke="none" />
-      {/* 비행 궤적 */}
-      <path d="M31 31c5.4 2.2 3.4 8.6 9.4 10.4" strokeDasharray="2.4 3" opacity="0.55" strokeWidth="1.2" />
-      {/* 종이비행기 */}
-      <path d="M40 40.6 58 33 46 48.6l-3.4-5.6Z" fill={tone} fillOpacity="0.12" />
-      <path d="M40 40.6 46 42.6 58 33" opacity="0.6" />
-    </g>
-  );
-}
-
-function IllusArchitect({ tone }) {
-  return (
-    <g fill="none" stroke={tone} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      {/* 왕관 */}
-      <path
-        d="M17 24.6l4.4 6.2L31 15.6l9.6 15.2 4.4-6.2-2.6 16.8H19.6Z"
-        fill={tone}
-        fillOpacity="0.12"
-      />
-      <path d="M19.6 32.2h22.8" opacity="0.6" />
-      <circle cx="31" cy="28.4" r="1.1" fill={tone} stroke="none" opacity="0.8" />
-      {/* 황금 열쇠 */}
-      <circle cx="24" cy="47" r="6.2" fill={tone} fillOpacity="0.1" />
-      <circle cx="24" cy="47" r="2.2" opacity="0.7" />
-      <path d="M30 49.6 49 54.6" strokeWidth="1.8" />
-      <path d="M43.4 53.4v4.2M39.2 52.4v3.6" strokeWidth="1.5" />
-      {/* 반짝임 */}
-      <path d="M52 28l1.8 1.8M57 34l1.2 1.2" opacity="0.45" strokeWidth="1.2" />
-      <circle cx="12" cy="40" r="1" fill={tone} stroke="none" opacity="0.4" />
-    </g>
-  );
-}
-
-const ILLUS = {
-  CHALLENGER: IllusSprout,
-  ANXIOUS: IllusPiggy,
-  EXPLORER: IllusExplorer,
-  MASTER: IllusArchitect,
-};
-
 /* ── 페르소나별 미니 드로잉 (말풍선·칩) ─────────────────── */
 const PERSONA_ICON = {
   MASTER_ARCHITECT: "crown",
   OPTIMISTIC_EXPLORER: "compass",
   ANXIOUS_ACHIEVER: "shield",
   SENSITIVE_CHALLENGER: "sprout",
-  STRATEGIC_BUILDER: "key",
+  STRATEGIC_BUILDER: "rocket",
   ACTIVE_RISK_TAKER: "fire",
-  SAFE_HAVEN_KEEPER: "anchor",
+  SAFE_HAVEN_KEEPER: "bank",
   DILIGENT_SAVER: "piggy",
 };
 
 const personaIconOf = (p) =>
   PERSONA_ICON[String(p?.personaKey || "")] || PERSONA_ICON[String(p?.personaId || "")] || "sparkle";
 
-/* ── 사분면 이름 배지 ──────────────────────────────────── */
-function QuadBadge({ quadrant, uid }) {
-  const pos = BADGE_POS[quadrant.corner];
-  const label = quadrant.short;
-  const width = label.length * 8.8 + 28;
-  const h = 18;
-  const rectX = pos.anchor === "end" ? pos.x - width : pos.x;
-  const iconX = rectX + 7;
-  const textX = rectX + 23;
-  const tone = quadrant.tone;
+const challengeOf = (p) => {
+  const v = Number(p?.challenge);
+  if (Number.isFinite(v)) return Math.round(v);
+  return Math.round(100 - (Number(p?.S) || 0));
+};
+
+/* ── 성향 바운더리 영역 (파스텔 + 점선 경계) ── */
+function PersonaZone({ zone }) {
+  const { map } = zone;
+  const x = px(map.x0);
+  const y = py(map.y1);
+  const w = px(map.x1) - px(map.x0);
+  const h = py(map.y0) - py(map.y1);
+  const tone = zone.color;
 
   return (
     <g>
+      <rect x={x} y={y} width={w} height={h} fill={tone} opacity="0.075" />
       <rect
-        x={rectX}
-        y={pos.y - h / 2}
-        width={width}
-        height={h}
-        rx={h / 2}
-        fill={`url(#${uid}-badge)`}
+        x={x + 0.6}
+        y={y + 0.6}
+        width={w - 1.2}
+        height={h - 1.2}
+        fill="none"
         stroke={tone}
-        strokeOpacity="0.3"
+        strokeOpacity="0.34"
         strokeWidth="0.9"
+        strokeDasharray="3 3"
       />
-      <g transform={`translate(${iconX} ${pos.y - 6.5})`} opacity="0.9">
-        <Doodle name={quadrant.icon} size={13} tone={tone} />
-      </g>
-      <text
-        x={textX}
-        y={pos.y + 3}
-        fontSize="8.6"
-        fontWeight="800"
-        fill={deepen(tone, 0.15)}
-        style={{ letterSpacing: "-0.2px" }}
-      >
-        {label}
-      </text>
+    </g>
+  );
+}
+
+/* ── 성향 이름표 (점 위에 얹어 항상 읽히게) ── */
+function PersonaZoneLabels() {
+  return (
+    <g pointerEvents="none">
+      {PERSONA_MAP_ZONES.map((zone) => {
+        const { map } = zone;
+        const cx = (px(map.x0) + px(map.x1)) / 2;
+        const isTop = map.y0 >= 50;
+        const tone = zone.color;
+        const lines = ZONE_LABEL[zone.key] || [zone.name];
+        const chipW = Math.max(...lines.map((l) => l.length * 6.4)) + 24;
+        const chipH = lines.length * 7.8 + 6;
+        const chipTop = isTop ? py(map.y1) + 6 : py(map.y0) - 6 - chipH;
+        const iconX = cx - chipW / 2 + 5;
+        const iconY = chipTop + 2;
+        const textX = iconX + 13;
+
+        return (
+          <g key={zone.key} opacity="0.94">
+            <rect
+              x={cx - chipW / 2}
+              y={chipTop}
+              width={chipW}
+              height={chipH}
+              rx="4"
+              fill="#FBF4E5"
+              opacity="0.84"
+              stroke={tone}
+              strokeOpacity="0.28"
+              strokeWidth="0.7"
+            />
+            <g transform={`translate(${iconX} ${iconY})`} opacity="0.85">
+              <Doodle name={ZONE_ICON[zone.key] || "sparkle"} size={10} tone={deepen(tone, 0.18)} />
+            </g>
+            {lines.map((line, i) => (
+              <text
+                key={i}
+                x={textX}
+                y={chipTop + 11.4 + i * 7.8}
+                textAnchor="start"
+                fontSize="6.4"
+                fontWeight="800"
+                fill={deepen(tone, 0.3)}
+                style={{ letterSpacing: "-0.15px" }}
+              >
+                {line}
+              </text>
+            ))}
+          </g>
+        );
+      })}
     </g>
   );
 }
@@ -294,22 +219,33 @@ function QuadBadge({ quadrant, uid }) {
 export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }) {
   const raw = Array.isArray(points) ? points : [];
 
-  // 같은 점수(A·S 동일)가 겹치면 보이지 않으므로, 겹친 만큼 조금씩 비켜 그린다.
+  // 진단된 성향의 바운더리 안에서만 움직인다.
+  // 같은 위치가 겹치면 조금씩 비켜 그리되, 절대 바운더리 밖으로 나가지 않는다.
   const placed = [];
   const pts = raw.map((p) => {
-    let s = clamp(p.S, 2, 98);
-    let a = clamp(p.A, 2, 98);
+    const pos =
+      p.map && Number.isFinite(p.map.x) && Number.isFinite(p.map.y)
+        ? { x: p.map.x, y: p.map.y }
+        : personaMapPosition(p.personaKey, { A: p.A, S: p.S, challenge: challengeOf(p) });
+    const zone = PERSONA_MAP_ZONES.find((z) => z.key === (p.personaKey || ""))?.map || null;
+    const bounds = zone
+      ? { x0: zone.x0 + 1.4, x1: zone.x1 - 1.4, y0: zone.y0 + 1.4, y1: zone.y1 - 1.4 }
+      : { x0: 2, x1: 98, y0: 2, y1: 98 };
+    let { x, y } = pos;
     let shift = 0;
-    while (placed.some((q) => Math.abs(q.S - s) < 3.5 && Math.abs(q.A - a) < 3.5)) {
+    while (
+      placed.some((q) => Math.abs(q.x - x) < 3.4 && Math.abs(q.y - y) < 3.4) &&
+      shift < 24
+    ) {
       shift += 1;
-      s = clamp(p.S + 3.2 * shift, 2, 98);
-      a = clamp(p.A + 3.2 * shift, 2, 98);
+      x = clamp(pos.x + 2.4 * Math.cos(shift * 1.7), bounds.x0, bounds.x1);
+      y = clamp(pos.y + 2.4 * Math.sin(shift * 1.7), bounds.y0, bounds.y1);
     }
-    placed.push({ S: s, A: a });
-    return { ...p, _S: s, _A: a };
+    placed.push({ x, y });
+    return { ...p, _x: x, _y: y };
   });
 
-  const nodes = pts.map((p) => ({ ...p, x: px(p._S), y: py(p._A) }));
+  const nodes = pts.map((p) => ({ ...p, x: px(p._x), y: py(p._y) }));
   const midX = px(50);
   const midY = py(50);
 
@@ -356,7 +292,7 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
       width="100%"
       height={height || undefined}
       role="img"
-      aria-label="다회 플레이 성향 궤적 사분면 차트"
+      aria-label="다회 플레이 성향 궤적 — 8대 성향 바운더리 차트"
       style={{ display: "block", width: "100%", height: height || "auto", overflow: "visible" }}
     >
       <defs>
@@ -364,10 +300,6 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
           <stop offset="0%" stopColor="#FFFEF9" />
           <stop offset="52%" stopColor="#FBF4E5" />
           <stop offset="100%" stopColor="#F5EAD6" />
-        </linearGradient>
-        <linearGradient id={`${uid}-badge`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#FFFEFA" />
-          <stop offset="100%" stopColor="#FAF2E1" />
         </linearGradient>
         <linearGradient id={`${uid}-axisV`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={INK.ink} stopOpacity="0" />
@@ -382,21 +314,10 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
           <stop offset="100%" stopColor={INK.ink} stopOpacity="0" />
         </linearGradient>
 
-        {QUADRANTS.map((q) => (
-          <radialGradient key={q.key} id={`${uid}-w-${q.key}`} cx="50%" cy="50%" r="62%">
-            <stop offset="0%" stopColor={q.tone} stopOpacity="0.24" />
-            <stop offset="55%" stopColor={q.tone} stopOpacity="0.12" />
-            <stop offset="100%" stopColor={q.tone} stopOpacity="0" />
-          </radialGradient>
-        ))}
-
         <clipPath id={`${uid}-plot`}>
           <rect x={PAD.left} y={PAD.top} width={PLOT_W} height={PLOT_H} rx="14" />
         </clipPath>
 
-        <filter id={`${uid}-blur`} x="-40%" y="-40%" width="180%" height="180%">
-          <feGaussianBlur stdDeviation="11" />
-        </filter>
         <filter id={`${uid}-dot`} x="-90%" y="-90%" width="280%" height="280%">
           <feDropShadow dx="0" dy="1" stdDeviation="1.2" floodColor="#5C4A2E" floodOpacity="0.3" />
         </filter>
@@ -409,45 +330,24 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
       <rect x="5" y="5" width={W - 10} height={H - 10} rx="18" fill={`url(#${uid}-paper)`} stroke="#E7D8BE" strokeWidth="1" />
       <rect x="9.5" y="9.5" width={W - 19} height={H - 19} rx="14.5" fill="none" stroke="#F3E9D8" strokeWidth="1" />
 
-      {/* ── 사분면 수채 워시 + 일러스트 (차트 영역 안쪽) ── */}
+      {/* ── 8개 성향 바운더리 영역 ── */}
       <g clipPath={`url(#${uid}-plot)`}>
-        <rect x={PAD.left} y={PAD.top} width={PLOT_W} height={PLOT_H} fill="#FFFDF6" opacity="0.6" />
+        <rect x={PAD.left} y={PAD.top} width={PLOT_W} height={PLOT_H} fill="#FFFDF6" opacity="0.72" />
+        {PERSONA_MAP_ZONES.map((zone) => (
+          <PersonaZone key={zone.key} zone={zone} />
+        ))}
 
-        {QUADRANTS.map((q) => {
-          const box = QUAD_BOX[q.corner];
-          return (
-            <g key={`wash-${q.key}`}>
-              <rect x={box.x} y={box.y} width={box.w} height={box.h} fill={q.tone} opacity="0.02" />
-              <g filter={`url(#${uid}-blur)`}>
-                {WASH_BLOBS[q.corner].map((d, i) => (
-                  <path key={i} d={d} fill={q.tone} opacity={i === 0 ? 0.06 : 0.045} />
-                ))}
-              </g>
-              {SPECKLES[q.corner].map(([sx, sy], i) => (
-                <circle key={i} cx={sx} cy={sy} r={i % 2 ? 0.8 : 1.1} fill={q.tone} opacity="0.16" />
-              ))}
-            </g>
-          );
-        })}
-
-        {/* 일러스트 — 은은하게, 데이터 점보다 뒤에 */}
-        <g opacity="0.58">
-          <g transform={`translate(${PAD.left + 12} ${PAD.top + 16}) scale(0.9)`}>
-            <IllusExplorer tone={INK.blue} />
-          </g>
-          <g transform={`translate(${PLOT_RIGHT - 66} ${PAD.top + 16}) scale(0.9)`}>
-            <IllusArchitect tone={INK.emerald} />
-          </g>
-          <g transform={`translate(${PAD.left + 12} ${PLOT_BOTTOM - 64}) scale(0.9)`}>
-            <IllusSprout tone={INK.clay} />
-          </g>
-          <g transform={`translate(${PLOT_RIGHT - 66} ${PLOT_BOTTOM - 64}) scale(0.9)`}>
-            <IllusPiggy tone={INK.gold} />
-          </g>
+        {/* ── 바운더리 경계선 (25 / 30 / 50 / 75 · 성취 50) ── */}
+        <g stroke={INK.ink} strokeOpacity="0.28" strokeWidth="0.9" strokeDasharray="3 3">
+          <line x1={px(50)} y1={PAD.top} x2={px(50)} y2={PLOT_BOTTOM} />
+          <line x1={PAD.left} y1={midY} x2={PLOT_RIGHT} y2={midY} />
+          <line x1={px(25)} y1={midY} x2={px(25)} y2={PLOT_BOTTOM} />
+          <line x1={px(30)} y1={PAD.top} x2={px(30)} y2={midY} />
+          <line x1={px(75)} y1={PAD.top} x2={px(75)} y2={PLOT_BOTTOM} />
         </g>
       </g>
 
-      {/* ── 차트 테두리 · 중앙선 ── */}
+      {/* ── 차트 테두리 ── */}
       <rect
         x={PAD.left}
         y={PAD.top}
@@ -459,10 +359,8 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
         strokeOpacity="0.22"
         strokeWidth="1.1"
       />
-      <line x1={midX} y1={PAD.top + 6} x2={midX} y2={PLOT_BOTTOM - 6} stroke={`url(#${uid}-axisV)`} strokeWidth="1" strokeDasharray="2 4" />
-      <line x1={PAD.left + 6} y1={midY} x2={PLOT_RIGHT - 6} y2={midY} stroke={`url(#${uid}-axisH)`} strokeWidth="1" strokeDasharray="2 4" />
       <path
-        d={`M${midX - 3.4} ${midY}L${midX} ${midY - 3.4}L${midX + 3.4} ${midY}L${midX} ${midY + 3.4}Z`}
+        d={`M${midX - 3.2} ${midY}L${midX} ${midY - 3.2}L${midX + 3.2} ${midY}L${midX} ${midY + 3.2}Z`}
         fill={INK.paper}
         stroke={INK.ink}
         strokeOpacity="0.3"
@@ -478,8 +376,8 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
           <line x1={PAD.left - 3.5} y1={py(v)} x2={PAD.left} y2={py(v)} stroke={INK.ink} strokeWidth="0.8" opacity="0.5" />
         </g>
       ))}
-      {[0, 50, 100].map((v) => (
-        <g key={`x${v}`} opacity="0.6">
+      {[0, 25, 50, 75, 100].map((v) => (
+        <g key={`x${v}`} opacity={v === 25 || v === 75 ? 0.32 : 0.6}>
           <text x={px(v)} y={PLOT_BOTTOM + 12} textAnchor="middle" fontSize="8.2" fill={INK.ink} opacity="0.85">
             {v}
           </text>
@@ -488,8 +386,8 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
       ))}
 
       {/* ── 축 이름 ── */}
-      <text x={midX} y={H - 8} textAnchor="middle" fontSize="10" fontWeight="700" fill={INK.ink} opacity="0.72">
-        안정성 →
+      <text x={(PAD.left + PLOT_RIGHT) / 2} y={H - 8} textAnchor="middle" fontSize="10" fontWeight="700" fill={INK.ink} opacity="0.72">
+        안정 → 도전
       </text>
       <text
         x={16}
@@ -501,13 +399,8 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
         opacity="0.72"
         transform={`rotate(-90 16 ${midY})`}
       >
-        성취도 →
+        저성취 → 고성취
       </text>
-
-      {/* ── 사분면 모서리 배지 ── */}
-      {QUADRANTS.map((q) => (
-        <QuadBadge key={`badge-${q.key}`} quadrant={q} uid={uid} />
-      ))}
 
       {/* ── 궤적: 부드러운 베지어 점선 + 촉 ── */}
       {nodes.length > 1 && (
@@ -560,7 +453,7 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
 
       {/* ── 점 (한 판 = 한 점) ── */}
       {nodes.map((p, i) => {
-        const r = 4.8 + (Math.min(100, Math.max(0, p.activityScore || 0)) / 100) * 3.2;
+        const r = 4.6 + (Math.min(100, Math.max(0, p.activityScore || 0)) / 100) * 3.0;
         const isLast = i === nodes.length - 1;
         const isActive = activeIdx === i;
         const tint = soften(p.color, isLast ? 0.08 : 0.2);
@@ -569,7 +462,7 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
             key={`pt-${i}`}
             role="button"
             tabIndex={0}
-            aria-label={`${p.roundLabel} ${p.personaName} · 성취 ${p.A} · 안정 ${p.S}`}
+            aria-label={`${p.roundLabel} ${p.personaName} · 성취 ${p.A} · 도전 ${challengeOf(p)}`}
             onClick={(e) => {
               e.stopPropagation();
               setActiveIdx((prev) => (prev === i ? null : i));
@@ -612,13 +505,16 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
               {p.index}
             </text>
             <title>
-              {`${p.roundLabel}${p.job ? ` · ${p.job}` : ""} · ${p.turnCount}턴\n성취 ${p.A} · 안정 ${p.S} · ${p.personaName}`}
+              {`${p.roundLabel}${p.job ? ` · ${p.job}` : ""} · ${p.turnCount}턴\n${p.personaName}\n성취 ${p.A} · 도전 ${challengeOf(p)}`}
             </title>
             {/* 탭 영역 — 작은 점도 손가락으로 누를 수 있게 투명 원을 덮는다 */}
             <circle cx={p.x} cy={p.y} r={Math.max(r + 9, 15)} fill="transparent" stroke="none" />
           </g>
         );
       })}
+
+      {/* ── 8개 성향 이름표 ── */}
+      <PersonaZoneLabels />
 
       {/* ── 탭한 점의 카드형 말풍선 (모바일) — hover <title>은 데스크톱용으로 그대로 둔다 ── */}
       {activePoint &&
@@ -716,7 +612,7 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
                 {clip(activePoint.personaName, 13)}
               </text>
 
-              {/* 성취 · 안정 칩 */}
+              {/* 성취 · 도전 칩 */}
               <g>
                 <rect x={boxX + PAD_X + 2} y={boxY + 51} width="68" height="14.5" rx="7.25" fill={accent} opacity="0.1" />
                 <text x={boxX + PAD_X + 36} y={boxY + 61} textAnchor="middle" fontSize="8" fontWeight="700" fill={INK.ink} opacity="0.78">
@@ -724,7 +620,7 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
                 </text>
                 <rect x={boxX + PAD_X + 73} y={boxY + 51} width="68" height="14.5" rx="7.25" fill={INK.ink} opacity="0.06" />
                 <text x={boxX + PAD_X + 109} y={boxY + 61} textAnchor="middle" fontSize="8" fontWeight="700" fill={INK.ink} opacity="0.78">
-                  {`안정 S ${activePoint.S}`}
+                  {`도전 X ${challengeOf(activePoint)}`}
                 </text>
               </g>
             </g>
@@ -733,9 +629,6 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
 
       {nodes.length === 0 && (
         <g>
-          <g transform={`translate(${midX - 20} ${midY - 34}) scale(0.62)`} opacity="0.4">
-            <IllusSprout tone={INK.emerald} />
-          </g>
           <text x={midX} y={midY + 20} textAnchor="middle" fontSize="9.2" fill={INK.ink} opacity="0.5">
             아직 그릴 기록이 없습니다
           </text>
@@ -752,7 +645,7 @@ export function PersonaTrajectoryCard({
   points = [],
   summary = "",
   title = "성향 궤적",
-  subtitle = "X축 안정성 · Y축 성취도 · 점 크기 = 행동력",
+  subtitle = "X축 안정 → 도전 · Y축 저성취 → 고성취 · 점 크기 = 행동력",
   footer = null,
   compact = false,
   embedded = false,
@@ -834,7 +727,7 @@ export function PersonaTrajectoryCard({
               </span>
               <span style={{ fontWeight: 800, color: deepen(p.color, 0.15) }}>{p.personaName}</span>
               <span>
-                A {p.A} · S {p.S}
+                성취 {p.A} · 도전 {challengeOf(p)}
               </span>
             </div>
           ))}
