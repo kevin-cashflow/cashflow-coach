@@ -6626,9 +6626,17 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               disabled={!canEscape}
               onClick={() => {
                 if (!canEscape) return;
-                if (window.confirm(` 쥐경주 탈출을 선언하시겠습니까?\n\n패시브인컴: $${fmtNum(passiveIncome)}/월\n총지출: $${fmtNum(escapeExpense)}/월\n\n탈출 후에는 게임이 종료됩니다.`)) {
-                  setGameEnded(true);
-                }
+                askConfirm({
+                  title: "쥐경주 탈출 선언",
+                  summary: [
+                    { label: "패시브 인컴", value: `$${fmtNum(passiveIncome)}/월`, tone: "#2C5540" },
+                    { label: "총지출", value: `$${fmtNum(escapeExpense)}/월` },
+                    { label: "조건", value: "패시브 인컴 > 총지출" },
+                  ],
+                  warning: "탈출을 선언하면 게임이 종료됩니다.",
+                  confirmLabel: "탈출 선언",
+                  run: () => setGameEnded(true),
+                });
               }}
               style={{
                 width: "100%", padding: 14, borderRadius: 12, border: "none", cursor: canEscape ? "pointer" : "not-allowed",
