@@ -121,7 +121,7 @@ export function CashflowCard({ card, kind = "deal1", fields = [], selected = fal
             margin: "8px 0 0", textAlign: "center", whiteSpace: "pre-line", wordBreak: "keep-all",
           }}
         >
-          {desc}
+          {body}
         </p>
       )}
 
