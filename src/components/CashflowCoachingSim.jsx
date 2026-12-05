@@ -6850,16 +6850,15 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               </div>
               {/* 🆕 후기를 쓰고 나면 디브리핑으로 바로 돌아갈 수 있게 */}
               {gameSaved && (
-                <button
-                  onClick={() => {
-                    try { document.getElementById("cf-debrief")?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch {}
-                  }}
+                <a
+                  href="#cf-debrief"
+                  onClick={(e) => { e.preventDefault(); scrollToDebrief(); }}
                   style={{
-                    marginTop: 10, padding: "10px 18px", borderRadius: 999, border: "none",
+                    display: "inline-block", marginTop: 10, padding: "10px 18px", borderRadius: 999,
                     background: "linear-gradient(135deg, #2E7D63, #3A6EA5)", color: "#fff",
-                    fontSize: 12.5, fontWeight: 800, cursor: "pointer",
+                    fontSize: 12.5, fontWeight: 800, cursor: "pointer", textDecoration: "none",
                   }}
-                >디브리핑 결과로 돌아가기 →</button>
+                >디브리핑 결과로 돌아가기 →</a>
               )}
             </>
           ) : (
@@ -7723,9 +7722,7 @@ export default function CoachingSimulator() {
           const livePlay = typeof window !== "undefined" && !!window.__cf_play_job__;
           if (livePlay) {
             setAppMode("play");
-            setTimeout(() => {
-              try { document.getElementById("cf-debrief")?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch {}
-            }, 120);
+            setTimeout(scrollToDebrief, 150);
           } else {
             setAppMode("profile");
           }
@@ -9666,6 +9663,18 @@ RULES:
 
 
 // ═══════════════════════════════════════════════════
+// 디브리핑 카드로 이동 — scrollIntoView가 동작하지 않는 화면도 있어 window.scrollTo를 함께 쓴다
+function scrollToDebrief() {
+  if (typeof window === "undefined") return;
+  const el = document.getElementById("cf-debrief");
+  if (!el) return;
+  try {
+    const y = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8);
+    window.scrollTo({ top: y, behavior: "smooth" });
+  } catch { /* ignore */ }
+  try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* ignore */ }
+}
+
 // ═══════════════════════════════════════════════════
 // 🔔 DebriefJobBanner: 분석이 끝나면 어느 화면에서든 알려 준다
 // ═══════════════════════════════════════════════════
