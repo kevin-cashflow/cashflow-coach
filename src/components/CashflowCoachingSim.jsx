@@ -5163,7 +5163,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             </div>
           )}
 
-          <button onClick={addTurn} disabled={
+          <button onClick={handleRecordTurn} disabled={
             !diceConfirmed ||
             (["OPPORTUNITY","MARKET","DOODAD"].includes(cellType) && !selectedCard) ||
             (cellType === "OPPORTUNITY" && !action) ||
