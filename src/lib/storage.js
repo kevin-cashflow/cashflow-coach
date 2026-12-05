@@ -236,6 +236,11 @@ function gameFromRow(row) {
     simText: row.sim_text,
     debrief: row.debrief,
     playerId: row.player_id,
+    // 🔒 소유자 식별자 — MyHistoryTab의 보안 필터(본인 데이터만 표시)가 이 값을 쓴다.
+    //    이 필드가 없으면 서버에서 불러온 게임이 전부 '식별자 없는 레거시'로 분류되어
+    //    본인 기록인데도 목록에서 사라진다.
+    user_id: row.user_id || null,
+    saveLog: row.user_id ? { savedByUserId: row.user_id } : null,
     isContest: row.is_contest || false,
     escaped: row.escaped || false,
     escapeTimeSec: row.escape_time_sec,
