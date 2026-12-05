@@ -96,6 +96,12 @@ export async function sendPasswordReset(email) {
     redirectTo: typeof window !== "undefined" ? window.location.origin : undefined,
   });
   if (error) throw error;
+  // 메일 링크로 돌아왔을 때 새 비밀번호 모달을 띄우기 위한 표시 (24시간 유효)
+  try {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("cashflow:pwRecovery", String(Date.now()));
+    }
+  } catch { /* ignore */ }
 }
 
 // ─── 사용자 표시 이름 가져오기 ───

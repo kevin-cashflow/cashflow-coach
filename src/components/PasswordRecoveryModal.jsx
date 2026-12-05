@@ -47,6 +47,11 @@ export default function PasswordRecoveryModal({ onDone }) {
   };
 
   const finish = () => {
+    try {
+      localStorage.removeItem("cashflow:pwRecovery");
+    } catch {
+      /* ignore */
+    }
     // 주소창에 남은 재설정 코드 정리
     try {
       const url = new URL(window.location.href);

@@ -6571,6 +6571,20 @@ export default function CoachingSimulator() {
   // 초기 세션 확인 + 인증 상태 변화 구독 (Phase B Day 3: 토큰 만료 자동 처리)
   useEffect(() => {
     let mounted = true;
+
+    // 재설정 메일을 눌러 돌아온 경우 (PKCE는 같은 브라우저에서만 코드 교환이 된다)
+    // AuthScreen에서 메일 발송 시 남긴 표시 + URL의 code 파라미터로 판단
+    try {
+      const raw = localStorage.getItem("cashflow:pwRecovery");
+      if (raw) {
+        const ts = parseInt(raw, 10) || 0;
+        const fresh = Date.now() - ts < 24 * 60 * 60 * 1000;
+        const url = `${window.location.search}${window.location.hash}`;
+        const fromLink = /[?&#](code|access_token|error_description)=|type=recovery/.test(url);
+        if (fresh && fromLink) setRecoveryMode(true);
+        else if (!fresh) localStorage.removeItem("cashflow:pwRecovery");
+      }
+    } catch { /* ignore */ }
     
     // 5초 안전 타이머 - 어떤 경우든 로딩 무한 대기 방지
     const safetyTimeout = setTimeout(() => {
