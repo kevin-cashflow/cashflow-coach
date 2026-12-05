@@ -431,7 +431,7 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
         })}
 
         {/* 일러스트 — 은은하게, 데이터 점보다 뒤에 */}
-        <g opacity="0.5">
+        <g opacity="0.58">
           <g transform={`translate(${PAD.left + 12} ${PAD.top + 16}) scale(0.9)`}>
             <IllusExplorer tone={INK.blue} />
           </g>
