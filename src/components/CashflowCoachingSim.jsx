@@ -4010,7 +4010,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   cursor: "pointer",
                 }}
               >
-                ▶ 이어서 하기
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Doodle name="arrow-right" size={14} tone="#FFFFFF" /> 이어서 하기</span>
               </button>
             </div>
           </div>
@@ -4222,7 +4222,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             <div style={{ marginBottom: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <Doodle name="dice" size={19} tone={INK.emerald} />
+                  <DiceFace value={parseInt(diceInput) || 5} size={20} tone={INK.emerald} />
                   <span style={{ fontSize: 12, fontWeight: 800, color: "var(--text-1)" }}>
                     {charityTurns > 0 ? "주사위 2개 — 차례로 누르세요" : "나온 주사위 눈금을 누르세요"}
                   </span>
@@ -4292,7 +4292,6 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 800, color: cc.text }}>
                           {charityTurns > 0 ? `주사위 ${dicePair[0]} + ${dicePair[1]} = ${val}` : `주사위 ${val}`}
                           <Doodle name="arrow-right" size={13} tone={cc.text} />
-                          <CellDoodle type={previewCell.type} size={15} />
                           칸 {previewPos} · {previewCell.label}
                         </span>
                       </div>
