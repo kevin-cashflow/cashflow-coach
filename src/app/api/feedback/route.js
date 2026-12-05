@@ -12,10 +12,14 @@ import { createClient } from "@supabase/supabase-js";
  * - CORS: 와이드 오픈 제거. 동일 출처 또는 허용된 도메인만 preflight 통과
  */
 
-// ─── 허용 모델 (프런트엔드 MODEL_SONNET / MODEL_OPUS와 일치) ───
+// ─── 허용 모델 ───
+//  기본 허용 목록은 그대로 두고, 필요할 때 모델을 바꿀 수 있도록
+//  환경변수(NEXT_PUBLIC_CLAUDE_SONNET_MODEL / NEXT_PUBLIC_CLAUDE_OPUS_MODEL)로
+//  지정된 모델을 허용 목록에 자동으로 더한다. (기본값이 그대로면 동작은 예전과 같다)
+//
 // 2026-12-05: claude-sonnet-4-5는 2026-11-30부로 은퇴(404). 권장 대체 모델로 교체.
 //   Sonnet 4.5 → claude-sonnet-5-5 / Opus 4.5 → claude-opus-5-5
-const ALLOWED_MODELS = new Set([
+const BASE_ALLOWED_MODELS = [
   "claude-sonnet-5-5",
   "claude-sonnet-5",
   "claude-opus-5-5",
@@ -25,7 +29,18 @@ const ALLOWED_MODELS = new Set([
   "claude-sonnet-4-5-20250929",
   "claude-opus-4-5",
   "claude-opus-4-5-20251101",
-]);
+];
+
+function getAllowedModels() {
+  const set = new Set(BASE_ALLOWED_MODELS);
+  for (const v of [
+    process.env.NEXT_PUBLIC_CLAUDE_SONNET_MODEL,
+    process.env.NEXT_PUBLIC_CLAUDE_OPUS_MODEL,
+  ]) {
+    if (typeof v === "string" && v.trim()) set.add(v.trim());
+  }
+  return set;
+}
 
 const MAX_TOKENS_LIMIT = 8192;      // 코드상 최대 사용치 (프런트엔드 8192)
 const DEFAULT_MAX_TOKENS = 2500;
@@ -176,8 +191,8 @@ export async function POST(request) {
 
     const { model, max_tokens, system, messages } = body || {};
 
-    // 3) 모델 화이트리스트
-    if (!model || typeof model !== "string" || !ALLOWED_MODELS.has(model)) {
+    // 3) 모델 화이트리스트 (기본 목록 + 환경변수 모델)
+    if (!model || typeof model !== "string" || !getAllowedModels().has(model)) {
       return NextResponse.json(
         { error: { message: "허용되지 않은 model입니다." } },
         { status: 400, headers: corsHeaders(request) }

@@ -13,6 +13,7 @@
  *   <PersonaQuadrantChart points={points} />
  */
 
+import { useEffect, useRef, useState } from "react";
 import { INK } from "./Drawings";
 
 const QUADRANTS = [
@@ -74,8 +75,41 @@ export function PersonaQuadrantChart({ points = [], height }) {
   const midX = px(50);
   const midY = py(50);
 
+  // ─── 모바일 말풍선: 점(회차)을 탭하면 아래 요약 박스가 토글로 뜨다 ───
+  const svgRef = useRef(null);
+  const [activeIdx, setActiveIdx] = useState(null);
+  // 기록이 다시 로드되어 점 수가 줄면 자동으로 닫힌 것으로 본다 (인덱스 범위 밖 → null)
+  const activePoint = activeIdx != null && activeIdx < pts.length ? pts[activeIdx] || null : null;
+
+  // 차트 바깥을 누르면 닫기 (모바일에서 다른 곳 탭)
+  useEffect(() => {
+    if (activeIdx == null) return undefined;
+    const handlePointerDown = (e) => {
+      if (!svgRef.current || !svgRef.current.contains(e.target)) setActiveIdx(null);
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, [activeIdx]);
+
+  const pointDateLabel = (p) => {
+    if (!p) return "";
+    if (p.ts) {
+      try {
+        return new Date(p.ts).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" });
+      } catch { /* ignore */ }
+    }
+    return p.label || "";
+  };
+
+  const clip = (text, max) => {
+    const s = String(text ?? "");
+    return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+  };
+
   return (
     <svg
+      ref={svgRef}
+      onClick={() => setActiveIdx(null)}
       viewBox={`0 0 ${W} ${H}`}
       width="100%"
       height={height || undefined}
@@ -175,9 +209,21 @@ export function PersonaQuadrantChart({ points = [], height }) {
         const r = 4.6 + (Math.min(100, Math.max(0, p.activityScore || 0)) / 100) * 3.4;
         const isLast = i === pts.length - 1;
         return (
-          <g key={`pt-${i}`}>
+          <g
+            key={`pt-${i}`}
+            role="button"
+            aria-label={`${p.roundLabel} ${p.personaName} · 성취 ${p.A} · 안정 ${p.S}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              setActiveIdx((prev) => (prev === i ? null : i));
+            }}
+            style={{ cursor: "pointer" }}
+          >
             {isLast && (
               <circle cx={cx} cy={cy} r={r + 4} fill={p.color} opacity="0.14" />
+            )}
+            {activeIdx === i && (
+              <circle cx={cx} cy={cy} r={r + 7} fill="none" stroke={p.color} strokeWidth="1.2" opacity="0.75" />
             )}
             <circle
               cx={cx} cy={cy} r={r}
@@ -193,9 +239,58 @@ export function PersonaQuadrantChart({ points = [], height }) {
             <title>
               {`${p.roundLabel}${p.job ? ` · ${p.job}` : ""} · ${p.turnCount}턴\n성취 ${p.A} · 안정 ${p.S} · ${p.personaName}`}
             </title>
+            {/* 탭 영역 — 작은 점도 손가락으로 누를 수 있게 투명 원을 덮는다 */}
+            <circle cx={cx} cy={cy} r={Math.max(r + 10, 16)} fill="transparent" stroke="none" />
           </g>
         );
       })}
+
+      {/* 탭한 점의 요약 말풍선 (모바일) — hover <title>은 데스크톱용으로 그대로 둔다 */}
+      {activePoint && (() => {
+        const BOX_W = 158;
+        const LINE_H = 12;
+        const PAD_X = 7;
+        const PAD_Y = 6;
+        const lines = [
+          { text: clip(`${activePoint.roundLabel}${activePoint.isCurrent ? " · 이번 판" : ""} · ${pointDateLabel(activePoint)}`, 24), bold: false },
+          { text: clip(`${activePoint.job || "직업 미기록"} · ${activePoint.turnCount}턴`, 24), bold: false },
+          { text: clip(activePoint.personaName, 20), bold: true },
+          { text: `성취 A ${activePoint.A} · 안정 S ${activePoint.S}`, bold: false },
+        ];
+        const BOX_H = PAD_Y * 2 + lines.length * LINE_H;
+        const dotX = px(activePoint._S);
+        const dotY = py(activePoint._A);
+        const boxX = Math.max(2, Math.min(W - BOX_W - 2, dotX - BOX_W / 2));
+        let boxY = dotY - BOX_H - 12;
+        if (boxY < 2) boxY = dotY + 12;
+        boxY = Math.max(2, Math.min(H - BOX_H - 2, boxY));
+        const tailY = boxY + BOX_H < dotY ? boxY + BOX_H : boxY;
+
+        return (
+          <g pointerEvents="none">
+            <line
+              x1={dotX} y1={dotY} x2={Math.max(boxX + 8, Math.min(boxX + BOX_W - 8, dotX))} y2={tailY}
+              stroke={activePoint.color} strokeWidth="0.9" opacity="0.45" strokeDasharray="2 2"
+            />
+            <rect
+              x={boxX} y={boxY} width={BOX_W} height={BOX_H} rx="7"
+              fill={INK.paper} fillOpacity="0.98" stroke={activePoint.color} strokeWidth="1.1"
+            />
+            {lines.map((line, li) => (
+              <text
+                key={`tip-${li}`}
+                x={boxX + PAD_X}
+                y={boxY + PAD_Y + LINE_H * (li + 1) - 3}
+                fontSize={line.bold ? 8.4 : 7.8}
+                fontWeight={line.bold ? 800 : 600}
+                fill={line.bold ? activePoint.color : INK.ink}
+              >
+                {line.text}
+              </text>
+            ))}
+          </g>
+        );
+      })()}
 
       {pts.length === 0 && (
         <text x={W / 2} y={H / 2} textAnchor="middle" fontSize="9" fill={INK.ink} opacity="0.5">

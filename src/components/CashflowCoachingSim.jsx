@@ -22,6 +22,7 @@ import { CardPicker } from "./CardPicker";
 import { JOBS } from "@/lib/jobFinance";
 import { PersonaTrajectoryCard } from "./PersonaQuadrant";
 import { computeTrajectory, summarizeTrajectory, gamesFromLocalStorage } from "@/lib/personaTrajectory";
+import { mergeDebriefData } from "@/lib/gameDedupe";
 import { saveEternalDebrief } from "./eternalStorage";
 import { 
   saveGameSession, 
@@ -1262,8 +1263,12 @@ const rollDie = () => Math.floor(Math.random() * 6) + 1;
 // ── API 모델 상수 (한 곳에서 관리) ──
 // 주의: Anthropic API는 버전 접미사가 붙은 정식 ID만 허용함
 // 2026-12-05: Sonnet 4.5 은퇴(2026-11-30) → 권장 대체 모델로 교체
-const MODEL_SONNET = "claude-sonnet-5-5";
-const MODEL_OPUS = "claude-opus-5-5";
+// AI 모델 ID — 기본값은 그대로 두고, 필요하면 환경변수로 교체한다.
+//   NEXT_PUBLIC_CLAUDE_SONNET_MODEL / NEXT_PUBLIC_CLAUDE_OPUS_MODEL
+//   (서버 /api/feedback도 같은 환경변수를 허용 목록에 자동으로 더한다)
+//   ⚠️ NEXT_PUBLIC_* 은 빌드 시점에 값이 박히므로, 바꾸면 다시 배포해야 한다.
+const MODEL_SONNET = process.env.NEXT_PUBLIC_CLAUDE_SONNET_MODEL || "claude-sonnet-5-5";
+const MODEL_OPUS = process.env.NEXT_PUBLIC_CLAUDE_OPUS_MODEL || "claude-opus-5-5";
 
 // ── 캐싱된 정규식 (매 렌더마다 재컴파일 방지) ──
 const RE_STOCK = /주식|테슬라|디즈니|머크|모더나|애플|MRNA|AAPL/i;
@@ -3486,6 +3491,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     const totalIncome = (jobData?.salary || 0) + passiveIncome;
     return {
       version, job, turnCount: turnLog.length,
+      // 🔑 한 플레이 세션 = 한 기록: 저장 키(ts)를 이 세션 ID로 고정한다.
+      //    (자동저장·"게임 저장"이 같은 키로 upsert 되어 목록에 2건으로 보이지 않게)
+      playSessionId,
       date: now.toLocaleDateString("ko-KR"),
       time: now.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" }),
       dateTime: now.toISOString(),
@@ -6628,6 +6636,21 @@ export default function CoachingSimulator() {
   // ─── 대회 모드 플래그 ───
   const [isContestMode, setIsContestMode] = useState(false);
 
+  // ─── 한 플레이 세션 = 한 기록 (저장 키 고정) ───
+  //  세션 ID(`play-<시작시각>`)에서 시작 시각을 뽑아 저장 키(ts)로 쓴다.
+  //  → 자동저장과 "게임 저장"이 같은 키로 upsert 되어 목록에 2건으로 보이지 않는다.
+  //  세션 ID가 없으면(아주 예전 흐름) 한 번 정한 값을 이 세션 동안 유지한다.
+  const sessionSaveTsRef = useRef({ sessionId: null, ts: 0, hasValue: false });
+  const resolveSessionSaveTs = useCallback((sessionId) => {
+    const sid = typeof sessionId === "string" && sessionId ? sessionId : null;
+    const cached = sessionSaveTsRef.current;
+    if (cached.hasValue && cached.sessionId === sid) return cached.ts;
+    const m = sid ? /(\d{10,})/.exec(sid) : null;
+    const ts = m ? Number(m[1]) : Date.now();
+    sessionSaveTsRef.current = { sessionId: sid, ts, hasValue: true };
+    return ts;
+  }, []);
+
   // ─── 티어 시스템 (Phase B Day 2) ───
   const [userTotalPlays, setUserTotalPlays] = useState(0);
   const [tierUpModal, setTierUpModal] = useState(null); // { from, to } | null
@@ -7619,7 +7642,11 @@ export default function CoachingSimulator() {
             reviewClickedSessions={reviewClickedSessions}
             onSaveGame={async (gameData) => {
             try {
-              const ts = Date.now();
+              // 🔑 한 플레이 세션 = 한 기록.
+              //    예전에는 호출마다 Date.now()를 새 키로 써서, 자동저장과 "게임 저장"이
+              //    한 판을 2건으로 저장했다. 이제 세션 시작 시각(playSessionId)을 키로
+              //    고정해 같은 판은 같은 키로 upsert 된다.
+              const ts = resolveSessionSaveTs(gameData?.playSessionId);
               
               // 🆕 (2025-05) 1~2시간 세션 후 저장 실패 대응:
               // 콘솔 진단: getSession이 5초 타임아웃 11번 반복 → Supabase 클라이언트 데드락
@@ -7653,6 +7680,23 @@ export default function CoachingSimulator() {
                 || "플레이어";
               const key = `game:${playerId}:${ts}`;
 
+              // 🔎 같은 세션의 기존 기록(자동저장본)이 있으면 그 위에 덮어쓴다.
+              //    · 디브리핑(총평·티어별 피드백)이 지워지지 않게 합친다
+              //    · 최초 저장일 때만 플레이 횟수를 +1 한다
+              let existingPayload = null;
+              let isFirstSave = true;
+              try {
+                if (typeof localStorage !== "undefined") {
+                  const raw = localStorage.getItem(key);
+                  if (raw) {
+                    existingPayload = JSON.parse(raw);
+                    isFirstSave = false;
+                  }
+                }
+              } catch (e) {
+                console.warn("[onSaveGame] 기존 기록 확인 실패 (신규 저장으로 진행):", e?.message);
+              }
+
               // 🆕 저장자 정보 로그 — 누가 / 언제 / 어떤 세션으로 저장했는지
               const saveLog = {
                 savedByUserId: authUser?.id || null,
@@ -7682,9 +7726,12 @@ export default function CoachingSimulator() {
                 // MyHistoryTab에서 다른 사용자 데이터 섞임 방지에 사용
                 user_id: authUser?.id || null,
                 saveLog, // payload 안에 저장자 정보 심음
+                // 🔐 디브리핑은 한 번 저장되면 같은 세션의 재저장에서도 살아남는다
+                debriefData: mergeDebriefData(existingPayload?.debriefData || null, gameData?.debriefData || null),
                 saveHistory: [ // 수정 이력 배열 (추후 Admin 수정 시에도 append 가능)
-                  { ...saveLog, action: "create" }
-                ],
+                  ...(Array.isArray(existingPayload?.saveHistory) ? existingPayload.saveHistory : []),
+                  { ...saveLog, action: isFirstSave ? "create" : "update" },
+                ].slice(-50),
               });
 
               // 🛡️ 즉시 localStorage에 먼저 저장 (데이터 유실 방지)
@@ -7775,7 +7822,7 @@ export default function CoachingSimulator() {
                 return { key, localOnly: true };
               }
 
-              if (currentPlayer && players[currentPlayer.id]) {
+              if (currentPlayer && players[currentPlayer.id] && isFirstSave) {
                 const updated = { ...players, [currentPlayer.id]: { ...players[currentPlayer.id], gamesPlayed: (players[currentPlayer.id].gamesPlayed || 0) + 1 } };
                 savePlayers(updated);
               }

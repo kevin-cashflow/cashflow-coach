@@ -21,6 +21,7 @@ import {
 import { loadGameSession } from "@/lib/gameSession";
 import { supabase } from "@/lib/supabase";
 import { computeTrajectory, summarizeTrajectory } from "@/lib/personaTrajectory";
+import { dedupeGameRecords } from "@/lib/gameDedupe";
 import { PersonaTrajectoryCard } from "./PersonaQuadrant";
 import { Illustration } from "./Illustration";
 import { Doodle } from "./Drawings";
@@ -800,7 +801,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
       setFilteredOutCount(filteredOut);
       setLegacyAllowedCount(legacyAllowed);
 
-      safeSetGames(filtered);
+      safeSetGames(dedupeGameRecords(filtered));
 
       // 🆕 localStorage에만 저장되고 Supabase에 없는 게임 감지
       // 현재 로드된 filtered에 있는 키들을 제외하고, localStorage에만 있는 본인 게임 찾기
@@ -968,7 +969,8 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
       if (eternalGames.length > 0) {
         console.log(`[MyHistoryTab] 🔐 마운트 시 영구 저장본 즉시 표시:`, eternalGames.length, "개");
         if (isMountedRef.current) {
-          setGames(eternalGames);
+          // 같은 판이 자동저장·"게임 저장"으로 2건씩 있어도 한 건으로 보여 준다
+          setGames(dedupeGameRecords(eternalGames));
           setLoading(false); // 즉시 표시
         }
       }
