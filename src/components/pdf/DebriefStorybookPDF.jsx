@@ -690,8 +690,8 @@ const CoverPage = ({ playerName, job, turnCount, date, level, reportNo }) => (
         { d: <DCrown size={26} />, t: '자유' },
       ].map((x, i) => (
         <View key={i} style={{ alignItems: 'center', width: 70 }}>
-          {x.d}
-          <Text style={{ fontFamily: 'Gaegu', fontSize: 10, color: C.muted, marginTop: 7 }}>{x.t}</Text>
+          <View style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center' }}>{x.d}</View>
+          <Text style={{ fontFamily: 'Gaegu', fontSize: 10.5, color: C.muted, marginTop: 2 }}>{x.t}</Text>
         </View>
       ))}
     </View>
@@ -2093,8 +2093,8 @@ const ClosingPage = ({ playerName, qrCoaching, qrNextGame, pageNum, total }) => 
               paddingVertical: 8,
             }}
           >
-            {x.d}
-            <Text style={{ fontFamily: 'Gaegu', fontSize: 9.5, color: C.muted, marginTop: 4 }}>{x.t}</Text>
+            <View style={{ width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>{x.d}</View>
+            <Text style={{ fontFamily: 'Gaegu', fontSize: 9.5, color: C.muted, marginTop: 3 }}>{x.t}</Text>
           </View>
         ))}
       </View>

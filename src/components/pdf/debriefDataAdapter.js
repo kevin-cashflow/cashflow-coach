@@ -6,6 +6,10 @@
 
 import { diagnosePersona, generatePersonaInsight } from './personaDiagnosis';
 
+// 턴 로그 항목의 설명 텍스트 — 저장 방식마다 필드명이 달라 한곳에서 꺼낸다
+const eventText = (e) => (e && (e.text || e.summary || e.description || `${e.cardType || ''} ${e.cardName || ''}`.trim())) || '';
+
+
 // ─────────────────────────────────────────────────────────────
 // Phase 설계도 (5개 구간) — 턴 수에 맞춰 구간·나이를 자동으로 나눈다
 // 1턴 = 40년/turnCount (20턴이면 2년, 24턴이면 약 1.7년)
@@ -238,40 +242,40 @@ const buildNarrative = (phaseDef, turnLog, playerName) => {
 // 챕터 통찰 (자동 생성)
 const buildInsight = (phaseDef, turnLog) => {
   const events = summarizeEventsForPhase(turnLog, phaseDef);
-  const buys = events.filter((e) => /매수|구매|deal/i.test(e.text)).length;
-  const passes = events.filter((e) => /pass|패스/i.test(e.text)).length;
+  const buys = events.filter((e) => /매수|구매|deal/i.test(eventText(e))).length;
+  const passes = events.filter((e) => /pass|패스/i.test(eventText(e))).length;
 
   // ─────────────────────────────────────────────────────
   // 특수 카드 감지 — 우선순위: 시스템적 위기 > 시장 사이클 > 운영 리스크 > 자산 매각
   // ─────────────────────────────────────────────────────
 
   // 1순위: 인플레이션(물가폭등)
-  const inflationEvents = events.filter((e) => /인플레이션|물가폭등/i.test(e.text));
+  const inflationEvents = events.filter((e) => /인플레이션|물가폭등/i.test(eventText(e)));
   if (inflationEvents.length > 0) {
     return detectInflationLesson(inflationEvents[0], turnLog);
   }
 
   // 2순위: 국제 금융 위기
-  const crisisEvents = events.filter((e) => /국제 금융 위기|주식 상장 폐지|주식 전량 폐지/i.test(e.text));
+  const crisisEvents = events.filter((e) => /국제 금융 위기|주식 상장 폐지|주식 전량 폐지/i.test(eventText(e)));
   if (crisisEvents.length > 0) {
     return detectFinancialCrisisLesson(crisisEvents[0], turnLog);
   }
 
   // 3순위: 이자율 하락
-  const rateDropEvents = events.filter((e) => /이자율 하락/i.test(e.text));
+  const rateDropEvents = events.filter((e) => /이자율 하락/i.test(eventText(e)));
   if (rateDropEvents.length > 0) {
     return detectRateDropLesson(rateDropEvents[0], turnLog);
   }
 
   // 4순위: 임차인 손상
-  const damageEvents = events.filter((e) => /임차인.*손상|자산을 손상/i.test(e.text));
+  const damageEvents = events.filter((e) => /임차인.*손상|자산을 손상/i.test(eventText(e)));
   if (damageEvents.length > 0) {
     return detectTenantDamageLesson(damageEvents[0], turnLog);
   }
 
   // 5순위: 자산 매각 기회 (다른 플레이어가 인수)
   const sellEvents = events.filter((e) =>
-    /팔라는 제안|매수.*제안|에 팔 수 있다|에 매수.*원함/i.test(e.text)
+    /팔라는 제안|매수.*제안|에 팔 수 있다|에 매수.*원함/i.test(eventText(e))
   );
   if (sellEvents.length >= 2) {
     return detectAssetSaleLesson(sellEvents, turnLog);
@@ -279,7 +283,7 @@ const buildInsight = (phaseDef, turnLog) => {
 
   // 6순위: 좋은 매물 카드 (좋은 빚 vs 나쁜 빚 깨달음의 결정적 순간)
   const goodDealEvents = events.filter((e) =>
-    /좋은 매물|꼭 사시오|132%|150%/i.test(e.text)
+    /좋은 매물|꼭 사시오|132%|150%/i.test(eventText(e))
   );
   if (goodDealEvents.length > 0) {
     return detectGoodDealLesson(goodDealEvents, turnLog);
@@ -312,14 +316,14 @@ const detectInflationLesson = (inflationEvent, turnLog) => {
 
   // 올캐시 매입 자산 보유 여부 확인 (BIG DEAL #4: $60K 가격 = $60K 착수금)
   const hasInflationProofAsset = allEvents.some((e) =>
-    /상류층 지역의 호화로운 주택|대출이 없는 완벽한 집|올캐시 매입/.test(e.text || '')
+    /상류층 지역의 호화로운 주택|대출이 없는 완벽한 집|올캐시 매입/.test(eventText(e) || '')
   );
 
   // 대출이 있는 3/2 주택 매수 이력
   const hasLeveraged32 = allEvents.some((e) =>
-    /3\/2 주택|주택 3\/2|주택 방3\/욕실2/.test(e.text || '') &&
-    /매수|구매|매입/.test(e.text || '') &&
-    !/올캐시|대출 없음/.test(e.text || '')
+    /3\/2 주택|주택 3\/2|주택 방3\/욕실2/.test(eventText(e) || '') &&
+    /매수|구매|매입/.test(eventText(e) || '') &&
+    !/올캐시|대출 없음/.test(eventText(e) || '')
   );
 
   let lesson = '';
@@ -364,19 +368,19 @@ const detectFinancialCrisisLesson = (crisisEvent, turnLog) => {
 
   // 주식 매수 이력
   const stockBuys = allEvents.filter((e) =>
-    /월트디즈니|테슬라|머크|주식.*매수|주식.*구매/i.test(e.text || '')
+    /월트디즈니|테슬라|머크|주식.*매수|주식.*구매/i.test(eventText(e) || '')
   );
 
   // 부동산 보유 여부
   const hasRealEstate = allEvents.some((e) =>
-    /(콘도|주택 3\/2|주택 방3|2가구|4가구|8가구|아파트 단지)/i.test(e.text || '') &&
-    /(매수|구매|매입)/i.test(e.text || '')
+    /(콘도|주택 3\/2|주택 방3|2가구|4가구|8가구|아파트 단지)/i.test(eventText(e) || '') &&
+    /(매수|구매|매입)/i.test(eventText(e) || '')
   );
 
   // 사업체 보유 여부
   const hasBusiness = allEvents.some((e) =>
-    /(PC 게임방|세탁소|문구 도매|빨래방|도넛|세차장|피자|모텔|쇼핑몰|동업)/i.test(e.text || '') &&
-    /(매수|구매|매입)/i.test(e.text || '')
+    /(PC 게임방|세탁소|문구 도매|빨래방|도넛|세차장|피자|모텔|쇼핑몰|동업)/i.test(eventText(e) || '') &&
+    /(매수|구매|매입)/i.test(eventText(e) || '')
   );
 
   let lesson = '';
@@ -415,16 +419,16 @@ const detectRateDropLesson = (rateDropEvent, turnLog) => {
 
   // 3/2 주택 보유 여부 (BIG DEAL 또는 SMALL DEAL)
   const has32 = allEvents.some((e) =>
-    /(주택 3\/2|주택 방3\/욕실2)/i.test(e.text || '') &&
-    /(매수|구매|매입)/i.test(e.text || '')
+    /(주택 3\/2|주택 방3\/욕실2)/i.test(eventText(e) || '') &&
+    /(매수|구매|매입)/i.test(eventText(e) || '')
   );
 
   // 이 카드 등장 후 매각 의사결정이 있었는지
   const rateDropTurn = rateDropEvent.turn;
   const subsequentSales = allEvents.filter((e) =>
     e.turn > rateDropTurn &&
-    /(매각|매도|판매)/i.test(e.text || '') &&
-    /(주택 3\/2|주택 방3\/욕실2)/i.test(e.text || '')
+    /(매각|매도|판매)/i.test(eventText(e) || '') &&
+    /(주택 3\/2|주택 방3\/욕실2)/i.test(eventText(e) || '')
   );
 
   let lesson = '';
@@ -458,14 +462,14 @@ const detectTenantDamageLesson = (damageEvent, turnLog) => {
 
   // 임대 부동산 보유 수 추정 (매수 기록 기반)
   const rentalBuys = allEvents.filter((e) =>
-    /(콘도|주택 3\/2|주택 방3|2가구|4가구|8가구|아파트 단지)/i.test(e.text || '') &&
-    /(매수|구매|매입)/i.test(e.text || '')
+    /(콘도|주택 3\/2|주택 방3|2가구|4가구|8가구|아파트 단지)/i.test(eventText(e) || '') &&
+    /(매수|구매|매입)/i.test(eventText(e) || '')
   );
 
   // 임대 부동산 매각 기록
   const rentalSales = allEvents.filter((e) =>
-    /(콘도|주택 3\/2|주택 방3|2가구|4가구|8가구|아파트 단지)/i.test(e.text || '') &&
-    /(매각|매도|판매)/i.test(e.text || '')
+    /(콘도|주택 3\/2|주택 방3|2가구|4가구|8가구|아파트 단지)/i.test(eventText(e) || '') &&
+    /(매각|매도|판매)/i.test(eventText(e) || '')
   );
 
   const estimatedHoldings = Math.max(0, rentalBuys.length - rentalSales.length);
@@ -506,12 +510,12 @@ const detectAssetSaleLesson = (sellEvents, turnLog) => {
 
   // 매각 기회를 활용한 횟수
   const actualSales = allEvents.filter((e) =>
-    /(매각|매도|판매)/i.test(e.text || '')
+    /(매각|매도|판매)/i.test(eventText(e) || '')
   );
 
   // 보유 자산 추정
   const buys = allEvents.filter((e) =>
-    /(매수|구매|매입)/i.test(e.text || '')
+    /(매수|구매|매입)/i.test(eventText(e) || '')
   );
 
   let lesson = '';
@@ -551,18 +555,18 @@ const detectGoodDealLesson = (goodDealEvents, turnLog) => {
 
   // 좋은 매물 카드 매수 여부 (이 구간 내)
   const boughtInPhase = goodDealEvents.filter((e) =>
-    /매수|구매/i.test(e.text || '')
+    /매수|구매/i.test(eventText(e) || '')
   ).length;
 
   // 좋은 매물 카드 패스 여부
   const passedInPhase = goodDealEvents.filter((e) =>
-    /패스|pass/i.test(e.text || '')
+    /패스|pass/i.test(eventText(e) || '')
   ).length;
 
   // 전체 게임에서 좋은 매물 카드 매수 이력
   const totalGoodDealBuys = allEvents.filter((e) =>
-    /(좋은 매물|꼭 사시오|132%|150%)/i.test(e.text || '') &&
-    /(매수|구매)/i.test(e.text || '')
+    /(좋은 매물|꼭 사시오|132%|150%)/i.test(eventText(e) || '') &&
+    /(매수|구매)/i.test(eventText(e) || '')
   ).length;
 
   const firstEvent = goodDealEvents[0];
