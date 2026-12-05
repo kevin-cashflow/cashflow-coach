@@ -9,8 +9,8 @@ import {
   // 🆕 6 Levels 진단 데이터 추출
   computeFinancialSnapshot,
 } from "./CashflowCoachingSim";
-import { adaptGameToStorybook } from "./pdf/debriefDataAdapter";
-import { downloadStorybookPDF } from "./pdf/DebriefStorybookPDF";
+import DebriefUnlockModal from "./DebriefUnlockModal";
+// 스토리북 PDF 렌더러는 무겁기 때문에 다운로드 시점에 동적 import로 불러온다.
 import {
   saveEternalDebrief,
   getAllEternalDebriefs,
@@ -333,6 +333,10 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
   const [syncResult, setSyncResult] = useState(null);
   // 🆕 진행 중 자동 저장 게임 (영구 저장 안 된 게임)
   const [inProgressGame, setInProgressGame] = useState(null);
+  // 🆕 유료 디브리핑 진행 비밀번호 확인 요청
+  const [unlockRequest, setUnlockRequest] = useState(null);
+  // 같은 세션에서 한 번 확인한 티어는 다시 묻지 않는다
+  const unlockedTiersRef = useRef({});
 
   // 🆕 다회 플레이 성향 궤적 — 저장된 게임의 turnLog에서 즉석 역산 (오래된 순)
   const trajectoryPoints = useMemo(
@@ -1405,39 +1409,29 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
       return;
     }
 
-    // ─── 유료 티어 확인 팝업 (상세 $9·Sonnet, 프리미엄 $15·Opus) ───
-    if (tier === "detail" || tier === "premium") {
+    // ─── 유료 티어: 진행 비밀번호 확인 (상세 4,900원·Sonnet, 프리미엄 9,900원·Opus) ───
+    if ((tier === "detail" || tier === "premium") && !unlockedTiersRef.current[tier]) {
       const tierInfo = tier === "detail"
         ? {
             name: "상세 피드백",
-            price: "$9",
+            price: "4,900원",
             model: "Sonnet",
             chars: "2,000~2,500자",
-            desc: "전 턴 핵심 요약 + 최선/최악 선택 수치 비교\n+ 6 Levels 현재 단계 진단 + 현실 경제 연결",
-            timeNote: " 생성 시간: 약 1분",
+            time: "약 1분",
+            desc: "전 턴 핵심 요약 + 최선/최악 선택 수치 비교\n+ 6 Levels 현재 단계 진단 + 현실 경제 연결\n\n한 번 생성되면 영구 저장되어 이후 재호출 없이\n언제든 다시 보실 수 있습니다.",
           }
         : {
             name: "프리미엄 피드백",
-            price: "$15",
+            price: "9,900원",
             model: "Opus",
             chars: "5,000자",
-            desc: " 페르소나 진단 + 4축 성향 분석 + 카드형 시각화\n\n최고 수준의 AI 분석(Opus)으로\n기요사키 철학 기반의 심층 코칭을 받을 수 있습니다.",
-            timeNote: " 생성 시간: 약 1~2분 (최고 모델 사용)",
+            time: "1~2분",
+            desc: "페르소나 진단 + 4축 성향 분석 + 카드형 시각화\n\n최고 수준의 AI 분석(Opus)으로\n기요사키 철학 기반의 심층 코칭을 받을 수 있습니다.\n\n생성 중에는 화면을 닫지 마세요.",
           };
 
-      const confirmed = window.confirm(
-        ` ${tierInfo.name} (${tierInfo.price})\n\n${tierInfo.desc}\n\n` +
-        `Claude AI(${tierInfo.model}) · ${tierInfo.chars}\n` +
-        `${tierInfo.timeNote}\n` +
-        ` 생성 중 화면을 닫지 마세요.\n\n` +
-        `한 번 생성되면 영구 저장되어 이후 재호출 없이 언제든 다시 보실 수 있습니다.\n\n` +
-        `진행하시겠습니까?`
-      );
-
-      if (!confirmed) {
-        console.log(`[MyHistoryTab] ${tier} 사용자 취소`);
-        return;
-      }
+      // 비밀번호 확인 팝업을 띄우고, 통과하면 다시 이 함수로 돌아온다.
+      setUnlockRequest({ game: currentGame, tier, meta: tierInfo });
+      return;
     }
 
     // 새로 진행 (한 번만 API 호출)
@@ -1673,28 +1667,49 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
   };
 
   // ─────────────────────────────────────────────────────────────
-  // 📖 스토리북 PDF 다운로드 핸들러
+  // 📖 스토리북 PDF 다운로드 핸들러 (2026-12 재활성화)
   // ─────────────────────────────────────────────────────────────
-  // ⚠️ 2026-04 임시 비활성화: react-pdf 메인 스레드 블로킹 이슈로
-  //                        "응답 없음" 발생 → 추후 재작업 예정.
-  //                        버튼은 표시하되 클릭 시 안내 alert만 띄움.
-  const [pdfLoading, setPdfLoading] = useState(null); // 다운로드 중인 game.key 저장 (호환성 유지)
+  // react-pdf 렌더는 메인 스레드를 잡기 때문에,
+  //   1) 무거운 렌더러를 클릭 시점에 동적 import로 불러오고
+  //   2) "생성 중" 표시가 먼저 그려지도록 프레임 양보 후 생성한다.
+  const [pdfLoading, setPdfLoading] = useState(null); // 다운로드 중인 game.key 저장
 
   const handleDownloadStorybookPDF = async (game) => {
-    alert(
-      " 스토리북 PDF 다운로드 기능은 현재 점검 중입니다.\n\n" +
-      "PDF 생성 속도 개선 작업이 진행 중이며, 곧 다시 사용 가능해질 예정입니다.\n\n" +
-      "디브리핑 결과는 화면(요약/상세/프리미엄)에서 확인해주세요."
-    );
-    console.log("[MyHistoryTab] PDF 다운로드 임시 비활성화 — 사용자 안내 표시");
+    if (pdfLoading) return;
+    setPdfLoading(game.key);
+    try {
+      // 로딩 표시가 화면에 먼저 그려지도록 한 프레임·짧은 지연을 양보
+      await new Promise((resolve) => {
+        if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => resolve());
+        else setTimeout(resolve, 16);
+      });
+      await new Promise((resolve) => setTimeout(resolve, 80));
+
+      const [{ adaptGameToStorybook }, { downloadStorybookPDF }] = await Promise.all([
+        import("./pdf/debriefDataAdapter"),
+        import("./pdf/DebriefStorybookPDF"),
+      ]);
+
+      const storybookData = adaptGameToStorybook(game);
+      await downloadStorybookPDF(storybookData, {
+        coachingUrl: "https://cashflow-coach.vercel.app",
+        nextGameUrl: "https://cashflow-coach.vercel.app",
+      });
+      console.log(`[MyHistoryTab] 스토리북 PDF 생성 완료: ${game.key}`);
+    } catch (e) {
+      console.error("[MyHistoryTab] 스토리북 PDF 생성 실패:", e);
+      alert("PDF 생성에 실패했습니다.\n잠시 후 다시 시도해주세요.");
+    } finally {
+      setPdfLoading(null);
+    }
   };
 
-  // 티어 정의 (무료=자동 요약 / 상세=$9 Sonnet / 프리미엄=$15 Opus)
+  // 티어 정의 (무료=자동 요약 / 상세=4,900원 Sonnet / 프리미엄=9,900원 Opus)
   const TIER_META = [
     { key: "free", icon: "", label: "무료(자동)", price: "무료", color: "#2E7D63" },
     { key: "analysis", icon: "", label: "총평", price: "무료", color: "#7C5AA6" },
-    { key: "detail", icon: "", label: "상세", price: "$9", color: "#3A6EA5" },
-    { key: "premium", icon: "", label: "프리미엄", price: "$15", color: "#B87A14" },
+    { key: "detail", icon: "", label: "상세", price: "4,900원", color: "#3A6EA5" },
+    { key: "premium", icon: "", label: "프리미엄", price: "9,900원", color: "#B87A14" },
   ];
 
   return (
@@ -2348,37 +2363,39 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                   })}
                 </div>
 
-                {/* 스토리북 PDF 다운로드 버튼 (점검 중 — 2026-04)
-                    react-pdf 메인 스레드 블로킹 이슈로 임시 비활성화 상태.
-                    클릭 시 안내 alert만 표시. 추후 재작업 예정. */}
+                {/* 스토리북 PDF 다운로드 버튼 */}
                 {(() => {
                   const turnLogLen = (g.turnLog || []).length;
                   const hasResults = (g.gameResults || []).length > 0;
                   const canDownload = turnLogLen > 0 || hasResults;
+                  const isBusy = pdfLoading === g.key;
+                  const othersBusy = pdfLoading !== null && !isBusy;
 
                   return (
                     <button
                       onClick={() => handleDownloadStorybookPDF(g)}
-                      disabled={!canDownload}
+                      disabled={!canDownload || isBusy || othersBusy}
                       title={!canDownload
                         ? "이 게임은 턴 기록이 없어 PDF를 생성할 수 없습니다"
-                        : " PDF 다운로드 기능은 현재 점검 중입니다 (속도 개선 작업)"}
+                        : isBusy
+                          ? "스토리북 PDF를 만드는 중입니다"
+                          : "디브리핑 스토리북 PDF 다운로드"}
                       style={{
                         width: "100%", padding: "10px 12px", borderRadius: 8, marginTop: 8,
                         border: `1px dashed ${canDownload ? "#8A6410" : "var(--border)"}`,
                         background: canDownload ? "#BC841B10" : "transparent",
                         color: canDownload ? "#8A6410" : "var(--text-3b)",
-                        cursor: !canDownload ? "not-allowed" : "pointer",
-                        opacity: !canDownload ? 0.5 : 1,
+                        cursor: !canDownload ? "not-allowed" : (isBusy || othersBusy ? "wait" : "pointer"),
+                        opacity: !canDownload ? 0.5 : (othersBusy ? 0.55 : 1),
                         fontSize: 11, fontWeight: 700,
                         display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
                         transition: "all 0.2s",
                       }}
                     >
-                      <span style={{ fontSize: 14 }}></span>
-                      <span>스토리북 PDF (점검 중)</span>
+                      <span style={{ fontSize: 14 }}>{isBusy ? "⏳" : "📖"}</span>
+                      <span>{isBusy ? "PDF 만드는 중..." : "스토리북 PDF 다운로드"}</span>
                       <span style={{ fontSize: 9, color: canDownload ? "#8A641080" : "var(--text-3b)", fontWeight: 600, marginLeft: 4 }}>
-                        {!canDownload ? "· 턴 기록 없음" : "· 추후 제공"}
+                        {!canDownload ? "· 턴 기록 없음" : (isBusy ? "· 약 10~20초" : "· A4 리포트")}
                       </span>
                     </button>
                   );
@@ -2412,6 +2429,20 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
           onClose={() => setRecordModal(null)}
         />
       )}
+
+      {/* ═══ 유료 디브리핑 진행 비밀번호 확인 ═══ */}
+      {unlockRequest && (
+        <DebriefUnlockModal
+          tier={unlockRequest.meta}
+          onCancel={() => setUnlockRequest(null)}
+          onConfirm={() => {
+            const req = unlockRequest;
+            unlockedTiersRef.current[req.tier] = true;
+            setUnlockRequest(null);
+            handleDebrief(req.game, req.tier);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -2425,8 +2456,8 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
   const TIER_LABEL = {
     free: { icon: "", name: "무료 요약 (자동)", color: "#2E7D63" },
     analysis: { icon: "", name: "총평 분석", color: "#7C5AA6" },
-    detail: { icon: "", name: "상세 피드백 ($9)", color: "#3A6EA5" },
-    premium: { icon: "", name: "프리미엄 피드백 ($15)", color: "#B87A14" },
+    detail: { icon: "", name: "상세 피드백 (4,900원)", color: "#3A6EA5" },
+    premium: { icon: "", name: "프리미엄 피드백 (9,900원)", color: "#B87A14" },
   };
   const meta = TIER_LABEL[tier] || TIER_LABEL.free;
 
@@ -2442,7 +2473,7 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
     ].join("_");
     const dateStr = game.date || new Date(game.dateTime || Date.now()).toLocaleDateString("ko-KR");
     const safeDate = dateStr.replace(/[\/.\s]/g, "-");
-    const tierLabel = meta.name.replace(/\s*\(\$\d+\)/, "");
+    const tierLabel = meta.name.replace(/\s*\((?:[0-9,]+\s*원|\$\d+)\)/, "");
     const fileName = `디브리핑_${tierLabel}_${gameInfo}_${safeDate}`;
 
     let content, mimeType, ext;
@@ -2571,7 +2602,7 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
         const Kakao = await loadKakao();
 
         const dateStr = game.date || new Date(game.dateTime || Date.now()).toLocaleDateString("ko-KR");
-        const tierLabel = meta.name.replace(/\s*\(\$\d+\)/, "");
+        const tierLabel = meta.name.replace(/\s*\((?:[0-9,]+\s*원|\$\d+)\)/, "");
 
         // 카카오톡 메시지는 템플릿에 긴 본문을 직접 넣기 어려움 (1000자 제한)
         // → 요약 텍스트 + "디브리핑 전체 보기" 링크 방식이 표준
@@ -2641,7 +2672,7 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
     if (!text) return;
 
     const dateStr = game.date || new Date(game.dateTime || Date.now()).toLocaleDateString("ko-KR");
-    const tierLabel = meta.name.replace(/\s*\(\$\d+\)/, "");
+    const tierLabel = meta.name.replace(/\s*\((?:[0-9,]+\s*원|\$\d+)\)/, "");
 
     // 새 창 열어서 인쇄용 HTML 생성
     const printWindow = window.open("", "_blank", "width=800,height=900");

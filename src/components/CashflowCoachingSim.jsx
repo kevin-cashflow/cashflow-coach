@@ -8,6 +8,7 @@ import { deletePlayer as deletePlayerFromDB } from "@/lib/storage";
 import AuthScreen from "./AuthScreen";
 import PasswordRecoveryModal from "./PasswordRecoveryModal";
 import GatePasswordDialog from "./GatePasswordDialog";
+import DebriefUnlockModal from "./DebriefUnlockModal";
 import TierBadge, { TierProgressCard } from "./TierBadge";
 import TierUpModal from "./TierUpModal";
 import { calculateTier, checkTierUp, getTierByCount } from "@/lib/tier";
@@ -6581,6 +6582,102 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
   );
 }
 
+// ═══════════════════════════════════════════════
+// 🆕 PaidReportButtons: 프로필 게임 상세의 유료 리포트 생성 버튼
+// - 상세 4,900원 · 프리미엄 9,900원
+// - 진행 비밀번호를 확인한 뒤에만 AI를 호출한다
+// ═══════════════════════════════════════════════
+function PaidReportButtons({ game, onUpdated }) {
+  const [unlock, setUnlock] = useState(null);
+  const [busy, setBusy] = useState(null);
+
+  const TIERS = [
+    {
+      tier: 1, label: "상세", price: "4,900원", color: "#3A6EA5",
+      meta: { name: "상세 피드백", price: "4,900원", model: "Sonnet", chars: "2,000~2,500자", time: "약 1분", desc: "전 턴 핵심 요약과 최선·최악 선택의 수치 비교,\n6 Levels 현재 단계 진단까지 담은 상세 코칭 리포트입니다." },
+    },
+    {
+      tier: 2, label: "프리미엄", price: "9,900원", color: "#B87A14",
+      meta: { name: "프리미엄 피드백", price: "9,900원", model: "Opus", chars: "5,000자", time: "2~3분", desc: "페르소나 진단 + 4축 성향 분석 + 카드형 시각화.\n최고 수준의 AI(Opus) 심층 코칭 리포트입니다." },
+    },
+  ];
+
+  const run = async (tier) => {
+    setBusy(tier);
+    try {
+      let startAge = 20;
+      try {
+        const saved = window.localStorage.getItem("cashflow:userStartAge");
+        const num = parseInt(saved);
+        if (!isNaN(num) && num >= 10 && num <= 80) startAge = num;
+      } catch (e) { /* ignore */ }
+
+      const fb = await generatePaidFeedback({
+        tier,
+        version: game.version,
+        turns: game.turnCount || game.turns,
+        simText: game.simText,
+        startAge,
+        // 🆕 프리미엄(tier=2)일 때 페르소나 진단용 데이터
+        turnLog: game.turnLog || null,
+        gameSnapshot: {
+          job: game.job,
+          assets: game.assets || game.finalAssets || [],
+          cash: game.cash,
+          totalCF: game.totalCF || game.finalCF,
+          bankLoan: game.bankLoan,
+          babies: game.babies,
+          gameEnded: game.gameEnded || game.escaped,
+          playerName: game.playerName || "플레이어",
+        },
+      });
+      const updated = { ...game, debrief: { ...(game.debrief || {}), feedback: fb, feedbackTier: tier } };
+      await window.storage?.set(game.key, JSON.stringify(updated));
+      onUpdated?.(updated);
+      alert("리포트가 생성되었습니다!");
+    } catch (e) {
+      alert(e.message || "네트워크 오류");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <>
+      <div style={{ display: "flex", gap: 6 }}>
+        {TIERS.map((t) => (
+          <button
+            key={t.tier}
+            disabled={busy !== null}
+            onClick={() => setUnlock(t)}
+            style={{
+              flex: 1, padding: "8px 10px", borderRadius: 6, border: `1px solid ${t.color}40`,
+              background: t.color + "10", color: t.color, fontSize: 10, fontWeight: 700,
+              cursor: busy !== null ? "not-allowed" : "pointer",
+              opacity: busy !== null && busy !== t.tier ? 0.5 : 1,
+            }}
+          >
+            {busy === t.tier ? "생성 중..." : `${t.label} ${t.price}`}
+          </button>
+        ))}
+      </div>
+
+      {unlock && (
+        <DebriefUnlockModal
+          tier={unlock.meta}
+          submitting={busy !== null}
+          onCancel={() => setUnlock(null)}
+          onConfirm={() => {
+            const tier = unlock.tier;
+            setUnlock(null);
+            run(tier);
+          }}
+        />
+      )}
+    </>
+  );
+}
+
 export default function CoachingSimulator() {
   // ─── 인증 상태 (Phase A) ───
   const [authUser, setAuthUser] = useState(null);
@@ -7196,43 +7293,13 @@ export default function CoachingSimulator() {
                   {g.simText && (
                     <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 8, background: "linear-gradient(135deg, #3A6EA508, #B87A1408)", border: "1px solid #3A6EA520" }}>
                       <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-3)", marginBottom: 6 }}><Doodle name="memo" size={10} /> AI 코칭 리포트 받기</div>
-                      <div style={{ display: "flex", gap: 6 }}>
-                        {[
-                          { tier: 1, label: "상세 $9", color: "#3A6EA5" },
-                          { tier: 2, label: "프리미엄 $20", color: "#B87A14" },
-                        ].map(t => (
-                          <button key={t.tier} onClick={async () => {
-                            try {
-                              const fb = await generatePaidFeedback({
-                                tier: t.tier,
-                                version: g.version,
-                                turns: g.turnCount || g.turns,
-                                simText: g.simText,
-                                // 🆕 프리미엄(tier=2)일 때 페르소나 진단용 데이터
-                                turnLog: g.turnLog || null,
-                                gameSnapshot: {
-                                  job: g.job,
-                                  assets: g.assets || g.finalAssets || [],
-                                  cash: g.cash,
-                                  totalCF: g.totalCF || g.finalCF,
-                                  bankLoan: g.bankLoan,
-                                  babies: g.babies,
-                                  gameEnded: g.gameEnded || g.escaped,
-                                  playerName: g.playerName || "플레이어",
-                                },
-                              });
-                              const updated = { ...g, debrief: { ...(g.debrief || {}), feedback: fb, feedbackTier: t.tier } };
-                              await window.storage?.set(g.key, JSON.stringify(updated));
-                              setPlayerGames(prev => prev.map(x => x.key === g.key ? updated : x));
-                              setViewingGame(updated);
-                              alert("리포트가 생성되었습니다!");
-                            } catch (e) { alert(e.message || "네트워크 오류"); }
-                          }} style={{
-                            flex: 1, padding: "8px 10px", borderRadius: 6, border: `1px solid ${t.color}40`,
-                            background: t.color + "10", color: t.color, fontSize: 10, fontWeight: 700, cursor: "pointer",
-                          }}>{t.label}</button>
-                        ))}
-                      </div>
+                      <PaidReportButtons
+                        game={g}
+                        onUpdated={(updated) => {
+                          setPlayerGames(prev => prev.map(x => x.key === updated.key ? updated : x));
+                          setViewingGame(updated);
+                        }}
+                      />
                     </div>
                   )}
                 </div>
@@ -9270,7 +9337,7 @@ RULES:
 // - "📋 총평" 무료 분석 1회 진행 (runFullAnalysis)
 // - 결과는 savedGameKey의 Supabase에 analysis로 저장
 // - 프로필에서 재호출 없이 다시 볼 수 있도록
-// - 🆕 분석 후 무료 요약/상세($9)/프리미엄($20) 피드백 + 카카오 공유 추가
+// - 🆕 분석 후 무료 요약/상세(4,900원)/프리미엄(9,900원) 피드백 + 카카오 공유 추가
 function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, turnLog = null, ownerId = null }) {
   const [loading, setLoading] = useState(false);
   const [analysis, setAnalysis] = useState(null);
@@ -9458,11 +9525,21 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
   };
 
   // 🆕 티어별 피드백 생성 핸들러 (0 = 무료·자동, 1 = 상세·Sonnet, 2 = 프리미엄·Opus)
+  // 가격은 환율 계산 없이 원화 고정가로 표기한다 (상세 4,900원 · 프리미엄 9,900원).
   const tierMeta = (t) => ({
     0: { cacheKey: "free", name: "무료 요약", price: "무료", model: "자동", chars: "500자", time: "즉시" },
-    1: { cacheKey: "detail", name: "상세 피드백", price: "$9", model: "Sonnet", chars: "2,000~2,500자", time: "약 1분" },
-    2: { cacheKey: "premium", name: "프리미엄 피드백", price: "$15", model: "Opus", chars: "5,000자", time: "2~3분" },
+    1: {
+      cacheKey: "detail", name: "상세 피드백", price: "4,900원", model: "Sonnet", chars: "2,000~2,500자", time: "약 1분",
+      desc: "전 턴 핵심 요약과 최선·최악 선택의 수치 비교,\n6 Levels 현재 단계 진단, 현실 경제 연결까지 담은\n상세 코칭 리포트를 생성합니다.",
+    },
+    2: {
+      cacheKey: "premium", name: "프리미엄 피드백", price: "9,900원", model: "Opus", chars: "5,000자", time: "2~3분",
+      desc: "페르소나 진단 + 4축 성향 분석 + 카드형 시각화.\n최고 수준의 AI(Opus)로 기요사키 철학 기반\n심층 코칭을 받으실 수 있습니다.\n생성 중에는 화면을 닫지 마세요.",
+    },
   }[t] || { cacheKey: "free", name: "무료 요약", price: "무료", model: "자동", chars: "500자", time: "즉시" });
+
+  // 유료 티어는 진행 비밀번호 확인 팝업을 거친 뒤 생성한다.
+  const [unlockTier, setUnlockTier] = useState(null);
 
   const handleGenerateFeedback = async (tier) => {
     if (feedbackLoading !== null) return;
@@ -9475,17 +9552,18 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       return;
     }
 
+    // 유료 티어: 비밀번호 확인 후 생성
     if (tier !== 0) {
-      const confirmed = window.confirm(
-        ` ${meta.name} (${meta.price})\n\n` +
-        `Claude AI(${meta.model})가 ${meta.chars} 분량의 ` +
-        (tier === 1 ? "상세 코칭 리포트" : "프로 코칭 리포트") + `를 생성합니다.\n\n` +
-        (tier === 2 ? ` 페르소나 진단 자동 통합\n` : "") +
-        ` 생성 시간: ${meta.time}\n\n` +
-        `진행하시겠습니까?`
-      );
-      if (!confirmed) return;
+      setUnlockTier(tier);
+      return;
     }
+
+    await runFeedback(tier);
+  };
+
+  const runFeedback = async (tier) => {
+    if (feedbackLoading !== null) return;
+    const meta = tierMeta(tier);
 
     setFeedbackLoading(tier);
     setFeedbackError("");
@@ -9506,6 +9584,8 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
           extraContext,
           turnLog: gameSnapshot?.turnLog || null,
           gameSnapshot,
+          // 🆕 시작 나이 전달 (30세 시작이면 프롬프트도 30세 기준으로)
+          startAge,
         });
       }
 
@@ -9676,8 +9756,8 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
           <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
             {[
               { tier: 0, label: "무료 (자동)", price: "무료", icon: "", color: "#2E7D63" },
-              { tier: 1, label: "상세", price: "$9", icon: "", color: "#3A6EA5" },
-              { tier: 2, label: "프리미엄", price: "$15", icon: "", color: "#B87A14" },
+              { tier: 1, label: "상세", price: "4,900원", icon: "", color: "#3A6EA5" },
+              { tier: 2, label: "프리미엄", price: "9,900원", icon: "", color: "#B87A14" },
             ].map(t => {
               const m = tierMeta(t.tier);
               const isLoading = feedbackLoading === t.tier;
@@ -9794,6 +9874,20 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
             />
           )}
         </div>
+
+        {/* 유료 티어 진행 비밀번호 확인 */}
+        {unlockTier !== null && (
+          <DebriefUnlockModal
+            tier={tierMeta(unlockTier)}
+            submitting={feedbackLoading !== null}
+            onCancel={() => setUnlockTier(null)}
+            onConfirm={() => {
+              const nextTier = unlockTier;
+              setUnlockTier(null);
+              runFeedback(nextTier);
+            }}
+          />
+        )}
       </div>
     );
   }
@@ -10717,7 +10811,7 @@ const SYSTEM_PROMPT = `캐쉬플로우 보드게임 전문 코칭 딜러(13년/5
 - 자산 보유 판단은 오직 [구매] 태그가 있는 기회 카드(SMALL DEAL/BIG DEAL/Capital Gain/CashFlow Deal)로만 한다.`;
 
 // ── 유료 피드백 생성 공통 함수 (API 호출 중복 제거) ──
-// 티어 구조 (2026-12 복원): 0 = 무료(자동·요약) / 1 = 상세($9·Sonnet·2,000~2,500자) / 2 = 프리미엄($15·Opus·5,000자)
+// 티어 구조 (2026-12 복원): 0 = 무료(자동·요약) / 1 = 상세(4,900원·Sonnet·2,000~2,500자) / 2 = 프리미엄(9,900원·Opus·5,000자)
 //   - 상세(1)는 2025년에 잠시 프리미엄으로 통합됐다가 이번에 정식 복원.
 //   - 모델: 상세 = MODEL_SONNET, 프리미엄 = MODEL_OPUS
 const FEEDBACK_DETAIL = {
@@ -12535,12 +12629,12 @@ function humanizeMetricTerms(text) {
 }
 
 // 디브리핑 티어 정의 — 모듈 스코프 상수 (매 렌더마다 재생성되지 않도록)
-// 🆕 3티어 (2026-12 복원): [0] 무료(자동·요약) / [1] 상세($9·Sonnet) / [2] 프리미엄($15·Opus)
+// 🆕 3티어 (2026-12 복원): [0] 무료(자동·요약) / [1] 상세(4,900원·Sonnet) / [2] 프리미엄(9,900원·Opus)
 // - 인덱스 = feedbackTier 값과 1:1 대응 (이전 데이터의 feedbackTier 0·1·2가 그대로 작동)
 const TIERS = [
   { key: "free", label: "무료 요약 (자동)", chars: "500자", price: "무료", color: "#2E7D63", sub: "디브리핑 진입과 동시에 자동 생성 — 게임 결과 요약 + 핵심 인사이트", model: "자동" },
-  { key: "detail", label: "상세 피드백", chars: "2,000~2,500자", price: "$9", color: "#3A6EA5", sub: "전 턴 핵심 요약 + 최선/최악 선택 수치 비교 + 6 Levels 현재 단계 진단 + 현실 경제 연결", model: "Sonnet" },
-  { key: "premium", label: "프리미엄 피드백", chars: "5,000자", price: "$15", color: "#B87A14", sub: "페르소나 카드 + 4축 성향 분석 + 전문 코칭 리포트 + 맞춤 전략", model: "Opus" },
+  { key: "detail", label: "상세 피드백", chars: "2,000~2,500자", price: "4,900원", color: "#3A6EA5", sub: "전 턴 핵심 요약 + 최선/최악 선택 수치 비교 + 6 Levels 현재 단계 진단 + 현실 경제 연결", model: "Sonnet" },
+  { key: "premium", label: "프리미엄 피드백", chars: "5,000자", price: "9,900원", color: "#B87A14", sub: "페르소나 카드 + 4축 성향 분석 + 전문 코칭 리포트 + 맞춤 전략", model: "Opus" },
 ];
 
 // ═══════════════════════════════════════════════════
@@ -12771,6 +12865,21 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
   // null | 0 | 1 | 2  (현재 확인 화면에서 보여주는 티어)
   const [pendingTier, setPendingTier] = useState(null);
 
+  // ── 유료 티어 잠금 해제: 비밀번호 확인 뒤에 run() 을 실행 ──
+  const [paidUnlock, setPaidUnlock] = useState(null);
+  const PAID_TIER_META = {
+    1: {
+      name: "상세 피드백", price: "4,900원", model: "Sonnet", chars: "2,000~2,500자", time: "약 1분",
+      desc: "전 턴 핵심 요약과 최선·최악 선택의 수치 비교,\n6 Levels 현재 단계 진단, 현실 경제 연결까지 담은\n상세 코칭 리포트를 생성합니다.",
+    },
+    2: {
+      name: "프리미엄 피드백", price: "9,900원", model: "Opus", chars: "5,000자", time: "2~3분",
+      desc: "페르소나 진단 + 4축 성향 분석 + 카드형 시각화.\n최고 수준의 AI(Opus)로 기요사키 철학 기반\n심층 코칭을 받으실 수 있습니다.\n생성 중에는 화면을 닫지 마세요.",
+    },
+  };
+  const requestPaid = (tier, run) =>
+    setPaidUnlock({ tier, meta: PAID_TIER_META[tier] || {}, run });
+
   // ── 리포트 저장/로드 (window.storage) ──
   const [savedReports, setSavedReports] = useState([]);
   const [showSaved, setShowSaved] = useState(false);
@@ -12821,7 +12930,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
         dateTime: now.toISOString(),
         analysis: analysisData,
         feedback: feedbackText || "",
-        feedbackTier: feedbackTier ?? null, // 0=무료, 1=$9, 2=$20, null=미생성
+        feedbackTier: feedbackTier ?? null, // 0=무료, 1=상세(4,900원), 2=프리미엄(9,900원), null=미생성
         simText: simText, // 시뮬레이션 원본 데이터
         // 🆕 턴 로그 원본 + 최종 자산/자금 스냅샷 (저장 시점 기준)
         // 이로써 "게임 기록 보기" 모달에서 턴별 상세가 표시됨
@@ -14140,7 +14249,8 @@ RULES:
     const t = pendingTier;
     setPendingTier(null);
     if (t === 0) runFree();
-    else runPaid(t);
+    else if (feedbackCache[t]) runPaid(t);      // 이미 생성·저장된 리포트는 바로 보기
+    else requestPaid(t, () => runPaid(t));     // 새 유료 생성은 비밀번호 확인 후
   };
 
   // ─── 리포트 텍스트 생성 (복사/저장용) ───
@@ -14849,7 +14959,7 @@ RULES:
           {showSaved && (
             <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
               {savedReports.map(r => {
-                const tierLabel = r.feedbackTier === 0 ? "무료" : r.feedbackTier === 1 ? "$9 상세" : r.feedbackTier === 2 ? "$20 프리미엄" : null;
+                const tierLabel = r.feedbackTier === 0 ? "무료" : r.feedbackTier === 1 ? "상세 4,900원" : r.feedbackTier === 2 ? "프리미엄 9,900원" : null;
                 return (
                 <div key={r.key} style={{ padding: "10px 14px", borderRadius: 10, background: "var(--surface)", border: `1px solid ${viewingSaved?.key === r.key ? "#3A6EA550" : "var(--border)"}` }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -14907,10 +15017,10 @@ RULES:
                           <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-3)", marginBottom: 6 }}><Doodle name="memo" size={10} /> 더 깊은 분석을 받아보세요</div>
                           <div style={{ display: "flex", gap: 6 }}>
                             {[
-                              { tier: 1, label: "상세 $9", color: "#3A6EA5" },
-                              { tier: 2, label: "프리미엄 $20", color: "#B87A14" },
+                              { tier: 1, label: "상세 4,900원", color: "#3A6EA5" },
+                              { tier: 2, label: "프리미엄 9,900원", color: "#B87A14" },
                             ].filter(t => (r.feedbackTier ?? -1) < t.tier).map(t => (
-                              <button key={t.tier} onClick={async () => {
+                              <button key={t.tier} onClick={() => requestPaid(t.tier, async () => {
                                 try {
                                   const fb = await generatePaidFeedback({
                                     tier: t.tier,
@@ -14937,7 +15047,7 @@ RULES:
                                   setViewingSaved(updated);
                                   alert("총평이 생성되었습니다!");
                                 } catch (e) { alert(e.message || "네트워크 오류"); }
-                              }} style={{
+                              })} style={{
                                 flex: 1, padding: "8px 10px", borderRadius: 6, border: `1px solid ${t.color}40`,
                                 background: t.color + "10", color: t.color, fontSize: 10, fontWeight: 700, cursor: "pointer",
                               }}>{t.label}</button>
@@ -14947,7 +15057,7 @@ RULES:
                       )}
                       {r.feedbackTier === 1 && r.simText && (
                         <div style={{ marginTop: 8, textAlign: "center" }}>
-                          <button onClick={async () => {
+                          <button onClick={() => requestPaid(2, async () => {
                             try {
                               const fb = await generatePaidFeedback({
                                 tier: 2,
@@ -14974,10 +15084,10 @@ RULES:
                               setViewingSaved(updated);
                               alert("프리미엄 총평이 생성되었습니다!");
                             } catch (e) { alert(e.message || "네트워크 오류"); }
-                          }} style={{
+                          })} style={{
                             padding: "6px 16px", borderRadius: 6, border: "1px solid #B87A1440",
                             background: "#B87A1410", color: "#8C6412", fontSize: 10, fontWeight: 700, cursor: "pointer",
-                          }}> 프리미엄 $20으로 업그레이드</button>
+                          }}> 프리미엄 9,900원으로 업그레이드</button>
                         </div>
                       )}
                     </div>
@@ -14988,6 +15098,19 @@ RULES:
             </div>
           )}
         </div>
+      )}
+
+      {/* 유료 티어 진행 비밀번호 확인 */}
+      {paidUnlock && (
+        <DebriefUnlockModal
+          tier={paidUnlock.meta}
+          onCancel={() => setPaidUnlock(null)}
+          onConfirm={() => {
+            const run = paidUnlock.run;
+            setPaidUnlock(null);
+            run?.();
+          }}
+        />
       )}
     </div>
   );

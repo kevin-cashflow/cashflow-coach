@@ -19,7 +19,7 @@ const PHASE_BLUEPRINTS = [
     title: '기반 구축기 (Foundation)',
     headline: '자산 형성의 출발점 — 첫 의사결정의 누적 효과',
     epigraph: {
-      quote: '복리(複利)의 효과는 시간의 함수다. 일찍 시작한 자가 가장 큰 보상을 받는다.',
+      quote: '복리의 효과는 시간의 함수다. 일찍 시작한 자가 가장 큰 보상을 받는다.',
       source: 'Charlie Munger, Berkshire Hathaway',
     },
   },

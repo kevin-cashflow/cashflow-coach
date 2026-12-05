@@ -845,17 +845,17 @@ const SummaryPage = ({ playerName, metrics, level, turns, pageNum, total }) => {
               borderRadius: 16,
               borderWidth: 1,
               borderColor: C.border,
-              paddingVertical: 13,
+              paddingVertical: 15,
               paddingHorizontal: 14,
               marginBottom: 10,
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
               {k.icon}
               <Text style={{ fontSize: 8.5, color: C.muted, letterSpacing: 0.3 }}>{k.label}</Text>
             </View>
-            <Text style={{ fontSize: 20, fontWeight: 700, color: k.color, letterSpacing: -0.4 }}>{k.value}</Text>
-            <Text style={{ fontSize: 7.5, color: C.faint, marginTop: 1 }}>{k.unit}</Text>
+            <Text style={{ fontSize: 20, fontWeight: 700, color: k.color, letterSpacing: -0.4, lineHeight: 1.3 }}>{k.value}</Text>
+            <Text style={{ fontSize: 7.5, color: C.faint, marginTop: 7, lineHeight: 1.35 }}>{k.unit}</Text>
           </View>
         ))}
       </View>
@@ -1309,7 +1309,7 @@ const ChapterPage = ({ phase, playerName, sectionNum, pageNum, total }) => (
     >
       <DStar size={18} />
       <Text style={{ flex: 1, fontFamily: 'Gaegu', fontSize: 12, color: C.text, lineHeight: 1.5 }}>
-        한 줄 메모 — 이 구간에서 “그때 그 선택”을 다시 한다면?
+        한 줄 메모 — 이 구간에서 '그때 그 선택'을 다시 한다면?
       </Text>
       <DPathDots width={70} height={14} />
     </View>
