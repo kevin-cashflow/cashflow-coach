@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Doodle } from "./Drawings";
 
 /**
  * 티어 승급 축하 모달 (Phase B Day 2)
@@ -81,10 +82,10 @@ export default function TierUpModal({ tierUp, onClose }) {
           }}
         >
           {/* 반짝이 효과 */}
-          <div style={{ position: "absolute", top: 12, left: 20, fontSize: 24, animation: "sparkle 1.5s infinite" }}>✨</div>
-          <div style={{ position: "absolute", top: 30, right: 30, fontSize: 20, animation: "sparkle 1.8s infinite 0.3s" }}>⭐</div>
-          <div style={{ position: "absolute", bottom: 40, left: 40, fontSize: 18, animation: "sparkle 2s infinite 0.6s" }}>✨</div>
-          <div style={{ position: "absolute", bottom: 20, right: 20, fontSize: 22, animation: "sparkle 1.7s infinite 0.9s" }}>⭐</div>
+          <div style={{ position: "absolute", top: 12, left: 20, fontSize: 24, animation: "sparkle 1.5s infinite" }}><Doodle name="sparkle" size={24} /></div>
+          <div style={{ position: "absolute", top: 30, right: 30, fontSize: 20, animation: "sparkle 1.8s infinite 0.3s" }}><Doodle name="star" size={20} /></div>
+          <div style={{ position: "absolute", bottom: 40, left: 40, fontSize: 18, animation: "sparkle 2s infinite 0.6s" }}><Doodle name="sparkle" size={18} /></div>
+          <div style={{ position: "absolute", bottom: 20, right: 20, fontSize: 22, animation: "sparkle 1.7s infinite 0.9s" }}><Doodle name="star" size={22} /></div>
 
           {/* 헤더 */}
           <div style={{ fontSize: 11, fontWeight: 800, color: to.color, letterSpacing: 3, marginBottom: 8, animation: "fadeInUp 0.6s" }}>
@@ -97,7 +98,7 @@ export default function TierUpModal({ tierUp, onClose }) {
             margin: "0 0 24px 0",
             animation: "fadeInUp 0.8s",
           }}>
-            {isCrown ? "🎊 전설이 되셨습니다! 🎊" : "🎉 축하합니다!"}
+            {isCrown ? " 전설이 되셨습니다! " : " 축하합니다!"}
           </h2>
 
           {/* 티어 변화 시각화 */}
@@ -114,7 +115,7 @@ export default function TierUpModal({ tierUp, onClose }) {
               opacity: 0.5,
               filter: "grayscale(50%)",
             }}>
-              <div style={{ fontSize: 52 }}>{from.icon}</div>
+              <div style={{ display: "flex", justifyContent: "center" }}><Doodle name={from.doodle || "medal"} size={52} tone={from.color} /></div>
               <div style={{ fontSize: 11, color: "var(--text-3)", marginTop: 4 }}>{from.name}</div>
             </div>
 
@@ -134,7 +135,7 @@ export default function TierUpModal({ tierUp, onClose }) {
               animationFillMode: "both",
             }}>
               <div style={{ fontSize: 72, filter: `drop-shadow(0 0 20px ${to.color})` }}>
-                {to.icon}
+                <Doodle name={to.doodle || "medal"} size={15} tone={to.color} />
               </div>
               <div style={{
                 fontSize: 14,
@@ -155,7 +156,7 @@ export default function TierUpModal({ tierUp, onClose }) {
             marginBottom: 8,
             animation: "fadeInUp 1.2s",
           }}>
-            🏆 {isCrown ? "최고 티어에 도달하셨습니다!" : "새로운 티어에 도달했습니다!"}
+             {isCrown ? "최고 티어에 도달하셨습니다!" : "새로운 티어에 도달했습니다!"}
           </div>
           <div style={{
             fontSize: 16,
@@ -176,7 +177,7 @@ export default function TierUpModal({ tierUp, onClose }) {
               animation: "fadeInUp 1.6s",
             }}>
               250회의 여정을 완주하신<br/>
-              당신의 헌신을 축하합니다! 🙌
+              당신의 헌신을 축하합니다! 
             </div>
           )}
 
@@ -195,7 +196,7 @@ export default function TierUpModal({ tierUp, onClose }) {
               animation: "fadeInUp 1.8s",
             }}
           >
-            {isCrown ? "👑 영광의 순간 확인" : "🎊 확인하기"}
+            {isCrown ? " 영광의 순간 확인" : " 확인하기"}
           </button>
         </div>
       </div>

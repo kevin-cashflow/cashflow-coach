@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { TIERS, getTierByCount, getNextTierProgress } from "@/lib/tier";
 import { supabase } from "@/lib/supabase";
+import { Doodle } from "./Drawings";
 
 /**
  * 🏆 티어 안내 (Phase B Day 3)
@@ -74,12 +75,12 @@ export default function TierGuide({ userStats }) {
         border: "1px solid var(--border)",
         textAlign: "center",
       }}>
-        <div style={{ fontSize: 32, marginBottom: 8 }}>🎮</div>
+        <div style={{ fontSize: 32, marginBottom: 8 }}><Doodle name="dice" size={32} /></div>
         <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-1)", marginBottom: 4 }}>
           아직 플레이 기록이 없습니다
         </div>
         <div style={{ fontSize: 12, color: "var(--text-2)" }}>
-          첫 게임을 시작하고 🥉 브론즈 티어를 달성하세요!
+          첫 게임을 시작하고 브론즈 티어를 달성하세요!
         </div>
       </div>
     );
@@ -96,7 +97,7 @@ export default function TierGuide({ userStats }) {
         marginBottom: 14,
       }}>
         <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)", marginBottom: 12 }}>
-          📊 내 현황
+           내 현황
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
           <div style={{
@@ -143,7 +144,7 @@ export default function TierGuide({ userStats }) {
             textAlign: "center",
           }}>
             <div style={{ fontSize: 11, color: "var(--text-3)" }}>
-              {next.icon} <strong style={{ color: next.color }}>{next.name}</strong>
+              <Doodle name={next.doodle || "medal"} size={14} tone={next.color} /> <strong style={{ color: next.color }}>{next.name}</strong>
               까지 <strong style={{ color: "var(--text-1)" }}>{remaining}회</strong> 남음
             </div>
           </div>
@@ -158,7 +159,7 @@ export default function TierGuide({ userStats }) {
         border: "1px solid var(--border)",
       }}>
         <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)", marginBottom: 4 }}>
-          🏆 티어 안내
+           티어 안내
         </div>
         <div style={{ fontSize: 11, color: "var(--text-2)", marginBottom: 14 }}>
           플레이할수록 티어가 올라갑니다. 각 티어를 클릭하면 상세 정보를 볼 수 있어요.
@@ -186,7 +187,7 @@ export default function TierGuide({ userStats }) {
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <div style={{ fontSize: 20 }}>{tier.icon}</div>
+                    <div style={{ display: "flex", justifyContent: "center" }}><Doodle name={tier.doodle || "medal"} size={22} tone={tier.color} /></div>
                     <div style={{ flex: 1 }}>
                       <div style={{
                         fontSize: 13,
@@ -213,7 +214,7 @@ export default function TierGuide({ userStats }) {
                             fontSize: 10,
                             color: "var(--text-2)",
                           }}>
-                            🔒
+                            
                           </span>
                         )}
                       </div>
@@ -259,7 +260,7 @@ export default function TierGuide({ userStats }) {
                         marginBottom: 4,
                         fontWeight: 700,
                       }}>
-                        📌 핵심 학습
+                         핵심 학습
                       </div>
                       <ul style={{ margin: 0, paddingLeft: 16 }}>
                         {tier.learningPoints.map((point, i) => (
@@ -281,7 +282,7 @@ export default function TierGuide({ userStats }) {
                         marginBottom: 4,
                         fontWeight: 700,
                       }}>
-                        💡 권장사항
+                         권장사항
                       </div>
                       <ul style={{ margin: 0, paddingLeft: 16 }}>
                         {tier.recommendations.map((rec, i) => (

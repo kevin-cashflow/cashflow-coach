@@ -20,6 +20,7 @@ import {
 // 🆕 진행 중 자동 저장 게임 조회 (CashflowCoachingSim과 동일한 모듈)
 import { loadGameSession } from "@/lib/gameSession";
 import { Illustration } from "./Illustration";
+import { Doodle } from "./Drawings";
 
 /**
  * 🆕 (2025-05) 저장 진단 패널
@@ -144,7 +145,7 @@ function SaveDiagnosticPanel({ authUser, onSync }) {
         }
         
         localStorage.setItem("cashflow:syncQueue", JSON.stringify(remainingQueue));
-        alert(`동기화 결과:\n✅ 성공: ${success}개\n❌ 실패: ${failed}개`);
+        alert(`동기화 결과:\n 성공: ${success}개\n 실패: ${failed}개`);
         refresh();
         if (onSync) onSync();  // 부모 컴포넌트 갱신
       } else {
@@ -177,7 +178,7 @@ function SaveDiagnosticPanel({ authUser, onSync }) {
         cursor: "pointer",
       }} onClick={() => setExpanded(!expanded)}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 14 }}>{hasIssue ? "⚠️" : "✅"}</span>
+          <span style={{ fontSize: 14 }}>{hasIssue ? "" : ""}</span>
           <span style={{ fontWeight: 700, color: "var(--text-1)" }}>
             저장 상태 진단
           </span>
@@ -194,24 +195,24 @@ function SaveDiagnosticPanel({ authUser, onSync }) {
         <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--surface-3)" }}>
           {/* 사용자 정보 */}
           <div style={{ marginBottom: 8, color: "var(--text-3)", fontSize: 11 }}>
-            👤 {info.email || "비로그인"}
+             {info.email || "비로그인"}
             {info.userId && <span style={{ color: "var(--text-3b)" }}> ({info.userId.substring(0, 8)}...)</span>}
           </div>
 
           {/* localStorage 상태 */}
           <div style={{ marginBottom: 10 }}>
             <div style={{ color: "var(--text-1)", fontWeight: 600, marginBottom: 4 }}>
-              💾 브라우저 저장 ({info.localStorageGames}개 게임)
+               브라우저 저장 ({info.localStorageGames}개 게임)
             </div>
             {info.localStorageGames === 0 ? (
               <div style={{ color: "#B4574A", fontSize: 11 }}>
-                ❌ 브라우저에 저장된 게임이 없음
+                 브라우저에 저장된 게임이 없음
                 <br />
                 → 게임이 진짜로 저장되지 않은 상태 (완전 손실)
               </div>
             ) : (
               <div style={{ color: "#3F7C61", fontSize: 11 }}>
-                ✅ 게임 {info.localStorageGames}개가 브라우저에 안전하게 보관됨
+                 게임 {info.localStorageGames}개가 브라우저에 안전하게 보관됨
                 <details style={{ marginTop: 4 }}>
                   <summary style={{ cursor: "pointer", color: "var(--text-3)" }}>키 보기</summary>
                   <div style={{ marginTop: 4, fontFamily: "monospace", fontSize: 10, color: "var(--text-2)" }}>
@@ -225,15 +226,15 @@ function SaveDiagnosticPanel({ authUser, onSync }) {
           {/* 동기화 큐 */}
           <div style={{ marginBottom: 10 }}>
             <div style={{ color: "var(--text-1)", fontWeight: 600, marginBottom: 4 }}>
-              ☁️ 서버 동기화 대기 ({info.queueSize}개)
+               서버 동기화 대기 ({info.queueSize}개)
             </div>
             {info.queueSize === 0 ? (
               <div style={{ color: "#3F7C61", fontSize: 11 }}>
-                ✅ 모두 동기화 완료
+                 모두 동기화 완료
               </div>
             ) : (
               <div style={{ color: "#BC841B", fontSize: 11 }}>
-                ⏳ {info.queueSize}개 동기화 대기 중 (백그라운드에서 자동 시도)
+                 {info.queueSize}개 동기화 대기 중 (백그라운드에서 자동 시도)
                 <details style={{ marginTop: 4 }}>
                   <summary style={{ cursor: "pointer", color: "var(--text-3)" }}>상세</summary>
                   <div style={{ marginTop: 4, fontFamily: "monospace", fontSize: 10, color: "var(--text-2)" }}>
@@ -252,7 +253,7 @@ function SaveDiagnosticPanel({ authUser, onSync }) {
           {info.activeSession && (
             <div style={{ marginBottom: 10 }}>
               <div style={{ color: "var(--text-1)", fontWeight: 600, marginBottom: 4 }}>
-                🎮 진행 중인 게임
+                 진행 중인 게임
               </div>
               <div style={{ color: "#4A76A0", fontSize: 11 }}>
                 {info.activeSession.job} · {info.activeSession.turnCount}턴 진행
@@ -274,7 +275,7 @@ function SaveDiagnosticPanel({ authUser, onSync }) {
                 cursor: "pointer",
               }}
             >
-              🔄 새로고침
+               새로고침
             </button>
             <button
               onClick={handleForceSync}
@@ -290,7 +291,7 @@ function SaveDiagnosticPanel({ authUser, onSync }) {
                 cursor: syncing ? "not-allowed" : "pointer",
               }}
             >
-              {syncing ? "동기화 중..." : "☁️ 지금 동기화"}
+              {syncing ? "동기화 중..." : " 지금 동기화"}
             </button>
           </div>
         </div>
@@ -542,7 +543,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               debriefData: {
                 analysis: d.analysis || null,
                 analysisAt: d.dateTime || null,
-                feedback: mergedFeedback,  // ★ 올바르게 병합된 구조
+                feedback: mergedFeedback, // 올바르게 병합된 구조
               },
             };
           } catch {
@@ -842,7 +843,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
       console.error("[MyHistoryTab] 게임 이력 조회 실패:", e);
       setError(e.message || "게임 이력을 불러올 수 없습니다.");
     } finally {
-      clearTimeout(masterTimeoutId);  // 🛡️ 마스터 타임아웃 해제
+      clearTimeout(masterTimeoutId); // 마스터 타임아웃 해제
       setLoading(false);
     }
   }, [authUser]);
@@ -1051,7 +1052,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
       updatedFeedback[tier] = {
         text: feedbackText,
         generatedAt: new Date().toISOString(),
-        saveLog: debriefSaveLog,  // 🆕 디브리핑 별 저장 로그
+        saveLog: debriefSaveLog, // 디브리핑 별 저장 로그
       };
       // 🆕 풀 analysis가 새로 생성됐으면 업데이트, 아니면 기존 값 유지
       const analysisToSave = fullAnalysis || debriefData.analysis;
@@ -1189,11 +1190,11 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
 
       // 새로 생성 - 확인 팝업
       const confirmed = window.confirm(
-        `📋 총평 분석 (무료)\n\n` +
+        ` 총평 분석 (무료)\n\n` +
         `AI가 당신의 플레이를 4단계(사회 초년생 → 자산 형성기 → 성장과 전환 → 수확과 정리)로 나누어 분석합니다.\n` +
         `최상의 선택 vs 최악의 선택 비교 그래프와 5가지 교훈이 포함됩니다.\n\n` +
-        `⏱️ 생성 시간: 약 1~2분\n` +
-        `⚠️ 생성 중 화면을 닫지 마세요.\n\n` +
+        ` 생성 시간: 약 1~2분\n` +
+        ` 생성 중 화면을 닫지 마세요.\n\n` +
         `진행하시겠습니까?`
       );
       if (!confirmed) {
@@ -1233,7 +1234,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               "• 과거 버전에서 저장된 게임 (디브리핑만 있고 턴 기록 없음)\n" +
               "• 게임 저장 시점에 데이터가 일부 유실됨\n\n" +
               "해결:\n" +
-              "✅ 새 게임을 플레이하고 저장하면 총평 생성 가능합니다."
+              " 새 게임을 플레이하고 저장하면 총평 생성 가능합니다."
             );
           }
           console.warn("[handleDebrief] turnLog 없지만 simText 존재 — simText로 총평 시도");
@@ -1364,14 +1365,14 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
       const tierInfo = {
         name: "프리미엄 피드백",
         price: "$15",
-        desc: "🎭 페르소나 진단 + 4축 성향 분석 + 카드형 시각화\n\n최고 수준의 AI 분석(Opus)으로\n기요사키 철학 기반의 심층 코칭을 받을 수 있습니다.",
-        timeNote: "⏱️ 생성 시간: 약 1~2분 (최고 모델 사용)",
+        desc: " 페르소나 진단 + 4축 성향 분석 + 카드형 시각화\n\n최고 수준의 AI 분석(Opus)으로\n기요사키 철학 기반의 심층 코칭을 받을 수 있습니다.",
+        timeNote: " 생성 시간: 약 1~2분 (최고 모델 사용)",
       };
 
       const confirmed = window.confirm(
-        `💎 ${tierInfo.name} (${tierInfo.price})\n\n${tierInfo.desc}\n\n` +
+        ` ${tierInfo.name} (${tierInfo.price})\n\n${tierInfo.desc}\n\n` +
         `${tierInfo.timeNote}\n` +
-        `⚠️ 생성 중 화면을 닫지 마세요.\n\n` +
+        ` 생성 중 화면을 닫지 마세요.\n\n` +
         `한 번 생성되면 영구 저장되어 이후 재호출 없이 언제든 다시 보실 수 있습니다.\n\n` +
         `진행하시겠습니까?`
       );
@@ -1395,7 +1396,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
 
     try {
       let result;
-      let fullAnalysis = null; // 🆕 풀 분석 결과 (phases, lessons, bestPath, worstPath, finalQuestion 등)
+      let fullAnalysis = null; // 풀 분석 결과 (phases, lessons, bestPath, worstPath, finalQuestion 등)
 
       if (tier === "free") {
         // 무료: 동기 텍스트 + 풀 분석 (API 호출 1회)
@@ -1530,7 +1531,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               bankLoan: fin.bankLoan,
               jobName: gs.job || "",
             }),
-            snapshot: fin,  // 🆕 UI에 표시할 실제 게임 데이터 포함
+            snapshot: fin, // UI에 표시할 실제 게임 데이터 포함
           };
           // 기존 analysis가 있으면 financialLevel만 추가, 없으면 새로 생성
           fullAnalysis = currentGame.debriefData?.analysis
@@ -1578,7 +1579,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
       safeSetDebriefModal(prev => prev ? {
         ...prev,
         text: result,
-        analysis: fullAnalysis, // 🆕 풀 분석을 모달에 전달 (Step C에서 렌더링)
+        analysis: fullAnalysis, // 풀 분석을 모달에 전달 (Step C에서 렌더링)
         generatedAt: new Date().toISOString(),
         loading: false,
         savedReplay: false,
@@ -1594,7 +1595,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
   };
 
   const handleDeleteGame = async (gameKey) => {
-    if (!window.confirm("이 게임 기록과 디브리핑 결과를 모두 삭제하시겠습니까?\n\n⚠️ 되돌릴 수 없습니다.\n※ 디브리핑 결과는 영구 저장되어 있으며 함께 삭제됩니다.")) return;
+    if (!window.confirm("이 게임 기록과 디브리핑 결과를 모두 삭제하시겠습니까?\n\n 되돌릴 수 없습니다.\n※ 디브리핑 결과는 영구 저장되어 있으며 함께 삭제됩니다.")) return;
     try {
       // 1) window.storage 삭제
       try { await window.storage.delete(gameKey); } catch {}
@@ -1624,7 +1625,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
 
   const handleDownloadStorybookPDF = async (game) => {
     alert(
-      "📖 스토리북 PDF 다운로드 기능은 현재 점검 중입니다.\n\n" +
+      " 스토리북 PDF 다운로드 기능은 현재 점검 중입니다.\n\n" +
       "PDF 생성 속도 개선 작업이 진행 중이며, 곧 다시 사용 가능해질 예정입니다.\n\n" +
       "디브리핑 결과는 화면(요약/상세/프리미엄)에서 확인해주세요."
     );
@@ -1633,10 +1634,10 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
 
   // 티어 정의 (유료/무료 피드백)
   const TIER_META = [
-    { key: "free", icon: "💬", label: "요약", price: "무료", color: "#2E7D63" },
-    { key: "analysis", icon: "📋", label: "총평", price: "무료", color: "#7C5AA6" },
-    { key: "detail", icon: "📝", label: "상세", price: "$9", color: "#3A6EA5" },
-    { key: "premium", icon: "💎", label: "프리미엄", price: "$20", color: "#B87A14" },
+    { key: "free", icon: "", label: "요약", price: "무료", color: "#2E7D63" },
+    { key: "analysis", icon: "", label: "총평", price: "무료", color: "#7C5AA6" },
+    { key: "detail", icon: "", label: "상세", price: "$9", color: "#3A6EA5" },
+    { key: "premium", icon: "", label: "프리미엄", price: "$20", color: "#B87A14" },
   ];
 
   return (
@@ -1647,7 +1648,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
       {!embedded && (
         <div style={{ marginBottom: 20 }}>
           <h2 style={{ fontSize: 20, fontWeight: 900, color: "var(--text-1)", margin: "0 0 4px 0" }}>
-            📊 내 이력
+             내 이력
           </h2>
           <p style={{ fontSize: 12, color: "var(--text-2)", margin: 0 }}>
             저장한 게임과 디브리핑 기록입니다
@@ -1655,12 +1656,12 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
         </div>
       )}
 
-      {/* 🆕 (2025-05) 저장 진단 패널 - 데이터 손실 디버깅용 */}
+      {/* (2025-05) 저장 진단 패널 - 데이터 손실 디버깅용 */}
       <SaveDiagnosticPanel authUser={authUser} onSync={() => loadGames()} />
 
       {loading && (
         <div style={{ textAlign: "center", padding: 40, color: "var(--text-2)", fontSize: 13 }}>
-          <div style={{ marginBottom: 12 }}>⏳ 불러오는 중...</div>
+          <div style={{ marginBottom: 12 }}> 불러오는 중...</div>
           <div style={{ fontSize: 10, color: "var(--text-3b)" }}>
             5초 이상 걸리면 자동으로 중단됩니다
           </div>
@@ -1672,7 +1673,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
           padding: 14, borderRadius: 10, background: "#9E443630",
           border: "1px solid #AD342750", color: "#B4574A", fontSize: 12,
         }}>
-          <div style={{ marginBottom: 10 }}>❌ {error}</div>
+          <div style={{ marginBottom: 10 }}><Doodle name="cross" size={13} /> {error}</div>
           <button
             onClick={loadGames}
             style={{
@@ -1680,11 +1681,11 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               background: "#9E443650", color: "#B4574A",
               cursor: "pointer", fontSize: 11, fontWeight: 700,
             }}
-          >🔄 다시 시도</button>
+          ><Doodle name="refresh" size={13} /> 다시 시도</button>
         </div>
       )}
 
-      {/* 🆕 (games가 0이어도) localStorage-only 게임 동기화 배너 */}
+      {/* (games가 0이어도) localStorage-only 게임 동기화 배너 */}
       {!loading && !error && localOnlyGames.length > 0 && games.length === 0 && (
         <div style={{
           padding: "14px 16px", borderRadius: 8, marginBottom: 12,
@@ -1692,7 +1693,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
           fontSize: 11, color: "#B4574A",
         }}>
           <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
-            ⚠️ 서버 저장 실패한 게임 <strong>{localOnlyGames.length}건</strong> 감지
+             서버 저장 실패한 게임 <strong>{localOnlyGames.length}건</strong> 감지
           </div>
           <div style={{ marginBottom: 8, color: "#8C6412", lineHeight: 1.5 }}>
             브라우저에는 저장되었으나 Supabase 서버 업로드에 실패했습니다.<br/>
@@ -1754,10 +1755,10 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                 color: syncing ? "var(--text-2)" : "#fff",
                 fontSize: 12, fontWeight: 700, cursor: syncing ? "not-allowed" : "pointer",
               }}
-            >{syncing ? "🔄 동기화 중..." : "🔄 서버에 동기화 (재시도)"}</button>
+            >{syncing ? " 동기화 중..." : " 서버에 동기화 (재시도)"}</button>
             <button
               onClick={() => {
-                if (!window.confirm(`⚠️ Supabase 서버 저장에 실패한 로컬 게임 ${localOnlyGames.length}건을 브라우저에서 삭제합니다.\n\n삭제 후 복구 불가. 정말 삭제하시겠습니까?`)) return;
+                if (!window.confirm(` Supabase 서버 저장에 실패한 로컬 게임 ${localOnlyGames.length}건을 브라우저에서 삭제합니다.\n\n삭제 후 복구 불가. 정말 삭제하시겠습니까?`)) return;
                 if (!window.confirm(`한 번 더 확인: 영구 삭제됩니다.`)) return;
                 let removed = 0;
                 for (const g of localOnlyGames) {
@@ -1772,14 +1773,14 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                 background: "transparent", color: "var(--text-2)",
                 fontSize: 12, fontWeight: 600, cursor: syncing ? "not-allowed" : "pointer",
               }}
-            >🗑️ 로컬에서만 삭제</button>
+            ><Doodle name="trash" size={13} /> 로컬에서만 삭제</button>
           </div>
           {syncResult && (
             <div style={{ marginTop: 10, padding: "8px 10px", borderRadius: 6, background: "var(--bg)", fontSize: 11 }}>
               <div style={{ fontWeight: 700, marginBottom: 4 }}>
-                {syncResult.success > 0 && <span style={{ color: "#3F7C61" }}>✅ 성공 {syncResult.success}건</span>}
+                {syncResult.success > 0 && <span style={{ color: "#3F7C61" }}><Doodle name="check" size={13} /> 성공 {syncResult.success}건</span>}
                 {syncResult.success > 0 && syncResult.failed > 0 && <span style={{ color: "var(--text-2)" }}> · </span>}
-                {syncResult.failed > 0 && <span style={{ color: "#B4574A" }}>❌ 실패 {syncResult.failed}건</span>}
+                {syncResult.failed > 0 && <span style={{ color: "#B4574A" }}><Doodle name="cross" size={13} /> 실패 {syncResult.failed}건</span>}
               </div>
               {syncResult.failed > 0 && syncResult.errors.length > 0 && (
                 <>
@@ -1789,7 +1790,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                     ))}
                   </div>
                   <div style={{ marginTop: 6, fontSize: 10, color: "#BC841B", lineHeight: 1.5 }}>
-                    💡 실패가 계속되면: <br/>
+                     실패가 계속되면: <br/>
                     1. 브라우저 DevTools (F12) → Application → Storage → <strong>Clear site data</strong><br/>
                     2. 모든 탭 닫고 재접속 → 재로그인<br/>
                     3. 다시 동기화 시도
@@ -1801,7 +1802,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
         </div>
       )}
 
-      {/* 🆕 진행 중 자동 저장 게임 안내 배너 (영구 저장 안 된 게임) */}
+      {/* 진행 중 자동 저장 게임 안내 배너 (영구 저장 안 된 게임) */}
       {!loading && !error && inProgressGame && (
         <div style={{
           padding: "14px 16px", borderRadius: 10, marginBottom: 12,
@@ -1809,7 +1810,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
           border: "1px solid #B87A1466",
         }}>
           <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-            <div style={{ fontSize: 22, lineHeight: 1 }}>🎮</div>
+            <div style={{ fontSize: 22, lineHeight: 1 }}><Doodle name="dice" size={22} /></div>
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: "#7A5A12", marginBottom: 4 }}>
                 저장 안 된 진행 중 게임이 있어요
@@ -1826,8 +1827,8 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                 )}
               </div>
               <div style={{ fontSize: 10, color: "#8A6410", lineHeight: 1.6, marginBottom: 10 }}>
-                ⚠️ 이 게임은 자동 저장만 되어 있어요. 디브리핑/페르소나 진단/PDF를 받으려면{" "}
-                <strong style={{ color: "#BC841B" }}>플레이 탭 → "💾 게임 저장" 버튼</strong>을 누르셔야 합니다.
+                 이 게임은 자동 저장만 되어 있어요. 디브리핑/페르소나 진단/PDF를 받으려면{" "}
+                <strong style={{ color: "#BC841B" }}>플레이 탭 → " 게임 저장" 버튼</strong>을 누르셔야 합니다.
               </div>
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 <button
@@ -1837,14 +1838,14 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                     if (typeof window !== "undefined") {
                       window.dispatchEvent(new CustomEvent("cf:navigate", { detail: { tab: "play" } }));
                     }
-                    alert("플레이 탭으로 이동해서 게임을 이어한 뒤 '💾 게임 저장' 버튼을 눌러주세요.");
+                    alert("플레이 탭으로 이동해서 게임을 이어한 뒤 ' 게임 저장' 버튼을 눌러주세요.");
                   }}
                   style={{
                     padding: "6px 12px", borderRadius: 6, border: "none",
                     background: "linear-gradient(135deg, #3A6EA5, #6B5AA6)",
                     color: "#fff", fontSize: 11, fontWeight: 700, cursor: "pointer",
                   }}
-                >🎲 플레이 탭에서 이어하기</button>
+                ><Doodle name="dice" size={13} /> 플레이 탭에서 이어하기</button>
                 <button
                   onClick={() => loadGames?.()}
                   style={{
@@ -1852,7 +1853,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                     background: "transparent", color: "var(--text-3)",
                     fontSize: 11, fontWeight: 600, cursor: "pointer",
                   }}
-                >🔄 새로고침</button>
+                ><Doodle name="refresh" size={13} /> 새로고침</button>
               </div>
             </div>
           </div>
@@ -1872,9 +1873,9 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
           </div>
           <div style={{ fontSize: 11, color: "var(--text-2)", marginBottom: 16 }}>
             플레이 모드에서 게임을 진행하고<br/>
-            "💾 게임 저장" 버튼을 누르세요
+            " 게임 저장" 버튼을 누르세요
           </div>
-          {/* 🆕 수동 새로고침 버튼 (세션 만료 등으로 목록이 0개로 뜬 경우 대응) */}
+          {/* 수동 새로고침 버튼 (세션 만료 등으로 목록이 0개로 뜬 경우 대응) */}
           <button
             onClick={() => loadGames?.()}
             style={{
@@ -1882,31 +1883,31 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               background: "var(--surface-2)", color: "#4A76A0",
               fontSize: 11, fontWeight: 600, cursor: "pointer",
             }}
-          >🔄 목록 새로고침</button>
+          ><Doodle name="refresh" size={13} /> 목록 새로고침</button>
           <div style={{ fontSize: 9, color: "var(--text-3b)", marginTop: 8 }}>
             방금 저장한 게임이 안 보이면 새로고침을 눌러주세요
           </div>
         </div>
       )}
 
-      {/* 🆕 진행 중 게임은 있는데 저장된 게임은 0개일 때 (현재 사용자 케이스) */}
+      {/* 진행 중 게임은 있는데 저장된 게임은 0개일 때 (현재 사용자 케이스) */}
       {!loading && !error && games.length === 0 && inProgressGame && (
         <div style={{
           padding: 24, borderRadius: 12, background: "var(--surface)",
           border: "1px dashed var(--surface-3)", textAlign: "center",
         }}>
-          <div style={{ fontSize: 24, marginBottom: 8 }}>💾</div>
+          <div style={{ fontSize: 24, marginBottom: 8 }}><Doodle name="save" size={24} /></div>
           <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-3)", lineHeight: 1.6 }}>
             저장 완료된 게임은 아직 없어요.<br/>
             위에 있는 진행 중 게임을 이어한 뒤{" "}
-            <strong style={{ color: "#BC841B" }}>"💾 게임 저장"</strong> 버튼을 눌러보세요.
+            <strong style={{ color: "#BC841B" }}>" 게임 저장"</strong> 버튼을 눌러보세요.
           </div>
         </div>
       )}
 
       {!loading && !error && games.length > 0 && (
         <div>
-          {/* 🆕 상단 유틸리티 바: 새로고침 버튼 */}
+          {/* 상단 유틸리티 바: 새로고침 버튼 */}
           <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
             <button
               onClick={() => loadGames?.()}
@@ -1916,10 +1917,10 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                 background: "var(--surface-2)", color: "#4A76A0",
                 fontSize: 10, fontWeight: 600, cursor: "pointer",
               }}
-            >🔄 새로고침</button>
+            ><Doodle name="refresh" size={13} /> 새로고침</button>
           </div>
 
-          {/* 🆕 localStorage에만 있는 게임 동기화 (Supabase 저장 실패한 게임) */}
+          {/* localStorage에만 있는 게임 동기화 (Supabase 저장 실패한 게임) */}
           {localOnlyGames.length > 0 && (
             <div style={{
               padding: "12px 14px", borderRadius: 8, marginBottom: 12,
@@ -1927,7 +1928,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               fontSize: 10, color: "#B4574A",
             }}>
               <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>
-                ⚠️ 서버 저장 실패한 게임 <strong>{localOnlyGames.length}건</strong> 감지
+                 서버 저장 실패한 게임 <strong>{localOnlyGames.length}건</strong> 감지
               </div>
               <div style={{ marginBottom: 8, color: "#8C6412", lineHeight: 1.5 }}>
                 이 게임들은 브라우저에는 저장되었지만 Supabase 서버에 업로드되지 않았습니다.
@@ -1946,7 +1947,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                 <button
                   onClick={async () => {
-                    if (!window.confirm(`${localOnlyGames.length}건의 게임을 Supabase 서버에 다시 업로드합니다.\n\n⚠️ 이 작업에는 시간이 걸릴 수 있습니다 (건당 최대 30초).\n진행하시겠습니까?`)) return;
+                    if (!window.confirm(`${localOnlyGames.length}건의 게임을 Supabase 서버에 다시 업로드합니다.\n\n 이 작업에는 시간이 걸릴 수 있습니다 (건당 최대 30초).\n진행하시겠습니까?`)) return;
 
                     setSyncing(true);
                     setSyncResult(null);
@@ -2011,10 +2012,10 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                     color: syncing ? "var(--text-2)" : "#fff",
                     fontSize: 11, fontWeight: 700, cursor: syncing ? "not-allowed" : "pointer",
                   }}
-                >{syncing ? "🔄 동기화 중..." : "🔄 서버에 동기화 (재시도)"}</button>
+                >{syncing ? " 동기화 중..." : " 서버에 동기화 (재시도)"}</button>
                 <button
                   onClick={() => {
-                    if (!window.confirm(`⚠️ 주의\n\nSupabase 서버 저장에 실패한 로컬 게임 ${localOnlyGames.length}건을 브라우저에서 삭제합니다.\n\n삭제 후에는 복구가 불가능합니다.\n정말 삭제하시겠습니까?`)) return;
+                    if (!window.confirm(` 주의\n\nSupabase 서버 저장에 실패한 로컬 게임 ${localOnlyGames.length}건을 브라우저에서 삭제합니다.\n\n삭제 후에는 복구가 불가능합니다.\n정말 삭제하시겠습니까?`)) return;
                     if (!window.confirm(`정말로 확실합니까? 이 게임들은 영구 삭제됩니다.`)) return;
                     let removed = 0;
                     for (const g of localOnlyGames) {
@@ -2029,16 +2030,16 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                     background: "transparent", color: "var(--text-2)",
                     fontSize: 11, fontWeight: 600, cursor: syncing ? "not-allowed" : "pointer",
                   }}
-                >🗑️ 로컬에서만 삭제</button>
+                ><Doodle name="trash" size={13} /> 로컬에서만 삭제</button>
               </div>
 
               {/* 동기화 결과 */}
               {syncResult && (
                 <div style={{ marginTop: 10, padding: "8px 10px", borderRadius: 6, background: "var(--bg)", fontSize: 10 }}>
                   <div style={{ fontWeight: 700, marginBottom: 4 }}>
-                    {syncResult.success > 0 && <span style={{ color: "#3F7C61" }}>✅ 성공 {syncResult.success}건</span>}
+                    {syncResult.success > 0 && <span style={{ color: "#3F7C61" }}><Doodle name="check" size={13} /> 성공 {syncResult.success}건</span>}
                     {syncResult.success > 0 && syncResult.failed > 0 && <span style={{ color: "var(--text-2)" }}> · </span>}
-                    {syncResult.failed > 0 && <span style={{ color: "#B4574A" }}>❌ 실패 {syncResult.failed}건</span>}
+                    {syncResult.failed > 0 && <span style={{ color: "#B4574A" }}><Doodle name="cross" size={13} /> 실패 {syncResult.failed}건</span>}
                   </div>
                   {syncResult.failed > 0 && syncResult.errors.length > 0 && (
                     <div style={{ fontSize: 9, color: "var(--text-2)", paddingLeft: 8 }}>
@@ -2050,7 +2051,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                   )}
                   {syncResult.failed > 0 && (
                     <div style={{ marginTop: 6, fontSize: 9, color: "#BC841B", lineHeight: 1.5 }}>
-                      💡 실패가 계속되면: 브라우저 DevTools → Application → Storage → Clear site data 후 재로그인
+                       실패가 계속되면: 브라우저 DevTools → Application → Storage → Clear site data 후 재로그인
                     </div>
                   )}
                 </div>
@@ -2058,18 +2059,18 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
             </div>
           )}
 
-          {/* 🆕 보안 필터 알림 (다른 사용자 게임 제외됨) */}
+          {/* 보안 필터 알림 (다른 사용자 게임 제외됨) */}
           {filteredOutCount > 0 && (
             <div style={{
               padding: "8px 12px", borderRadius: 6, marginBottom: 10,
               background: "#3A6EA515", border: "1px solid #3A6EA530",
               fontSize: 10, color: "#4A76A0", display: "flex", alignItems: "center", gap: 6,
             }}>
-              🔒 보안: 다른 사용자의 게임 <strong>{filteredOutCount}건</strong>이 자동으로 제외되었습니다. (내 게임만 표시)
+               보안: 다른 사용자의 게임 <strong>{filteredOutCount}건</strong>이 자동으로 제외되었습니다. (내 게임만 표시)
             </div>
           )}
 
-          {/* 🆕 레거시 데이터 안내 (식별자 없는 오래된 게임) */}
+          {/* 레거시 데이터 안내 (식별자 없는 오래된 게임) */}
           {legacyAllowedCount > 0 && (
             <div style={{
               padding: "10px 12px", borderRadius: 6, marginBottom: 10,
@@ -2077,7 +2078,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               fontSize: 10, color: "#8C6412",
             }}>
               <div style={{ marginBottom: 6 }}>
-                ⚠️ 식별자가 없는 오래된 게임 <strong>{legacyAllowedCount}건</strong>이 있습니다.
+                 식별자가 없는 오래된 게임 <strong>{legacyAllowedCount}건</strong>이 있습니다.
                 <br/>
                 <span style={{ color: "#B4574A" }}>
                   이 데이터는 현재 로그인 이전에 저장되었거나 다른 계정의 게임일 수 있습니다.
@@ -2085,7 +2086,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               </div>
               <button
                 onClick={() => {
-                  if (!window.confirm(`식별자가 없는 오래된 게임 ${legacyAllowedCount}건을 브라우저에서 삭제하시겠습니까?\n\n⚠️ Supabase 서버에 저장된 데이터는 그대로 유지됩니다.\n⚠️ 브라우저 localStorage와 IndexedDB의 로컬 캐시만 삭제됩니다.\n\n정말 삭제하려면 확인을 눌러주세요.`)) return;
+                  if (!window.confirm(`식별자가 없는 오래된 게임 ${legacyAllowedCount}건을 브라우저에서 삭제하시겠습니까?\n\n Supabase 서버에 저장된 데이터는 그대로 유지됩니다.\n 브라우저 localStorage와 IndexedDB의 로컬 캐시만 삭제됩니다.\n\n정말 삭제하려면 확인을 눌러주세요.`)) return;
 
                   // 식별자 없는 게임 찾아서 localStorage에서 삭제
                   let removedLocal = 0;
@@ -2135,7 +2136,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                       removedEternal++;
                     }
                   }
-                  alert(`✅ 정리 완료\n\n- localStorage: ${removedLocal}건\n- 영구 저장: ${removedEternal}건\n\n페이지를 새로고침합니다.`);
+                  alert(` 정리 완료\n\n- localStorage: ${removedLocal}건\n- 영구 저장: ${removedEternal}건\n\n페이지를 새로고침합니다.`);
                   window.location.reload();
                 }}
                 style={{
@@ -2143,7 +2144,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                   background: "#BC841B20", color: "#8C6412", cursor: "pointer",
                   fontSize: 10, fontWeight: 700,
                 }}
-              >🗑️ 오래된 데이터 정리</button>
+              ><Doodle name="trash" size={13} /> 오래된 데이터 정리</button>
             </div>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -2159,7 +2160,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10, gap: 8 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 11, color: "var(--text-2)", marginBottom: 3 }}>
-                      📅 {formatDate(g.dateTime || (g.ts ? new Date(g.ts).toISOString() : null))}
+                       {formatDate(g.dateTime || (g.ts ? new Date(g.ts).toISOString() : null))}
                     </div>
                     <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-1)", marginBottom: 3 }}>
                       <span style={{ color: "#4A76A0" }}>{g.version}</span>
@@ -2169,10 +2170,10 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                       {g.turnCount}턴
                     </div>
                     <div style={{ fontSize: 11, color: "var(--text-3)" }}>
-                      {g.isContest && <span style={{ color: "#B4574A", fontWeight: 700 }}>🏆 대회 </span>}
+                      {g.isContest && <span style={{ color: "#B4574A", fontWeight: 700 }}><Doodle name="trophy" size={13} /> 대회 </span>}
                       {g.escaped && (
                         <span style={{ color: "#3F7C61", fontWeight: 700 }}>
-                          ✅ 탈출
+                           탈출
                           {g.escapeTimeSec != null && ` (${Math.floor(g.escapeTimeSec / 60)}분 ${g.escapeTimeSec % 60}초)`}
                         </span>
                       )}
@@ -2187,7 +2188,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                       background: "#9E443630", color: "#B4574A",
                       cursor: "pointer", fontSize: 10, fontWeight: 700,
                     }}
-                  >🗑️</button>
+                  ><Doodle name="trash" size={13} /></button>
                 </div>
 
                 {/* 게임 기록 보기 버튼 */}
@@ -2202,11 +2203,11 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                       display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
                     }}
                   >
-                    📋 게임 기록 보기 ({(g.turnLog || []).length}턴 + 자산/자금)
+                     게임 기록 보기 ({(g.turnLog || []).length}턴 + 자산/자금)
                   </button>
                 </div>
 
-                {/* 🆕 총평 버튼 (전체 너비) */}
+                {/* 총평 버튼 (전체 너비) */}
                 {(() => {
                   const tierInfo = TIER_META.find(t => t.key === "analysis");
                   if (!tierInfo) return null;
@@ -2237,10 +2238,10 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                         transition: "all 0.2s",
                       }}
                     >
-                      <span style={{ fontSize: 14 }}>{isDisabled ? "🔒" : icon}</span>
+                      <span style={{ fontSize: 14 }}>{isDisabled ? "" : icon}</span>
                       <span>{label}</span>
                       <span style={{ fontSize: 9, color: done ? color : "var(--text-3b)", fontWeight: 600, marginLeft: 4 }}>
-                        {done ? "· 📄 다시 보기" : (isDisabled ? "· 턴 기록 없음" : "· ▶ 무료")}
+                        {done ? "· 다시 보기" : (isDisabled ? "· 턴 기록 없음" : "· ▶ 무료")}
                       </span>
                     </button>
                   );
@@ -2268,14 +2269,14 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                         <span style={{ fontSize: 14 }}>{icon}</span>
                         <span>{label}</span>
                         <span style={{ fontSize: 9, color: done ? color : "var(--text-3b)", fontWeight: 600 }}>
-                          {done ? "📄 다시 보기" : `▶ ${price}`}
+                          {done ? " 다시 보기" : `▶ ${price}`}
                         </span>
                       </button>
                     );
                   })}
                 </div>
 
-                {/* 🚧 스토리북 PDF 다운로드 버튼 (점검 중 — 2026-04)
+                {/* 스토리북 PDF 다운로드 버튼 (점검 중 — 2026-04)
                     react-pdf 메인 스레드 블로킹 이슈로 임시 비활성화 상태.
                     클릭 시 안내 alert만 표시. 추후 재작업 예정. */}
                 {(() => {
@@ -2289,7 +2290,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                       disabled={!canDownload}
                       title={!canDownload
                         ? "이 게임은 턴 기록이 없어 PDF를 생성할 수 없습니다"
-                        : "🚧 PDF 다운로드 기능은 현재 점검 중입니다 (속도 개선 작업)"}
+                        : " PDF 다운로드 기능은 현재 점검 중입니다 (속도 개선 작업)"}
                       style={{
                         width: "100%", padding: "10px 12px", borderRadius: 8, marginTop: 8,
                         border: `1px dashed ${canDownload ? "#8A6410" : "var(--border)"}`,
@@ -2302,7 +2303,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
                         transition: "all 0.2s",
                       }}
                     >
-                      <span style={{ fontSize: 14 }}>🚧</span>
+                      <span style={{ fontSize: 14 }}></span>
                       <span>스토리북 PDF (점검 중)</span>
                       <span style={{ fontSize: 9, color: canDownload ? "#8A641080" : "var(--text-3b)", fontWeight: 600, marginLeft: 4 }}>
                         {!canDownload ? "· 턴 기록 없음" : "· 추후 제공"}
@@ -2349,11 +2350,11 @@ function DebriefResultModal({ modal, onClose }) {
   const { game, tier, text, analysis, generatedAt, loading, error, savedReplay } = modal;
 
   const TIER_LABEL = {
-    free: { icon: "💬", name: "요약 피드백", color: "#2E7D63" },
-    analysis: { icon: "📋", name: "총평 분석", color: "#7C5AA6" },
+    free: { icon: "", name: "요약 피드백", color: "#2E7D63" },
+    analysis: { icon: "", name: "총평 분석", color: "#7C5AA6" },
     // 🆕 detail 제거됨 (premium으로 통합) - 호환성 위해 detail이 와도 premium으로 표시
-    detail: { icon: "💎", name: "프리미엄 피드백 ($15)", color: "#B87A14" },
-    premium: { icon: "💎", name: "프리미엄 피드백 ($15)", color: "#B87A14" },
+    detail: { icon: "", name: "프리미엄 피드백 ($15)", color: "#B87A14" },
+    premium: { icon: "", name: "프리미엄 피드백 ($15)", color: "#B87A14" },
   };
   const meta = TIER_LABEL[tier] || TIER_LABEL.free;
 
@@ -2380,10 +2381,10 @@ function DebriefResultModal({ modal, onClose }) {
         `${meta.icon} ${meta.name}`,
         `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
         ``,
-        `📅 게임일: ${dateStr}`,
-        `🎮 ${game.version} · ${game.job} · ${game.turnCount}턴`,
-        game.escaped ? `✅ 탈출 성공${game.escapeTimeSec ? ` (${Math.floor(game.escapeTimeSec/60)}분 ${game.escapeTimeSec%60}초)` : ""}` : `🏃 진행 중 저장`,
-        generatedAt ? `📝 생성일: ${new Date(generatedAt).toLocaleString("ko-KR")}` : "",
+        ` 게임일: ${dateStr}`,
+        ` ${game.version} · ${game.job} · ${game.turnCount}턴`,
+        game.escaped ? ` 탈출 성공${game.escapeTimeSec ? ` (${Math.floor(game.escapeTimeSec/60)}분 ${game.escapeTimeSec%60}초)` : ""}` : ` 진행 중 저장`,
+        generatedAt ? ` 생성일: ${new Date(generatedAt).toLocaleString("ko-KR")}` : "",
         ``,
         `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`,
         ``,
@@ -2401,12 +2402,12 @@ function DebriefResultModal({ modal, onClose }) {
         ``,
         `| 항목 | 내용 |`,
         `|---|---|`,
-        `| 📅 게임일 | ${dateStr} |`,
-        `| 🎮 버전 | ${game.version} |`,
-        `| 👤 직업 | ${game.job} |`,
-        `| 🎯 턴 수 | ${game.turnCount}턴 |`,
-        game.escaped ? `| ✅ 결과 | 탈출 성공${game.escapeTimeSec ? ` (${Math.floor(game.escapeTimeSec/60)}분 ${game.escapeTimeSec%60}초)` : ""} |` : `| 🏃 결과 | 진행 중 저장 |`,
-        generatedAt ? `| 📝 생성일 | ${new Date(generatedAt).toLocaleString("ko-KR")} |` : "",
+        `| 게임일 | ${dateStr} |`,
+        `| 버전 | ${game.version} |`,
+        `| 직업 | ${game.job} |`,
+        `| 턴 수 | ${game.turnCount}턴 |`,
+        game.escaped ? `| 결과 | 탈출 성공${game.escapeTimeSec ? ` (${Math.floor(game.escapeTimeSec/60)}분 ${game.escapeTimeSec%60}초)` : ""} |` : `| 결과 | 진행 중 저장 |`,
+        generatedAt ? `| 생성일 | ${new Date(generatedAt).toLocaleString("ko-KR")} |` : "",
         ``,
         `---`,
         ``,
@@ -2436,7 +2437,7 @@ function DebriefResultModal({ modal, onClose }) {
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
-      alert("✅ 클립보드에 복사되었습니다.");
+      alert(" 클립보드에 복사되었습니다.");
     } catch {
       // 폴백: 오래된 브라우저
       const ta = document.createElement("textarea");
@@ -2445,7 +2446,7 @@ function DebriefResultModal({ modal, onClose }) {
       ta.select();
       document.execCommand("copy");
       document.body.removeChild(ta);
-      alert("✅ 클립보드에 복사되었습니다.");
+      alert(" 클립보드에 복사되었습니다.");
     }
   };
 
@@ -2454,7 +2455,7 @@ function DebriefResultModal({ modal, onClose }) {
     if (!text) return;
     const kakaoKey = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
     if (!kakaoKey) {
-      alert("⚠️ 카카오톡 공유 기능이 아직 설정되지 않았습니다.\n\n관리자에게 문의해주세요.\n(환경 변수 NEXT_PUBLIC_KAKAO_JS_KEY 설정 필요)");
+      alert(" 카카오톡 공유 기능이 아직 설정되지 않았습니다.\n\n관리자에게 문의해주세요.\n(환경 변수 NEXT_PUBLIC_KAKAO_JS_KEY 설정 필요)");
       return;
     }
     if (typeof window === "undefined") return;
@@ -2538,7 +2539,7 @@ function DebriefResultModal({ modal, onClose }) {
           objectType: "feed",
           content: {
             title: `${meta.icon} ${tierLabel} - ${game.job || "캐쉬플로우"}`,
-            description: `📅 ${dateStr} · ${game.version} · ${game.turnCount}턴${game.escaped ? " · ✅ 탈출" : ""}\n\n${snippet}`,
+            description: ` ${dateStr} · ${game.version} · ${game.turnCount}턴${game.escaped ? " · 탈출" : ""}\n\n${snippet}`,
             imageUrl: `${PROD_DOMAIN}/og-image.png`,
             link: {
               mobileWebUrl: finalUrl,
@@ -2558,7 +2559,7 @@ function DebriefResultModal({ modal, onClose }) {
         });
       } catch (e) {
         console.error("카카오 공유 실패:", e);
-        alert("❌ 카카오톡 공유에 실패했습니다.\n\n" + (e.message || "알 수 없는 오류") + "\n\n팝업 차단 또는 도메인 등록을 확인해주세요.");
+        alert(" 카카오톡 공유에 실패했습니다.\n\n" + (e.message || "알 수 없는 오류") + "\n\n팝업 차단 또는 도메인 등록을 확인해주세요.");
       }
     })();
   };
@@ -2573,7 +2574,7 @@ function DebriefResultModal({ modal, onClose }) {
     // 새 창 열어서 인쇄용 HTML 생성
     const printWindow = window.open("", "_blank", "width=800,height=900");
     if (!printWindow) {
-      alert("❌ 팝업이 차단되었습니다. 브라우저 팝업 허용 후 다시 시도해주세요.");
+      alert(" 팝업이 차단되었습니다. 브라우저 팝업 허용 후 다시 시도해주세요.");
       return;
     }
 
@@ -2595,7 +2596,7 @@ function DebriefResultModal({ modal, onClose }) {
       // 1) 전 생애 자산 흐름 요약 (5단계 phases)
       if (Array.isArray(analysis.phases) && analysis.phases.length > 0) {
         analysisHtml += `<div class="section">
-          <h2 class="section-title">📋 전 생애 자산 흐름 요약</h2>
+          <h2 class="section-title">전 생애 자산 흐름 요약</h2>
           <div class="phases">`;
         analysis.phases.forEach((p, i) => {
           const c = phaseColors[i] || "#666";
@@ -2638,7 +2639,7 @@ function DebriefResultModal({ modal, onClose }) {
         const lastRow = rows[rows.length - 1] || { bCF: 0, wCF: 0 };
 
         analysisHtml += `<div class="section">
-          <h2 class="section-title">📈 최상의 선택 vs 최악의 선택 (월 현금흐름)</h2>
+          <h2 class="section-title">최상의 선택 vs 최악의 선택 (월 현금흐름)</h2>
           <div class="legend">
             <span class="legend-item"><span class="legend-bar" style="background:#2E7D63;"></span> 최상의 선택 (누적)</span>
             <span class="legend-item"><span class="legend-bar" style="background:#C0392B;"></span> 최악의 선택 (누적)</span>
@@ -2678,7 +2679,7 @@ function DebriefResultModal({ modal, onClose }) {
       // 3) 5가지 교훈
       if (Array.isArray(analysis.lessons) && analysis.lessons.length > 0) {
         analysisHtml += `<div class="section">
-          <h2 class="section-title">💡 이 게임이 가르쳐 준 5가지</h2>
+          <h2 class="section-title">이 게임이 가르쳐 준 5가지</h2>
           <ol class="lessons">`;
         analysis.lessons.forEach((lesson) => {
           analysisHtml += `<li>${escapeHtml(lesson)}</li>`;
@@ -2690,12 +2691,12 @@ function DebriefResultModal({ modal, onClose }) {
       if (analysis.financialLevel) {
         const fl = analysis.financialLevel;
         const levels = [
-          { n: 1, name: "의존", icon: "⚓" },
-          { n: 2, name: "생존", icon: "⛺" },
-          { n: 3, name: "안정", icon: "🌱" },
-          { n: 4, name: "안정성", icon: "🛡️" },
-          { n: 5, name: "자유", icon: "🦅" },
-          { n: 6, name: "풍요", icon: "👑" },
+          { n: 1, name: "의존", icon: "" },
+          { n: 2, name: "생존", icon: "" },
+          { n: 3, name: "안정", icon: "" },
+          { n: 4, name: "안정성", icon: "" },
+          { n: 5, name: "자유", icon: "" },
+          { n: 6, name: "풍요", icon: "" },
         ];
         let levelBar = '<div class="level-bar">';
         levels.forEach(L => {
@@ -2710,7 +2711,7 @@ function DebriefResultModal({ modal, onClose }) {
         levelBar += '</div>';
 
         analysisHtml += `<div class="section level-section">
-          <h2 class="section-title">💰 6 Levels of Wealth — 당신의 현 위치</h2>
+          <h2 class="section-title">6 Levels of Wealth — 당신의 현 위치</h2>
           ${levelBar}
           <div class="level-detail" style="border-left-color:${fl.color};background:${fl.color}10;">
             <div class="level-header">
@@ -2726,13 +2727,13 @@ function DebriefResultModal({ modal, onClose }) {
               <span class="kpi-target" style="background:${fl.color}20;color:${fl.color};">다음: ${escapeHtml(fl.kpi.target)}</span>
             </div>` : ""}
             <div class="level-guidance">
-              <div class="guidance-label">📋 이 단계에서 해야 할 행동</div>
+              <div class="guidance-label">이 단계에서 해야 할 행동</div>
               <ol>
                 ${(fl.guidance || []).map(g => `<li>${escapeHtml(g)}</li>`).join("")}
               </ol>
             </div>
             ${fl.nextStep ? `<div class="level-next">
-              <div class="next-label">🎯 다음 단계로 가는 길</div>
+              <div class="next-label">다음 단계로 가는 길</div>
               <p>${escapeHtml(fl.nextStep)}</p>
             </div>` : ""}
           </div>
@@ -2740,7 +2741,7 @@ function DebriefResultModal({ modal, onClose }) {
 
         // 5) 🛡️ 시장에 흔들리지 않는 3가지 원칙 (모든 단계 공통)
         analysisHtml += `<div class="section">
-          <h2 class="section-title">🛡️ 시장에 흔들리지 않는 3가지 원칙</h2>
+          <h2 class="section-title">시장에 흔들리지 않는 3가지 원칙</h2>
           <div class="principles">
             <div class="principle"><div class="p-num" style="color:#A9690F;">1. 기준점의 내재화</div><p>성공의 기준을 시장 지수나 친구의 수익률이 아니라, <strong>'어제의 나보다 얼마나 더 탄탄해졌는가'</strong>에 두세요.</p></div>
             <div class="principle"><div class="p-num" style="color:#276951;">2. 시간의 주권 되찾기</div><p>경제적 자유의 본질은 <strong>'하기 싫은 일을 하지 않아도 되는 상태'</strong>입니다. 내가 통제할 수 있는 범위(지출 관리, 자기 계발)에 집중하세요.</p></div>
@@ -2816,7 +2817,7 @@ function DebriefResultModal({ modal, onClose }) {
       word-break: break-word;
       color: #222;
     }
-    /* 🆕 analysis 섹션 스타일 */
+    /* analysis 섹션 스타일 */
     .section { margin: 24px 0; padding: 16px; background: #f7f7f7; border-radius: 8px; page-break-inside: avoid; }
     .section-title { font-size: 14px; font-weight: 800; color: #222; margin: 0 0 12px; padding-bottom: 8px; border-bottom: 2px solid #e5e5e5; }
     .phases { display: flex; flex-direction: column; gap: 10px; }
@@ -2854,7 +2855,7 @@ function DebriefResultModal({ modal, onClose }) {
     .comp-gap { text-align: center; font-size: 11px; color: #555; margin: 8px 0 0; }
     .lessons { padding-left: 20px; margin: 0; }
     .lessons li { font-size: 12px; line-height: 1.7; color: #333; margin-bottom: 8px; padding-left: 4px; }
-    /* 🆕 6 Levels 스타일 */
+    /* 6 Levels 스타일 */
     .level-section { background: #f9fafb; }
     .level-bar { display: flex; gap: 4px; margin-bottom: 14px; }
     .level-cell { flex: 1; padding: 8px 4px; border-radius: 6px; text-align: center; border: 1px solid #ddd; background: #f7f7f7; }
@@ -2929,9 +2930,9 @@ function DebriefResultModal({ modal, onClose }) {
   </style>
 </head>
 <body>
-  <button class="print-btn" onclick="window.print()">🖨️ 인쇄 / PDF 저장</button>
+  <button class="print-btn" onclick="window.print()"> 인쇄 / PDF 저장</button>
   <div class="guide">
-    💡 <strong>PDF 저장 방법:</strong><br>
+     <strong>PDF 저장 방법:</strong><br>
     인쇄 창에서 "대상"을 <strong>"PDF로 저장"</strong>으로 선택하세요.
   </div>
 
@@ -2942,36 +2943,36 @@ function DebriefResultModal({ modal, onClose }) {
 
   <table class="meta-table">
     <tr>
-      <td class="label">📅 게임 일시</td>
+      <td class="label">게임 일시</td>
       <td>${escapeHtml(dateStr)}</td>
     </tr>
     <tr>
-      <td class="label">🎮 버전</td>
+      <td class="label">버전</td>
       <td>${escapeHtml(game.version || "")}</td>
     </tr>
     <tr>
-      <td class="label">👤 직업</td>
+      <td class="label">직업</td>
       <td>${escapeHtml(game.job || "")}</td>
     </tr>
     <tr>
-      <td class="label">🎯 턴 수</td>
+      <td class="label">턴 수</td>
       <td>${escapeHtml(game.turnCount || 0)}턴</td>
     </tr>
     ${game.escaped ? `
     <tr>
-      <td class="label">✅ 결과</td>
+      <td class="label">결과</td>
       <td>탈출 성공${game.escapeTimeSec ? ` (${Math.floor(game.escapeTimeSec/60)}분 ${game.escapeTimeSec%60}초)` : ""}</td>
     </tr>` : ""}
     ${generatedAt ? `
     <tr>
-      <td class="label">📝 분석 생성일</td>
+      <td class="label">분석 생성일</td>
       <td>${escapeHtml(new Date(generatedAt).toLocaleString("ko-KR"))}</td>
     </tr>` : ""}
   </table>
 
   ${analysisHtml}
 
-  ${analysisHtml ? `<div class="feedback-divider">💬 코칭 메시지</div>` : ""}
+  ${analysisHtml ? `<div class="feedback-divider">코칭 메시지</div>` : ""}
   <div class="content">${escapeHtml(text)}</div>
 
   <div class="footer">
@@ -3037,14 +3038,14 @@ function DebriefResultModal({ modal, onClose }) {
               background: "transparent", color: "var(--text-3)", cursor: "pointer",
               fontSize: 11,
             }}
-          >✕ 닫기</button>
+          > 닫기</button>
         </div>
 
         {/* 본문 */}
         <div style={{ flex: 1, overflowY: "auto", minHeight: 100 }}>
           {loading && (
             <div style={{ textAlign: "center", padding: 40, color: "var(--text-3)" }}>
-              <div style={{ fontSize: 24, marginBottom: 12 }}>⏳</div>
+              <div style={{ fontSize: 24, marginBottom: 12 }}></div>
               <div style={{ fontSize: 13, marginBottom: 6 }}>
                 {tier === "free" ? "요약 생성 중..." : "AI 분석 중..."}
               </div>
@@ -3062,7 +3063,7 @@ function DebriefResultModal({ modal, onClose }) {
               whiteSpace: "pre-wrap", wordBreak: "break-word",
             }}>
               <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 8, color: "#B4574A" }}>
-                ⚠️ 총평 생성 불가
+                 총평 생성 불가
               </div>
               <div style={{ color: "#8C6412" }}>{error}</div>
             </div>
@@ -3070,7 +3071,7 @@ function DebriefResultModal({ modal, onClose }) {
 
           {!loading && !error && (text || (tier === "analysis" && analysis)) && (
             <>
-              {/* 🆕 풀 분석 (5단계 + Best/Worst 그래프 + 5가지 교훈 + 6 Levels + 3원칙) */}
+              {/* 풀 분석 (5단계 + Best/Worst 그래프 + 5가지 교훈 + 6 Levels + 3원칙) */}
               {analysis && (analysis.phases || analysis.lessons || analysis.financialLevel) && (
                 <div style={{ marginBottom: 20 }}>
                   <AnalysisReport
@@ -3097,7 +3098,7 @@ function DebriefResultModal({ modal, onClose }) {
                   }}>
                     {analysis && (
                       <div style={{ fontSize: 11, fontWeight: 700, color: meta.color, marginBottom: 12 }}>
-                        💬 코칭 메시지
+                         코칭 메시지
                       </div>
                     )}
 
@@ -3114,7 +3115,7 @@ function DebriefResultModal({ modal, onClose }) {
                       </div>
                     )}
 
-                    {/* 🆕 프리미엄 페르소나 카드 */}
+                    {/* 프리미엄 페르소나 카드 */}
                     {personaData && personaData.name && (
                       <PersonaCard
                         personaName={personaData.name}
@@ -3148,7 +3149,7 @@ function DebriefResultModal({ modal, onClose }) {
                 cursor: "pointer", fontSize: 13, fontWeight: 800,
                 marginBottom: 6,
               }}
-            >📑 PDF로 저장 (인쇄 → PDF)</button>
+            > PDF로 저장 (인쇄 → PDF)</button>
 
             {/* 2줄: 통합 공유 버튼 (URL 복사 우선 + 카카오 보조) */}
             <div style={{ marginBottom: 6 }}>
@@ -3197,8 +3198,8 @@ function DebriefResultModal({ modal, onClose }) {
                   personaName: game?.debrief?.personaName || null,
                 }}
                 kakaoTemplate={{
-                  title: `${meta?.icon || "📋"} ${(meta?.name || "디브리핑").replace(/\s*\(\$\d+\)/, "")} - ${game?.job || "캐쉬플로우"}`,
-                  description: `📅 ${game?.date || "최근"} · ${game?.version || ""} · ${game?.turnCount || 0}턴${game?.escaped ? " · ✅ 탈출" : ""}`,
+                  title: `${meta?.icon || ""} ${(meta?.name || "디브리핑").replace(/\s*\(\$\d+\)/, "")} - ${game?.job || "캐쉬플로우"}`,
+                  description: ` ${game?.date || "최근"} · ${game?.version || ""} · ${game?.turnCount || 0}턴${game?.escaped ? " · 탈출" : ""}`,
                 }}
               />
             </div>
@@ -3213,7 +3214,7 @@ function DebriefResultModal({ modal, onClose }) {
                   background: `${meta.color}10`, color: meta.color,
                   cursor: "pointer", fontSize: 10, fontWeight: 700,
                 }}
-              >📄 TXT</button>
+              > TXT</button>
               <button
                 onClick={() => handleDownload("md")}
                 style={{
@@ -3222,7 +3223,7 @@ function DebriefResultModal({ modal, onClose }) {
                   background: `${meta.color}10`, color: meta.color,
                   cursor: "pointer", fontSize: 10, fontWeight: 700,
                 }}
-              >📝 MD</button>
+              ><Doodle name="memo" size={13} /> MD</button>
               <button
                 onClick={handleCopy}
                 style={{
@@ -3231,7 +3232,7 @@ function DebriefResultModal({ modal, onClose }) {
                   background: "var(--surface-2)", color: "var(--text-3)",
                   cursor: "pointer", fontSize: 10, fontWeight: 700,
                 }}
-              >📋 복사</button>
+              ><Doodle name="clipboard" size={13} /> 복사</button>
             </div>
           </div>
         )}
@@ -3241,14 +3242,14 @@ function DebriefResultModal({ modal, onClose }) {
           <div style={{
             marginTop: 10, fontSize: 10, color: "var(--text-2)", textAlign: "center",
           }}>
-            ℹ️ 저장된 결과입니다. 언제든 다시 불러올 수 있습니다.
+            ℹ 저장된 결과입니다. 언제든 다시 불러올 수 있습니다.
           </div>
         )}
         {!loading && !error && text && !savedReplay && (
           <div style={{
             marginTop: 10, fontSize: 10, color: "#3F7C61", textAlign: "center",
           }}>
-            ✅ 디브리핑 결과가 저장되었습니다. 이후에는 API 재호출 없이 즉시 표시됩니다.
+             디브리핑 결과가 저장되었습니다. 이후에는 API 재호출 없이 즉시 표시됩니다.
           </div>
         )}
       </div>
@@ -3298,13 +3299,13 @@ function GameRecordModal({ game, onClose }) {
         }}>
           <div>
             <h3 style={{ fontSize: 16, fontWeight: 900, color: "#7E6FB0", margin: 0 }}>
-              📋 게임 기록 상세
+               게임 기록 상세
             </h3>
             <p style={{ fontSize: 11, color: "var(--text-2)", margin: "4px 0 0" }}>
               {dateStr} · {game.version} · {game.job} · {game.turnCount}턴
               {game.escaped && (
                 <span style={{ marginLeft: 6, color: "#3F7C61", fontWeight: 700 }}>
-                  ✅ 탈출{game.escapeTimeSec ? ` (${Math.floor(game.escapeTimeSec/60)}분 ${game.escapeTimeSec%60}초)` : ""}
+                   탈출{game.escapeTimeSec ? ` (${Math.floor(game.escapeTimeSec/60)}분 ${game.escapeTimeSec%60}초)` : ""}
                 </span>
               )}
             </p>
@@ -3316,7 +3317,7 @@ function GameRecordModal({ game, onClose }) {
               background: "transparent", color: "var(--text-3)", cursor: "pointer",
               fontSize: 11,
             }}
-          >✕ 닫기</button>
+          > 닫기</button>
         </div>
 
         {/* 본문 (스크롤) */}
@@ -3328,37 +3329,37 @@ function GameRecordModal({ game, onClose }) {
             display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 10,
           }}>
             <div>
-              <div style={{ fontSize: 10, color: "var(--text-2)" }}>💰 보유 현금</div>
+              <div style={{ fontSize: 10, color: "var(--text-2)" }}><Doodle name="money-bag" size={10} /> 보유 현금</div>
               <div style={{ fontSize: 16, fontWeight: 800, color: "var(--text-1)" }}>
                 ${(game.cash ?? 0).toLocaleString()}
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 10, color: "var(--text-2)" }}>📊 월 현금흐름</div>
+              <div style={{ fontSize: 10, color: "var(--text-2)" }}><Doodle name="chart-bars" size={10} /> 월 현금흐름</div>
               <div style={{ fontSize: 16, fontWeight: 800, color: (game.totalCF || 0) >= 0 ? "#3F7C61" : "#B4574A" }}>
                 {(game.totalCF ?? 0) >= 0 ? "+" : ""}${(game.totalCF ?? 0).toLocaleString()}
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 10, color: "var(--text-2)" }}>🏦 신용대출</div>
+              <div style={{ fontSize: 10, color: "var(--text-2)" }}><Doodle name="bank" size={10} /> 신용대출</div>
               <div style={{ fontSize: 16, fontWeight: 800, color: "#B4574A" }}>
                 ${(game.bankLoan ?? 0).toLocaleString()}
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 10, color: "var(--text-2)" }}>💵 월 이자</div>
+              <div style={{ fontSize: 10, color: "var(--text-2)" }}><Doodle name="cash" size={10} /> 월 이자</div>
               <div style={{ fontSize: 16, fontWeight: 800, color: "#8C6412" }}>
                 ${(game.loanInterest ?? 0).toLocaleString()}
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 10, color: "var(--text-2)" }}>💎 수동소득</div>
+              <div style={{ fontSize: 10, color: "var(--text-2)" }}><Doodle name="gem" size={10} /> 수동소득</div>
               <div style={{ fontSize: 16, fontWeight: 800, color: "#3F7C61" }}>
                 ${totalPassiveIncome.toLocaleString()}
               </div>
             </div>
             <div>
-              <div style={{ fontSize: 10, color: "var(--text-2)" }}>👶 아기</div>
+              <div style={{ fontSize: 10, color: "var(--text-2)" }}><Doodle name="baby" size={10} /> 아기</div>
               <div style={{ fontSize: 16, fontWeight: 800, color: "#8C6412" }}>
                 {game.babies ?? 0}명
               </div>
@@ -3369,16 +3370,16 @@ function GameRecordModal({ game, onClose }) {
           {assets.length > 0 && (
             <div style={{ marginBottom: 14 }}>
               <h4 style={{ fontSize: 12, fontWeight: 800, color: "var(--text-1)", margin: "0 0 8px" }}>
-                📦 보유 자산 ({assets.length}개)
+                 보유 자산 ({assets.length}개)
               </h4>
               {realEstates.length > 0 && (
-                <AssetSection title="🏠 부동산" items={realEstates} color="#3F7C61" />
+                <AssetSection title=" 부동산" items={realEstates} color="#3F7C61" />
               )}
               {businesses.length > 0 && (
-                <AssetSection title="🏢 사업체" items={businesses} color="#7E6FB0" />
+                <AssetSection title=" 사업체" items={businesses} color="#7E6FB0" />
               )}
               {stocks.length > 0 && (
-                <AssetSection title="📈 주식" items={stocks} color="#4A76A0" isStock />
+                <AssetSection title=" 주식" items={stocks} color="#4A76A0" isStock />
               )}
             </div>
           )}
@@ -3386,7 +3387,7 @@ function GameRecordModal({ game, onClose }) {
           {/* 턴 로그 */}
           <div>
             <h4 style={{ fontSize: 12, fontWeight: 800, color: "var(--text-1)", margin: "0 0 8px" }}>
-              🎲 턴별 기록 ({turnLog.length}턴)
+               턴별 기록 ({turnLog.length}턴)
             </h4>
             {turnLog.length === 0 && (
               <div style={{ padding: 20, textAlign: "center", color: "var(--text-2)", fontSize: 11 }}>
@@ -3461,18 +3462,18 @@ function AssetSection({ title, items, color, isStock = false }) {
 // 턴 로그 한 줄
 function TurnLogRow({ turn }) {
   const cellEmoji = {
-    "OPPORTUNITY": "💼",
-    "PAYDAY": "💰",
-    "MARKET": "📈",
-    "DOODAD": "🛍️",
-    "CHARITY": "🎁",
-    "BABY": "👶",
-    "DOWNSIZED": "⚠️",
-    "EXTRA_BUY": "🤝",
-    "EXTRA_LOAN": "🏦",
-    "DEBT_REPAY": "💵",
+    "OPPORTUNITY": "",
+    "PAYDAY": "",
+    "MARKET": "",
+    "DOODAD": "",
+    "CHARITY": "",
+    "BABY": "",
+    "DOWNSIZED": "",
+    "EXTRA_BUY": "",
+    "EXTRA_LOAN": "",
+    "DEBT_REPAY": "",
   };
-  const emoji = cellEmoji[turn.cellType] || "🎲";
+  const emoji = cellEmoji[turn.cellType] || "";
   const cardDesc = turn.card?.desc || turn.card?.sub || "";
   const action = turn.action ? `[${turn.action}]` : "";
 
@@ -3499,7 +3500,7 @@ function TurnLogRow({ turn }) {
       </div>
       {turn.decisionSec != null && (
         <span style={{ color: "var(--text-3b)", fontSize: 9 }}>
-          ⏱ {turn.decisionSec}s
+           {turn.decisionSec}s
         </span>
       )}
     </div>

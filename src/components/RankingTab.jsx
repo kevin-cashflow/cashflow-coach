@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import TierBadge, { TierProgressCard } from "./TierBadge";
 import CoachBadge from "./CoachBadge";
 import { calculateTier } from "@/lib/tier";
+import { Doodle } from "./Drawings";
 import { Illustration } from "./Illustration";
 
 /**
@@ -101,9 +102,9 @@ export default function RankingTab({ authUser }) {
   };
 
   const getMedal = (idx) => {
-    if (idx === 0) return "🥇";
-    if (idx === 1) return "🥈";
-    if (idx === 2) return "🥉";
+    if (idx === 0) return "";
+    if (idx === 1) return "";
+    if (idx === 2) return "";
     return `${idx + 1}.`;
   };
 
@@ -112,14 +113,14 @@ export default function RankingTab({ authUser }) {
   const myInTop10 = myRank >= 0 && myRank < 10;
 
   const rankInfo = {
-    passion: { icon: "🔥", name: "열정상", color: "#C0392B", desc: "가장 많이 플레이한 분" },
-    speed:   { icon: "⚡", name: "스피드상", color: "#3A6EA5", desc: "가장 빠르게 탈출한 분" },
-    wealth:  { icon: "💎", name: "부자상", color: "#7C5AA6", desc: "가장 높은 패시브인컴 달성" },
+    passion: { icon: "fire", name: "열정상", color: "#C0392B", desc: "가장 많이 플레이한 분" },
+    speed: { icon: "rocket", name: "스피드상", color: "#3A6EA5", desc: "가장 빠르게 탈출한 분" },
+    wealth: { icon: "money-bag", name: "부자상", color: "#7C5AA6", desc: "가장 높은 패시브인컴 달성" },
   };
   const currentRank = rankInfo[rankTab];
   const modeInfo = {
-    play: { icon: "🎮", name: "플레이 모드", color: "#2E7D63" },
-    contest: { icon: "🏆", name: "대회 모드", color: "#AD3427" },
+    play: { icon: "user", name: "플레이 모드", color: "#2E7D63" },
+    contest: { icon: "trophy", name: "대회 모드", color: "#AD3427" },
   };
   const currentMode = modeInfo[modeTab];
 
@@ -127,7 +128,7 @@ export default function RankingTab({ authUser }) {
     <div style={{ maxWidth: 560, margin: "0 auto", padding: "20px 16px" }}>
       <div style={{ marginBottom: 16 }}>
         <h2 style={{ fontSize: 20, fontWeight: 900, color: "var(--text-1)", margin: "0 0 4px 0" }}>
-          🏅 랭킹
+           랭킹
         </h2>
         <p style={{ fontSize: 12, color: "var(--text-2)", margin: 0 }}>
           TOP 10 순위와 내 위치를 확인하세요
@@ -158,7 +159,7 @@ export default function RankingTab({ authUser }) {
             fontWeight: 700,
           }}
         >
-          🎮 플레이 모드
+           플레이 모드
         </button>
         <button
           onClick={() => setModeTab("contest")}
@@ -175,7 +176,7 @@ export default function RankingTab({ authUser }) {
             fontWeight: 700,
           }}
         >
-          🏆 대회 모드
+           대회 모드
         </button>
       </div>
 
@@ -198,7 +199,7 @@ export default function RankingTab({ authUser }) {
               fontWeight: 700,
             }}
           >
-            {info.icon} {info.name}
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><Doodle name={info.icon} size={12} tone={rankTab === key ? info.color : "#8b95a0"} /> {info.name}</span>
           </button>
         ))}
       </div>
@@ -214,7 +215,7 @@ export default function RankingTab({ authUser }) {
         fontSize: 11,
         color: "var(--text-3)",
       }}>
-        {currentMode.icon} {currentMode.name} · {currentRank.icon} {currentRank.name}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 4, flexWrap: "wrap", justifyContent: "center" }}><Doodle name={currentMode.icon} size={12} tone={currentMode.color} /> {currentMode.name} · <Doodle name={currentRank.icon} size={12} tone={currentRank.color} /> {currentRank.name}</span>
         <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 2 }}>
           {currentRank.desc}
         </div>
@@ -257,7 +258,7 @@ export default function RankingTab({ authUser }) {
           <div style={{ fontSize: 11, color: "var(--text-2)" }}>
             {modeTab === "play"
               ? "플레이 모드에서 게임을 저장하면 랭킹에 등재됩니다"
-              : "🏆 대회 모드에서 게임을 완료하면 랭킹에 등재됩니다"}
+              : " 대회 모드에서 게임을 완료하면 랭킹에 등재됩니다"}
             {rankTab !== "passion" && <><br/>탈출에 성공해야 스피드상/부자상에 반영됩니다</>}
           </div>
         </div>
@@ -376,7 +377,7 @@ export default function RankingTab({ authUser }) {
           fontSize: 11,
           color: "var(--text-2)",
         }}>
-          💡 아직 이 랭킹에 등재되지 않았습니다.
+           아직 이 랭킹에 등재되지 않았습니다.
           <br/>
           {modeTab === "contest" ? "대회 모드로 게임을 진행해보세요!" : "게임을 진행하면 등재됩니다"}
         </div>

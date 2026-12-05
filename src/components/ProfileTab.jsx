@@ -8,6 +8,7 @@ import { TierProgressCard } from "./TierBadge";
 import TierGuide from "./TierGuide";
 import MyHistoryTab from "./MyHistoryTab";
 import { BrandMark } from "./Illustration";
+import { Doodle } from "./Drawings";
 
 /**
  * 👤 프로필 탭 (Phase B Day 2)
@@ -178,7 +179,7 @@ export default function ProfileTab({ authUser }) {
         school_name: user_type === "teacher" ? school_name.trim() : null,
       });
       setEditingProfile(false);
-      setMessage("✅ 추가 정보가 저장되었습니다.");
+      setMessage(" 추가 정보가 저장되었습니다.");
       setTimeout(() => setMessage(""), 3000);
     } catch (e) {
       console.error("추가 정보 저장 실패:", e);
@@ -207,7 +208,7 @@ export default function ProfileTab({ authUser }) {
       if (error) throw error;
 
       setEditingName(false);
-      setMessage("✅ 닉네임이 변경되었습니다.");
+      setMessage(" 닉네임이 변경되었습니다.");
       setTimeout(() => setMessage(""), 3000);
       await loadProfile();
     } catch (e) {
@@ -220,7 +221,7 @@ export default function ProfileTab({ authUser }) {
   const handleCoachCodeSuccess = async (newCredential) => {
     setCodeModal(false);
     setCredential(newCredential);
-    setMessage(`🎉 ${newCredential === "master" ? "🎓 마스터 강사" : "🎯 코칭딜러"} 자격이 활성화되었습니다!`);
+    setMessage(` ${newCredential === "master" ? " 마스터 강사" : " 코칭딜러"} 자격이 활성화되었습니다!`);
     setTimeout(() => setMessage(""), 5000);
     await loadProfile();
   };
@@ -250,7 +251,7 @@ export default function ProfileTab({ authUser }) {
           color: "#B4574A",
           fontSize: 12,
         }}>
-          ❌ {error}
+           {error}
         </div>
       </div>
     );
@@ -371,7 +372,7 @@ export default function ProfileTab({ authUser }) {
                   cursor: "pointer",
                 }}
               >
-                ✏️ 수정
+                 수정
               </button>
             </div>
           )}
@@ -411,7 +412,7 @@ export default function ProfileTab({ authUser }) {
               fontWeight: 700,
             }}
           >
-            <span>📝 추가 정보 {profileInfo && <span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 500 }}>(입력됨)</span>}</span>
+            <span><Doodle name="memo" size={10} /> 추가 정보 {profileInfo && <span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 500 }}>(입력됨)</span>}</span>
             <span style={{
               fontSize: 10,
               color: "var(--text-2)",
@@ -446,7 +447,7 @@ export default function ProfileTab({ authUser }) {
                       cursor: "pointer",
                     }}
                   >
-                    ✏️ {profileInfo ? "수정" : "입력"}
+                     {profileInfo ? "수정" : "입력"}
                   </button>
                 )}
               </div>
@@ -614,7 +615,7 @@ export default function ProfileTab({ authUser }) {
                         cursor: profileSaving ? "not-allowed" : "pointer",
                       }}
                     >
-                      {profileSaving ? "저장 중..." : "💾 저장"}
+                      {profileSaving ? "저장 중..." : " 저장"}
                     </button>
                   </div>
                 </div>
@@ -659,7 +660,7 @@ export default function ProfileTab({ authUser }) {
           color: credential ? "#fff" : "var(--text-1)",
           marginBottom: 10,
         }}>
-          🎓 코칭딜러 자격
+           코칭딜러 자격
         </div>
 
         {credential ? (
@@ -670,10 +671,10 @@ export default function ProfileTab({ authUser }) {
               color: "#fff",
               marginBottom: 4,
             }}>
-              {getCredentialConfig(credential)?.icon} {getCredentialConfig(credential)?.name}
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Doodle name={getCredentialConfig(credential)?.icon || "cap"} size={18} tone="#FFFFFF" /> {getCredentialConfig(credential)?.name}</span>
             </div>
             <div style={{ fontSize: 11, color: "rgba(255,255,255,0.7)", marginTop: 6 }}>
-              ✓ 인증 완료 · 국제캐쉬플로우강사협회
+               인증 완료 · 국제캐쉬플로우강사협회
             </div>
           </div>
         ) : (
@@ -696,7 +697,7 @@ export default function ProfileTab({ authUser }) {
                 cursor: "pointer",
               }}
             >
-              🔑 코칭딜러 등록
+               코칭딜러 등록
             </button>
           </div>
         )}
@@ -708,7 +709,7 @@ export default function ProfileTab({ authUser }) {
         <TierProgressCard playCount={stats?.total_plays || 0} />
       </div>
 
-      {/* 📊 저장된 게임 + 디브리핑 — 내 현황 바로 아래 (기본 접힘) */}
+      {/* 저장된 게임 + 디브리핑 — 내 현황 바로 아래 (기본 접힘) */}
       <div style={{
         padding: 16,
         borderRadius: 12,
@@ -733,7 +734,7 @@ export default function ProfileTab({ authUser }) {
           }}
         >
           <span>
-            📊 저장된 게임 · 디브리핑
+             저장된 게임 · 디브리핑
             <span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 500, marginLeft: 6 }}>
               (게임당 디브리핑 진행/저장)
             </span>
@@ -763,7 +764,7 @@ export default function ProfileTab({ authUser }) {
         </div>
       </div>
 
-      {/* 🏆 티어 안내 (10단계 전체 표) */}
+      {/* 티어 안내 (10단계 전체 표) */}
       <div style={{ marginBottom: 14 }}>
         <TierGuide userStats={stats} />
       </div>

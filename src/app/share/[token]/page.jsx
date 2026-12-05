@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 // 🆕 메인 디브리핑과 동일한 카드형 시각화 적용
+import { Doodle } from "@/components/Drawings";
 import {
   FeedbackSections,
   PersonaCard,
@@ -104,7 +105,7 @@ export default function SharePage() {
           padding: 30, borderRadius: 16,
           background: "var(--surface-2)", border: "1px solid var(--border)",
         }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>🌐</div>
+          <div style={{ fontSize: 48, marginBottom: 16 }}><Doodle name="globe" size={48} /></div>
           <h2 style={{ fontSize: 18, marginBottom: 12, color: "var(--text-1)" }}>
             외부 브라우저에서 열어주세요
           </h2>
@@ -117,9 +118,9 @@ export default function SharePage() {
             background: "var(--bg)", border: "1px solid var(--border)",
             fontSize: 12, color: "var(--text-body)", textAlign: "left", lineHeight: 1.8,
           }}>
-            <strong style={{ color: "#8C6412" }}>📱 안드로이드:</strong><br />
+            <strong style={{ color: "#8C6412" }}><Doodle name="phone" size={13} /> 안드로이드:</strong><br />
             우측 상단 <strong>⋮</strong> → <strong>다른 브라우저로 열기</strong><br /><br />
-            <strong style={{ color: "#8C6412" }}>🍎 아이폰:</strong><br />
+            <strong style={{ color: "#8C6412" }}><Doodle name="apple" size={13} /> 아이폰:</strong><br />
             우측 하단 <strong>나침반(⊕)</strong> 아이콘 → <strong>Safari로 열기</strong>
           </div>
           <button
@@ -141,7 +142,7 @@ export default function SharePage() {
               fontSize: 13, fontWeight: 600, cursor: "pointer",
             }}
           >
-            🔗 URL 복사
+             URL 복사
           </button>
         </div>
       </div>
@@ -161,7 +162,7 @@ export default function SharePage() {
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}>
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>⏳</div>
+          <div style={{ fontSize: 48, marginBottom: 16 }}></div>
           <div style={{ fontSize: 14, color: "var(--text-3)" }}>공유 디브리핑 불러오는 중...</div>
         </div>
       </div>
@@ -186,7 +187,7 @@ export default function SharePage() {
           padding: 30, borderRadius: 16,
           background: "var(--surface-2)", border: "1px solid var(--border)",
         }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>😕</div>
+          <div style={{ fontSize: 48, marginBottom: 16 }}><Doodle name="question" size={48} /></div>
           <h2 style={{ fontSize: 18, marginBottom: 12, color: "var(--text-1)" }}>
             공유 링크를 찾을 수 없습니다
           </h2>
@@ -208,10 +209,10 @@ export default function SharePage() {
   }
 
   // 정상 표시
-  const tierLabel = share.feedback_tier === 0 ? "💬 요약 피드백"
-    : share.feedback_tier === 1 ? "📝 상세 피드백"
-    : share.feedback_tier === 2 ? "💎 프리미엄 피드백"
-    : "📋 디브리핑";
+  const tierLabel = share.feedback_tier === 0 ? " 요약 피드백"
+    : share.feedback_tier === 1 ? " 상세 피드백"
+    : share.feedback_tier === 2 ? " 프리미엄 피드백"
+    : " 디브리핑";
 
   const personaImageUrl = share.persona_key
     ? `/personas/${share.persona_key}.png`
@@ -238,7 +239,7 @@ export default function SharePage() {
               background: "linear-gradient(135deg, #3A6EA5, #6B5AA6)",
               display: "flex", alignItems: "center", justifyContent: "center",
               fontSize: 20,
-            }}>📊</div>
+            }}><Doodle name="chart-bars" size={13} /></div>
             <div>
               <div style={{ fontSize: 11, color: "var(--text-3)", letterSpacing: 2, fontWeight: 600 }}>
                 CASHFLOW COACH
@@ -257,7 +258,7 @@ export default function SharePage() {
             {share.version && ` · ${share.version}`}
             {share.job && ` · ${share.job}`}
             {share.turn_count > 0 && ` · ${share.turn_count}턴`}
-            {share.escaped && ` · ✅ 탈출`}
+            {share.escaped && ` · 탈출`}
           </div>
         </div>
 
@@ -276,7 +277,7 @@ export default function SharePage() {
             />
             <div>
               <div style={{ fontSize: 11, color: "var(--text-3)", marginBottom: 4 }}>
-                🎭 진단된 재무 페르소나
+                 진단된 재무 페르소나
               </div>
               <div style={{ fontSize: 18, fontWeight: 700, color: "#8C6412" }}>
                 {share.persona_name || "(진단 결과)"}
@@ -314,7 +315,7 @@ export default function SharePage() {
                 </div>
               )}
 
-              {/* 🆕 프리미엄 페르소나 카드 (있으면) */}
+              {/* 프리미엄 페르소나 카드 (있으면) */}
               {personaData && personaData.name && (
                 <PersonaCard
                   personaName={personaData.name}
@@ -336,7 +337,7 @@ export default function SharePage() {
             background: "var(--surface)", border: "1px solid var(--border)",
           }}>
             <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-1)", marginBottom: 14 }}>
-              💡 이 게임이 가르쳐 준 5가지
+               이 게임이 가르쳐 준 5가지
             </div>
             <ol style={{ margin: 0, paddingLeft: 20, color: "var(--text-body)", fontSize: 13, lineHeight: 1.8 }}>
               {share.analysis.lessons.map((lesson, i) => (

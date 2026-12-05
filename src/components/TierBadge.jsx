@@ -1,6 +1,7 @@
 "use client";
 
 import { TIERS, getTierByCount, getNextTierProgress } from "@/lib/tier";
+import { Doodle } from "./Drawings";
 
 /**
  * 🏆 티어 배지 (Phase B Day 3 - 10단계 확장)
@@ -43,7 +44,7 @@ export default function TierBadge({ playCount, tierKey, size = "sm", showName = 
       whiteSpace: "nowrap",
       lineHeight: 1,
     }}>
-      <span style={{ lineHeight: 1 }}>{tier.icon}</span>
+      <Doodle name={tier.doodle || "medal"} size={style.fontSize + 3} tone={tier.color} />
       {showName && <span style={{ fontSize: style.fontSize - 1 }}>{tier.name}</span>}
     </span>
   );
@@ -61,7 +62,7 @@ export function TierProgressCard({ playCount }) {
       border: `1px solid ${current.color}40`,
     }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-        <div style={{ fontSize: 32 }}>{current.icon}</div>
+        <div style={{ display: "flex", justifyContent: "center" }}><Doodle name={current.doodle || "medal"} size={36} tone={current.color} /></div>
         <div>
           <div style={{ fontSize: 18, fontWeight: 900, color: current.color }}>
             {current.name}
@@ -97,7 +98,7 @@ export function TierProgressCard({ playCount }) {
             fontSize: 11,
             color: "var(--text-3)",
           }}>
-            <span>{next.icon}</span>
+            <Doodle name={next.doodle || "medal"} size={14} tone={next.color} />
             <span>{next.name}까지 <strong style={{ color: "var(--text-1)" }}>{remaining}회</strong> 남음</span>
           </div>
         </>
@@ -105,7 +106,7 @@ export function TierProgressCard({ playCount }) {
       
       {!next && (
         <div style={{ fontSize: 11, color: "#FFD700", textAlign: "center" }}>
-          🎊 최고 티어 달성!
+           최고 티어 달성!
         </div>
       )}
     </div>

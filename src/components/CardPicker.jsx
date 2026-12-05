@@ -1,0 +1,258 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Doodle } from "./Drawings";
+
+/**
+ * CardPicker.jsx — 실제 캐쉬플로우 보드게임 카드 모양의 선택 UI
+ *
+ * 네이티브 <select> 대신 카드가 종이 카드처럼 보이게 그려서
+ * 스크롤하며 탭해 고른다. 카드 타입별 종이색으로 구분한다.
+ */
+
+const PALETTE = {
+  deal1: {
+    label: "SMALL DEAL · 작은 거래",
+    bg: "#E3EFD9",
+    bgDeep: "#D3E6C4",
+    ink: "#2C5540",
+    line: "#9DBF97",
+    chip: "#C9DFBC",
+  },
+  deal2: {
+    label: "BIG DEAL · 큰 거래",
+    bg: "#DFE7F4",
+    bgDeep: "#CFDBEE",
+    ink: "#2B4568",
+    line: "#9DB4D3",
+    chip: "#C7D6EC",
+  },
+  market: {
+    label: "MARKET · 시장",
+    bg: "#EAE1F3",
+    bgDeep: "#DFD2EC",
+    ink: "#4E3A70",
+    line: "#B7A5CE",
+    chip: "#DED0EE",
+  },
+  doodad: {
+    label: "DOODAD · 소비",
+    bg: "#F8E1E4",
+    bgDeep: "#F3D3D8",
+    ink: "#7C3040",
+    line: "#D9AEB6",
+    chip: "#F3CFD5",
+  },
+  neutral: {
+    label: "CARD",
+    bg: "#FBF3E2",
+    bgDeep: "#F4E8D2",
+    ink: "#4A3C27",
+    line: "#D9C7A6",
+    chip: "#EFDFC2",
+  },
+};
+
+export function cardPalette(kind) {
+  return PALETTE[kind] || PALETTE.neutral;
+}
+
+/* ────────────────────────────────────────────────────────────
+   카드 한 장
+   ──────────────────────────────────────────────────────────── */
+export function CashflowCard({ card, kind = "deal1", fields = [], selected = false, disabled = false, badge, footnote }) {
+  const p = cardPalette(kind);
+  const title = card?.sub || card?.title || (card?.desc ? String(card.desc).slice(0, 24) : "카드");
+  const desc = card?.desc || "";
+  return (
+    <div
+      style={{
+        position: "relative",
+        borderRadius: 16,
+        padding: "14px 16px 13px",
+        background: `linear-gradient(160deg, ${p.bg} 0%, ${p.bgDeep} 100%)`,
+        border: selected ? `2px solid ${p.ink}` : `1.5px solid ${p.line}`,
+        boxShadow: selected
+          ? `0 0 0 3px ${p.ink}22, 0 14px 26px -22px rgba(48,36,20,0.8)`
+          : "0 10px 22px -20px rgba(48,36,20,0.75)",
+        opacity: disabled ? 0.45 : 1,
+        transition: "box-shadow .15s ease, border-color .15s ease",
+        overflow: "hidden",
+      }}
+    >
+      {/* 종이 결: 위쪽 아주 옅은 띠 */}
+      <div style={{ position: "absolute", inset: "0 0 auto 0", height: 5, background: p.ink, opacity: 0.14 }} />
+
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 }}>
+        <span style={{ fontSize: 9, fontWeight: 800, letterSpacing: 0.8, color: p.ink, opacity: 0.7 }}>
+          {p.label}
+        </span>
+        {selected ? (
+          <span
+            style={{
+              display: "inline-flex", alignItems: "center", gap: 4,
+              padding: "2px 8px", borderRadius: 999, background: p.ink, color: "#fff",
+              fontSize: 9.5, fontWeight: 800,
+            }}
+          >
+            <Doodle name="check-simple" size={11} tone="#FFFFFF" /> 선택됨
+          </span>
+        ) : badge ? (
+          <span style={{ fontSize: 9.5, fontWeight: 700, color: p.ink, opacity: 0.7 }}>{badge}</span>
+        ) : null}
+      </div>
+
+      <div style={{ fontSize: 15.5, fontWeight: 900, color: p.ink, textAlign: "center", lineHeight: 1.35 }}>
+        {title}
+      </div>
+
+      {desc && (
+        <p
+          style={{
+            fontSize: 11.5, lineHeight: 1.65, color: p.ink, opacity: 0.92,
+            margin: "8px 0 0", textAlign: "center", whiteSpace: "pre-line", wordBreak: "keep-all",
+          }}
+        >
+          {desc}
+        </p>
+      )}
+
+      {card?.special && (
+        <div
+          style={{
+            marginTop: 8, padding: "5px 9px", borderRadius: 8,
+            background: "rgba(255,255,255,0.55)", border: `1px dashed ${p.line}`,
+            fontSize: 10.5, fontWeight: 700, color: p.ink, textAlign: "center",
+          }}
+        >
+          {card.special}
+        </div>
+      )}
+
+      {fields.length > 0 && (
+        <div
+          style={{
+            marginTop: 11, paddingTop: 9, borderTop: `1px dashed ${p.line}`,
+            display: "grid", gridTemplateColumns: "1fr 1fr", gap: "5px 12px",
+          }}
+        >
+          {fields.map((f, i) => (
+            <div key={i} style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 6 }}>
+              <span style={{ fontSize: 10.5, color: p.ink, opacity: 0.72, whiteSpace: "nowrap" }}>{f.label}</span>
+              <span style={{
+                fontSize: 11.5, fontWeight: 800, color: f.tone || p.ink, whiteSpace: "nowrap",
+                fontVariantNumeric: "tabular-nums",
+              }}>
+                {f.value}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {footnote && (
+        <div style={{ marginTop: 8, fontSize: 9.5, color: p.ink, opacity: 0.6 }}>{footnote}</div>
+      )}
+    </div>
+  );
+}
+
+/* ────────────────────────────────────────────────────────────
+   카드 목록 (스크롤 + 검색)
+   ──────────────────────────────────────────────────────────── */
+export function CardPicker({
+  cards = [],
+  selectedKey = null,
+  onSelect,
+  searchable = true,
+  maxHeight = 430,
+  emptyText = "선택할 카드가 없습니다",
+  usedCount = 0,
+  hint,
+}) {
+  const [q, setQ] = useState("");
+
+  const shown = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    if (!needle) return cards;
+    return cards.filter(({ card }) => {
+      const hay = `${card?.sub || ""} ${card?.desc || ""} ${card?.special || ""} ${card?.cf || ""}`.toLowerCase();
+      return hay.includes(needle);
+    });
+  }, [cards, q]);
+
+  return (
+    <div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10.5, fontWeight: 700, color: "var(--text-2)" }}>
+          <Doodle name="briefcase" size={13} tone="#8C6412" />
+          {cards.length}장 남음
+          {usedCount > 0 && (
+            <span style={{ color: "var(--text-3b)", fontWeight: 600 }}>· 이미 뽑힌 {usedCount}장 제외</span>
+          )}
+        </span>
+        {hint && <span style={{ fontSize: 9.5, color: "var(--text-3b)" }}>{hint}</span>}
+      </div>
+
+      {searchable && cards.length > 6 && (
+        <div style={{ position: "relative", marginBottom: 8 }}>
+          <input
+            value={q}
+            onChange={e => setQ(e.target.value)}
+            placeholder="카드 찾기 (이름·설명)"
+            style={{
+              width: "100%", padding: "9px 12px 9px 32px", borderRadius: 10,
+              border: "1px solid var(--border)", background: "var(--surface-2)",
+              color: "var(--text-1)", fontSize: 12, outline: "none", boxSizing: "border-box",
+            }}
+          />
+          <span style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)" }}>
+            <Doodle name="search" size={14} tone="#98a1ab" />
+          </span>
+        </div>
+      )}
+
+      {shown.length === 0 ? (
+        <div style={{ padding: "22px 12px", textAlign: "center", fontSize: 11.5, color: "var(--text-3b)" }}>
+          {cards.length === 0 ? emptyText : "검색 결과가 없습니다"}
+        </div>
+      ) : (
+        <div
+          role="listbox"
+          aria-label="카드 선택"
+          style={{
+            maxHeight, overflowY: "auto", overscrollBehavior: "contain",
+            display: "flex", flexDirection: "column", gap: 10,
+            padding: "2px 2px 4px", WebkitOverflowScrolling: "touch",
+          }}
+        >
+          {shown.map(({ key, card, kind, fields, badge, footnote }) => {
+            const selected = key === selectedKey;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                onClick={() => onSelect?.(card, key)}
+                style={{
+                  display: "block", width: "100%", padding: 0, border: "none",
+                  background: "transparent", cursor: "pointer", textAlign: "left",
+                }}
+              >
+                <CashflowCard
+                  card={card}
+                  kind={kind}
+                  fields={fields}
+                  badge={badge}
+                  footnote={footnote}
+                  selected={selected}
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

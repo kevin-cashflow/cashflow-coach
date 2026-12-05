@@ -16,8 +16,8 @@ export default function GatePasswordDialog({ gateType, onSuccess, onCancel }) {
   const [error, setError] = useState("");
 
   const titles = {
-    contest: "🏆 대회 모드 참가",
-    debrief: "📊 AI 분석 기능 잠금 해제",
+    contest: " 대회 모드 참가",
+    debrief: " AI 분석 기능 잠금 해제",
   };
 
   const descriptions = {
@@ -105,7 +105,7 @@ export default function GatePasswordDialog({ gateType, onSuccess, onCancel }) {
             marginBottom: 6,
           }}
         >
-          🔒 LOCKED
+           LOCKED
         </div>
         <h2
           style={{
@@ -166,7 +166,7 @@ export default function GatePasswordDialog({ gateType, onSuccess, onCancel }) {
               marginBottom: 14,
             }}
           >
-            ❌ {error}
+             {error}
           </div>
         )}
 
@@ -222,7 +222,7 @@ export default function GatePasswordDialog({ gateType, onSuccess, onCancel }) {
             lineHeight: 1.5,
           }}
         >
-          💡 한 번 입력하면 로그아웃 전까지 다시 입력하지 않아도 됩니다.
+           한 번 입력하면 로그아웃 전까지 다시 입력하지 않아도 됩니다.
         </div>
       </div>
     </div>

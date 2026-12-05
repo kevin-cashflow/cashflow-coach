@@ -17,6 +17,8 @@ import AdminPanel from "./AdminPanel";
 import ProfileTab from "./ProfileTab";
 import CoachBadge from "./CoachBadge";
 import { Illustration, BrandMark } from "./Illustration";
+import { Doodle, DoodleText, DiceFace, CellDoodle, INK, stripEmoji } from "./Drawings";
+import { CardPicker } from "./CardPicker";
 import { saveEternalDebrief } from "./eternalStorage";
 import { 
   saveGameSession, 
@@ -367,7 +369,7 @@ function InAppBrowserWarning() {
       zIndex: 100,
     }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-        <div style={{ fontSize: 24 }}>⚠️</div>
+        <div style={{ fontSize: 24 }}><Doodle name="warning" size={24} /></div>
         <div style={{ flex: 1, fontSize: 13, lineHeight: 1.5 }}>
           <div style={{ fontWeight: 700, color: "#BC841B", marginBottom: 4 }}>
             {info.browserName} 인앱 브라우저 사용 중 - 데이터 손실 위험!
@@ -701,7 +703,7 @@ export function ShareButtonGroup({ context = "Share", shareData, kakaoTemplate }
   const handleKakao = async () => {
     const kakaoKey = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
     if (!kakaoKey) {
-      alert("⚠️ 카카오톡 공유가 아직 설정되지 않았습니다.");
+      alert(" 카카오톡 공유가 아직 설정되지 않았습니다.");
       return;
     }
     const url = await ensureShareUrl();
@@ -763,7 +765,7 @@ export function ShareButtonGroup({ context = "Share", shareData, kakaoTemplate }
         fontSize: 10, color: "var(--text-3)", marginBottom: 8, textAlign: "center",
         lineHeight: 1.5,
       }}>
-        💡 카카오톡 공유는 일부 환경에서 클릭이 막힐 수 있어요.
+         카카오톡 공유는 일부 환경에서 클릭이 막힐 수 있어요.
         <br />가장 확실한 방법은 <strong style={{ color: "#8C6412" }}>링크 복사</strong>입니다.
       </div>
 
@@ -783,7 +785,7 @@ export function ShareButtonGroup({ context = "Share", shareData, kakaoTemplate }
           transition: "all 0.2s",
         }}
       >
-        <span style={{ fontSize: 16 }}>{generating ? "⏳" : copied ? "✅" : "🔗"}</span>
+        <span style={{ fontSize: 16 }}>{generating ? "" : copied ? "" : ""}</span>
         <span>
           {generating ? "공유 링크 만드는 중..." :
            copied ? "복사 완료! (어디든 붙여넣기)" :
@@ -806,7 +808,7 @@ export function ShareButtonGroup({ context = "Share", shareData, kakaoTemplate }
             display: "flex", alignItems: "center", justifyContent: "center", gap: 4,
           }}
         >
-          <span style={{ fontSize: 12 }}>💬</span>
+          <span style={{ fontSize: 12 }}><Doodle name="chat" size={12} /></span>
           <span>카카오톡</span>
         </button>
 
@@ -824,7 +826,7 @@ export function ShareButtonGroup({ context = "Share", shareData, kakaoTemplate }
               display: "flex", alignItems: "center", justifyContent: "center", gap: 4,
             }}
           >
-            <span style={{ fontSize: 12 }}>📤</span>
+            <span style={{ fontSize: 12 }}><Doodle name="share" size={12} /></span>
             <span>다른 앱</span>
           </button>
         )}
@@ -858,13 +860,13 @@ export function ShareButtonGroup({ context = "Share", shareData, kakaoTemplate }
 
 const BOARD = [];
 for (let i = 1; i <= 24; i++) {
-  if (i % 2 === 1) BOARD.push({ pos: i, type: "OPPORTUNITY", label: "기회", icon: "🎯", color: "#2E7D63" });
-  else if (i === 2 || i === 10 || i === 18) BOARD.push({ pos: i, type: "DOODAD", label: "두대드", icon: "🛍️", color: "#B44C7B" });
-  else if (i === 4) BOARD.push({ pos: i, type: "CHARITY", label: "기부", icon: "🤝", color: "#6B5AA6" });
-  else if (i === 12) BOARD.push({ pos: i, type: "BABY", label: "베이비", icon: "👶", color: "#2F7C97" });
-  else if (i === 20) BOARD.push({ pos: i, type: "DOWNSIZED", label: "다운사이즈", icon: "⬇️", color: "#C0392B" });
-  else if (i === 8 || i === 16 || i === 24) BOARD.push({ pos: i, type: "MARKET", label: "마켓", icon: "📊", color: "#3A6EA5" });
-  else if (i === 6 || i === 14 || i === 22) BOARD.push({ pos: i, type: "PAYDAY", label: "페이데이", icon: "💰", color: "#A87C0C" });
+  if (i % 2 === 1) BOARD.push({ pos: i, type: "OPPORTUNITY", label: "기회", icon: "", color: "#2E7D63" });
+  else if (i === 2 || i === 10 || i === 18) BOARD.push({ pos: i, type: "DOODAD", label: "두대드", icon: "", color: "#B44C7B" });
+  else if (i === 4) BOARD.push({ pos: i, type: "CHARITY", label: "기부", icon: "", color: "#6B5AA6" });
+  else if (i === 12) BOARD.push({ pos: i, type: "BABY", label: "베이비", icon: "", color: "#2F7C97" });
+  else if (i === 20) BOARD.push({ pos: i, type: "DOWNSIZED", label: "다운사이즈", icon: "", color: "#C0392B" });
+  else if (i === 8 || i === 16 || i === 24) BOARD.push({ pos: i, type: "MARKET", label: "마켓", icon: "", color: "#3A6EA5" });
+  else if (i === 6 || i === 14 || i === 22) BOARD.push({ pos: i, type: "PAYDAY", label: "페이데이", icon: "", color: "#A87C0C" });
 }
 
 /* ═══════════════════════════════════════════════════
@@ -1517,11 +1519,11 @@ const buildCardOptionLabel = (c, maxDescLen = 35) => {
   const loanNum = (priceNum > 0 && downNum > 0) ? priceNum - downNum : 0;
   const parts = [desc];
   // 이모지 + 수치 (있는 것만)
-  if (priceNum > 0) parts.push(`💰${_numFmt.format(priceNum)}`);
-  if (loanNum > 0) parts.push(`🏦${_numFmt.format(loanNum)}`);
-  if (downNum > 0) parts.push(`💵${_numFmt.format(downNum)}`);
-  if (c.cf) parts.push(`📊${c.cf}`);
-  if (c.roi) parts.push(`📈${c.roi}`);
+  if (priceNum > 0) parts.push(`${_numFmt.format(priceNum)}`);
+  if (loanNum > 0) parts.push(`${_numFmt.format(loanNum)}`);
+  if (downNum > 0) parts.push(`${_numFmt.format(downNum)}`);
+  if (c.cf) parts.push(`${c.cf}`);
+  if (c.roi) parts.push(`${c.roi}`);
   if (c.sell) parts.push(`매각:${c.sell}`);
   if (c.special) parts.push(`[${c.special}]`);
   if (c.amount) parts.push(c.amount);
@@ -1651,7 +1653,7 @@ function simulate(totalTurns, deckKey) {
       const canSell = canSellForMarket(otherMarketCard);
       const otherEntry = {
         turn, dice: [0], total: 0, pos: 0,
-        cell: { pos: 0, type: "MARKET", label: "타인 마켓", icon: "👥", color: "#6B5AA6" },
+        cell: { pos: 0, type: "MARKET", label: "타인 마켓", icon: "", color: "#6B5AA6" },
         card: otherMarketCard, dealType: "타인MARKET",
         isOtherMarket: true,
         sold: canSell,
@@ -1920,7 +1922,7 @@ const DiceSpinner = memo(function DiceSpinner({ message = "로딩 중...", subMe
           marginBottom: size === "sm" ? 6 : 10,
           display: "inline-block",
           animation: "cfSpin 1s linear infinite",
-        }}>🎲</div>
+        }}><Doodle name="dice" size={13} /></div>
       )}
       <style>{`@keyframes cfSpin { to { transform: rotate(360deg) } }`}</style>
       <p style={{ fontSize: msgSize, color: "var(--text-2)", margin: 0, fontWeight: 600 }}>{message}</p>
@@ -1967,7 +1969,7 @@ const BankLoanUI = memo(function BankLoanUI({ shortage, bankLoan, monthlyCF, cur
 
   return (
     <div style={{ padding: "12px", background: "var(--surface-2)" }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: "#B87A14", marginBottom: 8 }}>🏦 은행 대출</div>
+      <div style={{ fontSize: 11, fontWeight: 700, color: "#B87A14", marginBottom: 8 }}><Doodle name="bank" size={11} /> 은행 대출</div>
       <p style={{ fontSize: 10, color: "var(--text-3)", margin: "0 0 4px" }}>
         $1,000 단위 · 월 10% 이자 · 부족금액 ${fmtNum(shortage)}
       </p>
@@ -2012,12 +2014,12 @@ const BankLoanUI = memo(function BankLoanUI({ shortage, bankLoan, monthlyCF, cur
             width: "100%", padding: "10px", borderRadius: 8, border: "none", cursor: (loanAmount >= 1000 && loanAmount <= maxLoan) ? "pointer" : "default",
             background: (loanAmount >= 1000 && loanAmount <= maxLoan) ? "#B87A14" : "var(--border)", color: (loanAmount >= 1000 && loanAmount <= maxLoan) ? "#000" : "var(--text-3b)", fontSize: 12, fontWeight: 800,
           }}>
-            🏦 ${fmtNum(loanAmount)} 대출 실행 (월 −${fmtNum(monthlyInterest)})
+             ${fmtNum(loanAmount)} 대출 실행 (월 −${fmtNum(monthlyInterest)})
           </button>
         </>
       ) : (
         <div style={{ padding: "10px 12px", borderRadius: 8, background: "#C0392B15", border: "1px solid #C0392B30" }}>
-          <p style={{ fontSize: 11, color: "#B4574A", margin: 0, fontWeight: 600 }}>⚠️ 대출 불가</p>
+          <p style={{ fontSize: 11, color: "#B4574A", margin: 0, fontWeight: 600 }}><Doodle name="warning" size={11} /> 대출 불가</p>
           <p style={{ fontSize: 10, color: "var(--text-2)", margin: "4px 0 0" }}>
             월별 현금흐름(${fmtNum(monthlyCF)})에서 기존 이자(${fmtNum(currentInterest)})를 차감하면 여유가 ${fmtNum(remainingCF)}입니다. 추가 대출의 월 이자를 감당할 수 없습니다.
           </p>
@@ -2055,21 +2057,32 @@ const TurnRow = memo(function TurnRow({ t, i, isSub, onEdit, onDelete }) {
     : isDebtRepay ? "PAYDAY"
     : t.cellType;
   const cc = CELL_COLORS[colorKey] || CELL_COLORS.OPPORTUNITY;
-  const specialLabel = isPaydayPass ? "💰 PayDay 통과"
-    : isDownRest ? "⬇️ 다운사이즈 휴식"
-    : isStockSell ? `📈 주식 매각 — ${t.card?.sub || ""}`
-    : isExtSell ? `🏠 외부 매도 — ${t.card?.sub || ""}`
-    : isExtraLoan ? (t.action === "repay" ? "🏦 은행 대출 상환" : "🏦 은행 대출 받기")
-    : isExtraSplit ? `📈 증자/감자 (타인카드) — ${t.card?.sub || ""}`
-    : isExtraWipe ? "📉 전 주식 상장폐지"
+  const specialLabel = isPaydayPass ? " PayDay 통과"
+    : isDownRest ? " 다운사이즈 휴식"
+    : isStockSell ? ` 주식 매각 — ${t.card?.sub || ""}`
+    : isExtSell ? ` 외부 매도 — ${t.card?.sub || ""}`
+    : isExtraLoan ? (t.action === "repay" ? " 은행 대출 상환" : " 은행 대출 받기")
+    : isExtraSplit ? ` 증자/감자 (타인카드) — ${t.card?.sub || ""}`
+    : isExtraWipe ? " 전 주식 상장폐지"
     : isExtraBuy ? (t._forfeited || t.action === "forfeit"
-        ? `💸 권리금 포기 — ${t._assetName || t.card?.sub || ""} (권리금만 지불)`
-        : `💼 권리금 인수 — ${t._assetName || t.card?.sub || ""}`)
-    : isExtraCash ? `💵 현금 보정 — ${t.card?.sub || ""}`
-    : isDebtRepay ? `💵 직업 부채 상환 — ${t._debtLabel || t.card?.sub || ""}`
+        ? ` 권리금 포기 — ${t._assetName || t.card?.sub || ""} (권리금만 지불)`
+        : ` 권리금 인수 — ${t._assetName || t.card?.sub || ""}`)
+    : isExtraCash ? ` 현금 보정 — ${t.card?.sub || ""}`
+    : isDebtRepay ? ` 직업 부채 상환 — ${t._debtLabel || t.card?.sub || ""}`
     : null;
   const isSpecial = isPaydayPass || isDownRest;
   const isExtraType = isExtraLoan || isExtraSplit || isExtraWipe || isExtraBuy || isExtraCash || isDebtRepay;
+  const entryIcon = isPaydayPass ? "money-bag"
+    : isDownRest ? "arrow-down"
+    : isStockSell ? "chart-up"
+    : isExtSell ? "chart-bars"
+    : isExtraLoan ? "bank"
+    : isExtraSplit ? "chart-up"
+    : isExtraWipe ? "chart-down"
+    : isExtraBuy ? "briefcase"
+    : isExtraCash ? "cash"
+    : isDebtRepay ? "cash"
+    : null;
   const padding = isSub ? "6px 10px" : "10px 12px";
   const radius = isSub ? 8 : 10;
   const bg = isPaydayPass ? "#8A621220"
@@ -2089,13 +2102,16 @@ const TurnRow = memo(function TurnRow({ t, i, isSub, onEdit, onDelete }) {
           ) : (
             <span style={{ fontSize: 11, color: "var(--text-3b)", marginRight: 2 }}>↳</span>
           )}
+          <span style={{ display: "inline-flex", alignItems: "center" }}>
+            {entryIcon ? <Doodle name={entryIcon} size={13} tone={cc.text} /> : <CellDoodle type={t.cellType} size={13} tone={cc.text} />}
+          </span>
           {!isSpecial && !isStockSell && !isExtSell && !isExtraType && t.dice > 0 && t.boardPos > 0 && (() => {
             const fromPos = ((t.boardPos - t.dice - 1 + 24) % 24) + 1;
             const fromLabel = BOARD[fromPos - 1]?.label || "";
             const toLabel = BOARD[t.boardPos - 1]?.label || "";
             return (
               <span style={{ fontSize: 9, color: "var(--text-3b)", fontFamily: "monospace" }}>
-                {fromLabel}(칸{fromPos})<span style={{ color: "var(--text-3b)" }}>→</span>🎲{t.dice}<span style={{ color: "var(--text-3b)" }}>→</span>{toLabel}(칸{t.boardPos})
+                {fromLabel}(칸{fromPos})<span style={{ color: "var(--text-3b)" }}>→</span>{t.dice}<span style={{ color: "var(--text-3b)" }}>→</span>{toLabel}(칸{t.boardPos})
               </span>
             );
           })()}
@@ -2105,10 +2121,10 @@ const TurnRow = memo(function TurnRow({ t, i, isSub, onEdit, onDelete }) {
             </span>
           )}
           <span style={{ fontSize: isSub ? 10 : 11, color: cc.text }}>
-            {specialLabel || (t.card?.sub || t.cellType)}
+            {(specialLabel || "").trim() || (t.card?.sub || t.cellType)}
           </span>
           {t.shares > 0 && <span style={{ fontSize: 9, color: "var(--text-2)" }}>{t.shares}주</span>}
-          {t.time != null && <span style={{ fontSize: 9, color: "#B87A14", marginLeft: 4 }}>⏱{fmtTime(t.time)}</span>}
+          {t.time != null && <span style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: 9, color: "#B87A14", marginLeft: 4 }}><Doodle name="timer" size={11} tone="#B87A14" />{fmtTime(t.time)}</span>}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           
@@ -2124,7 +2140,7 @@ const TurnRow = memo(function TurnRow({ t, i, isSub, onEdit, onDelete }) {
               background: "#2F5F8F40", color: "#4A76A0", cursor: "pointer",
               fontSize: 10, fontWeight: 700,
             }}
-          >✏️</button>
+          ><Doodle name="pen" size={13} /></button>
           <button
             onClick={() => onDelete(i, isSub, t.turn)}
             title="이 항목 삭제"
@@ -2133,13 +2149,13 @@ const TurnRow = memo(function TurnRow({ t, i, isSub, onEdit, onDelete }) {
               background: "#9E443640", color: "#B4574A", cursor: "pointer",
               fontSize: 10, fontWeight: 700,
             }}
-          >🗑️</button>
+          ><Doodle name="trash" size={13} /></button>
         </div>
       </div>
       {(t.transaction || t.cashSnapshot != null) && (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4, paddingTop: 4, borderTop: `1px solid ${cc.border}15` }}>
           {t.transaction && <span style={{ fontSize: 9, color: "var(--text-3)", flex: 1 }}>{t.transaction}</span>}
-          {t.cashSnapshot != null && <span style={{ fontSize: 10, fontWeight: 700, color: t.cashSnapshot >= 0 ? "#8C6412" : "#B4574A" }}>💰${fmtNum(t.cashSnapshot)}</span>}
+          {t.cashSnapshot != null && <span style={{ fontSize: 10, fontWeight: 700, color: t.cashSnapshot >= 0 ? "#8C6412" : "#B4574A" }}>${fmtNum(t.cashSnapshot)}</span>}
         </div>
       )}
     </div>
@@ -2313,14 +2329,14 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
         <>
           {isStockBuy ? (
             <>
-              {numField("매수 주식 수량", shares, setShares, "📊")}
-              {numField("주당 가격 ($)", pricePerShare, setPricePerShare, "💵")}
+              {numField("매수 주식 수량", shares, setShares, "")}
+              {numField("주당 가격 ($)", pricePerShare, setPricePerShare, "")}
             </>
           ) : (
             <>
-              {numField("착수금 ($)", buyCost, setBuyCost, "💵")}
-              {numField("은행 대출 ($)", loan, setLoan, "🏦")}
-              {numField("월 현금흐름 ($)", cf, setCf, "📊")}
+              {numField("착수금 ($)", buyCost, setBuyCost, "")}
+              {numField("은행 대출 ($)", loan, setLoan, "")}
+              {numField("월 현금흐름 ($)", cf, setCf, "")}
             </>
           )}
         </>
@@ -2329,21 +2345,21 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
     if (ct === "OPPORTUNITY" && action === "sell") {
       return (
         <>
-          {numField("매각 수량", shares, setShares, "📊")}
-          {numField("매각가 ($/주)", sellPrice, setSellPrice, "💵")}
+          {numField("매각 수량", shares, setShares, "")}
+          {numField("매각가 ($/주)", sellPrice, setSellPrice, "")}
         </>
       );
     }
     if (ct === "STOCK_SELL") {
       return (
         <>
-          {numField("매각 수량", shares, setShares, "📊")}
-          {numField("매각가 ($/주)", sellPrice, setSellPrice, "💵")}
+          {numField("매각 수량", shares, setShares, "")}
+          {numField("매각가 ($/주)", sellPrice, setSellPrice, "")}
         </>
       );
     }
     if (ct === "EXT_SELL") {
-      return numField("매각가 ($)", sellPrice, setSellPrice, "💵");
+      return numField("매각가 ($)", sellPrice, setSellPrice, "");
     }
     if (ct === "MARKET" && action === "sell") {
       // 🆕 카드의 고정 매각가는 수정 불가 (읽기 전용 표시)
@@ -2351,7 +2367,7 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
       return (
         <div style={{ padding: "8px 10px", borderRadius: 8, background: "#B87A1410", border: "1px solid #B87A1430" }}>
           <div style={{ fontSize: 10, color: "#8C6412", fontWeight: 700, marginBottom: 2 }}>
-            📋 카드 고정 매각가 (수정 불가)
+             카드 고정 매각가 (수정 불가)
           </div>
           <div style={{ fontSize: 14, color: "#8C6412", fontWeight: 800 }}>
             ${fmtNum(cardFixed)}
@@ -2360,27 +2376,27 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
       );
     }
     if (ct === "MARKET" && action === "damage") {
-      return numField("손상 지불액 ($)", damageAmount, setDamageAmount, "💥");
+      return numField("손상 지불액 ($)", damageAmount, setDamageAmount, "");
     }
     if (ct === "DOODAD") {
-      return numField("지출 금액 ($)", cost, setCost, "💸");
+      return numField("지출 금액 ($)", cost, setCost, "");
     }
     if (ct === "EXTRA_LOAN") {
-      return numField(turn.action === "repay" ? "상환 금액 ($)" : "대출 금액 ($)", loanAmount, setLoanAmount, "🏦");
+      return numField(turn.action === "repay" ? "상환 금액 ($)" : "대출 금액 ($)", loanAmount, setLoanAmount, "");
     }
     if (ct === "EXTRA_CASH") {
-      return numField("보정 금액 ($, 양수=입금)", cashAmount, setCashAmount, "💵");
+      return numField("보정 금액 ($, 양수=입금)", cashAmount, setCashAmount, "");
     }
     if (ct === "EXTRA_SPLIT") {
-      return numField("배율 (2=증자, 0.5=감자)", multiplier, setMultiplier, "📈");
+      return numField("배율 (2=증자, 0.5=감자)", multiplier, setMultiplier, "");
     }
     if (ct === "EXTRA_BUY") {
       return (
         <>
-          {numField("권리금 ($)", deposit, setDeposit, "💼")}
-          {numField("착수금 ($)", buyCost, setBuyCost, "💵")}
-          {numField("월 현금흐름 ($)", cf, setCf, "📊")}
-          {numField("은행 대출 ($)", loan, setLoan, "🏦")}
+          {numField("권리금 ($)", deposit, setDeposit, "")}
+          {numField("착수금 ($)", buyCost, setBuyCost, "")}
+          {numField("월 현금흐름 ($)", cf, setCf, "")}
+          {numField("은행 대출 ($)", loan, setLoan, "")}
         </>
       );
     }
@@ -2391,7 +2407,7 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
           이 턴({ct})은 숫자 필드 편집이 불필요합니다.
         </p>
         <p style={{ fontSize: 10, color: "var(--text-2)", margin: "4px 0 0" }}>
-          메모만 수정할 수 있습니다. 삭제하려면 ❌ 취소 후 🗑️ 삭제 버튼을 사용하세요.
+          메모만 수정할 수 있습니다. 삭제하려면 취소 후 삭제 버튼을 사용하세요.
         </p>
       </div>
     );
@@ -2410,13 +2426,13 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
       }} onClick={e => e.stopPropagation()}>
         <div style={{ marginBottom: 16 }}>
           <h2 style={{ fontSize: 16, fontWeight: 900, color: "var(--text-1)", margin: 0 }}>
-            ✏️ T{turn.turn} 턴 편집
+             T{turn.turn} 턴 편집
           </h2>
           <p style={{ fontSize: 10, color: "var(--text-2)", margin: "4px 0 0" }}>
             턴 타입: {ct} {action ? `· ${action}` : ""}
           </p>
           <p style={{ fontSize: 10, color: "var(--text-3)", margin: "8px 0 0", padding: "6px 10px", borderRadius: 6, background: "#3A6EA515", border: "1px solid #3A6EA530" }}>
-            ℹ️ 숫자를 바꾸면 현금·자산·대출이 자동 재계산됩니다.
+            ℹ 숫자를 바꾸면 현금·자산·대출이 자동 재계산됩니다.
           </p>
         </div>
 
@@ -2424,7 +2440,7 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
 
         {/* 메모 (transaction) 공통 편집 */}
         <div style={{ marginTop: 10, marginBottom: 16 }}>
-          <label style={{ fontSize: 10, color: "var(--text-3)", display: "block", marginBottom: 4, fontWeight: 600 }}>📝 메모 (기록 설명)</label>
+          <label style={{ fontSize: 10, color: "var(--text-3)", display: "block", marginBottom: 4, fontWeight: 600 }}><Doodle name="memo" size={10} /> 메모 (기록 설명)</label>
           <textarea
             value={transaction}
             onChange={e => setTransaction(e.target.value)}
@@ -2441,11 +2457,11 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
           <button onClick={onClose} style={{
             flex: 1, padding: "10px", borderRadius: 8, border: "1px solid var(--border)",
             background: "transparent", color: "var(--text-3)", fontSize: 12, fontWeight: 700, cursor: "pointer",
-          }}>❌ 취소</button>
+          }}><Doodle name="cross" size={13} /> 취소</button>
           <button onClick={handleSave} style={{
             flex: 2, padding: "10px", borderRadius: 8, border: "none",
             background: "#3A6EA5", color: "#fff", fontSize: 13, fontWeight: 800, cursor: "pointer",
-          }}>💾 저장 (자동 재계산)</button>
+          }}><Doodle name="save" size={13} /> 저장 (자동 재계산)</button>
         </div>
       </div>
     </div>
@@ -2467,6 +2483,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
   const [cellType, setCellType] = useState("");
   const [dealType, setDealType] = useState("deal1");
   const [selectedCard, setSelectedCard] = useState(null);
+  const [selectedCardKey, setSelectedCardKey] = useState(null); // 덱 안 카드의 고유 키 (중복 배제·되돌리기용)
   const [action, setAction] = useState(null);
   const [shares, setShares] = useState("");
   const [sellPriceInput, setSellPriceInput] = useState(0);
@@ -2476,7 +2493,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
   const [debtCardPayment, setDebtCardPayment] = useState(null);
   const [gameEnded, setGameEnded] = useState(false); // 쥐경주 탈출 시 true
   const [gameSaved, setGameSaved] = useState(false); // 게임 저장 완료 시 true (디브리핑 버튼 활성화 조건)
-  const [savedGameKey, setSavedGameKey] = useState(null); // 🆕 저장된 게임 key (analysis 저장용)
+  const [savedGameKey, setSavedGameKey] = useState(null); // 저장된 게임 key (analysis 저장용)
   const [gameSaving, setGameSaving] = useState(false); // 저장 버튼 클릭 후 응답 대기 중
   const [playSessionId, setPlaySessionId] = useState(null); // 후기 버튼용 세션 ID
   // 초기 대출 (job 선택 시점의 옵션 — turnLog 바깥 상태로 유지)
@@ -2486,13 +2503,21 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
   const [startTime, setStartTime] = useState(null);
   const [elapsed, setElapsed] = useState(0); // 초 단위
 
+  // ─── 되돌리기(Undo) ──────────────────────────────
+  // 턴을 잘못 입력했을 때 직전 상태로 되돌린다.
+  // 스냅샷에는 위치·턴 수·이벤트 로그와 그로부터 파생되는 모든 재무 상태가 포함된다.
+  const [undoStack, setUndoStack] = useState([]);
+  const [undoNotice, setUndoNotice] = useState(null);
+  const [dicePair, setDicePair] = useState([null, null]); // 기부 후 주사위 2개 모드
+  const undoTimerRef = useRef(null);
+
   // 🆕 미저장 상태에서 페이지 떠나려 할 때 경고 (5턴 이상 진행 시)
   // 자동 저장(gameSession)이 있어도 영구 저장(window.storage)이 안 되어 있으면
   // 디브리핑/페르소나 진단/PDF가 모두 막히므로, 사용자에게 저장을 환기시킴
   useEffect(() => {
     if (gameSaved || turnLog.length < 5) return;
     const handleBeforeUnload = (e) => {
-      const message = "💾 게임 저장 안 됨!\n\n진행 중인 게임이 있습니다. '게임 저장' 버튼을 누르지 않으면 디브리핑/PDF/페르소나 진단을 받을 수 없어요.\n\n정말 떠나시겠습니까?";
+      const message = " 게임 저장 안 됨!\n\n진행 중인 게임이 있습니다. '게임 저장' 버튼을 누르지 않으면 디브리핑/PDF/페르소나 진단을 받을 수 없어요.\n\n정말 떠나시겠습니까?";
       e.preventDefault();
       e.returnValue = message;
       return message;
@@ -2531,6 +2556,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
   const [extraBuyCategory, setExtraBuyCategory] = useState(null); // "부동산"|"사업"|null
   const [extraBuySubtype, setExtraBuySubtype] = useState(null);
   const [extraBuySelectedCard, setExtraBuySelectedCard] = useState(null);
+  const [extraBuySelectedKey, setExtraBuySelectedKey] = useState(null);
   // 권리금 인수 2단계 전환 (Step 1: 권리금 입력 / Step 2: 구매-포기 결정)
   const [extraBuyStep, setExtraBuyStep] = useState(1);     // 1 | 2
   const [extraBuyDeposit, setExtraBuyDeposit] = useState(0);  // Step 2로 넘어갈 때 지불한 권리금 저장
@@ -2585,9 +2611,156 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
   const passiveIncome = totalCF;
   const escaped = totalCF > totalExpense;
 
+  // ═════════════════════════════════════════════════
+  // ↶ 되돌리기(Undo) — 턴 진행 전 상태 스냅샷
+  // ═════════════════════════════════════════════════
+  // 현금·수입/지출·자산/부채는 모두 turnLog에서 파생되므로
+  // turnLog와 입력 UI 상태를 함께 스냅샷하면 한 번에 정확히 원복된다.
+  const UNDO_LIMIT = 30;
+
+  const buildSnapshot = () => ({
+    turnLog, currentTurn, boardPos, diceInput, diceConfirmed, passedPaydays, cellType, dealType,
+    selectedCard, action, shares, sellPriceInput, rightsPrice, debtCardPayment, initialLoan,
+    selectedCardKey,
+    gameEnded, gameSaved, savedGameKey, viewTab, cardCategory, cardSubtype, marketCategory, marketSubtype,
+    extraBuyStep, extraBuyDeposit, extraBuyExtraLoan, extraBuyCategory, extraBuySubtype, extraBuySelectedCard, extraBuySelectedKey,
+    reSellIdx, reSellPrice, stockSellQty, stockSellPrice, dicePair,
+  });
+
+  const pushUndo = (label = "직전 동작") => {
+    // 저장까지 끝난 게임은 기록이 확정되므로 되돌리지 않는다.
+    if (gameSaved) return;
+    const snap = { ...buildSnapshot(), label, at: Date.now() };
+    setUndoStack(prev =>
+      prev.length >= UNDO_LIMIT ? [...prev.slice(prev.length - UNDO_LIMIT + 1), snap] : [...prev, snap]
+    );
+  };
+
+  const showUndoNotice = (msg) => {
+    setUndoNotice(msg);
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    undoTimerRef.current = setTimeout(() => setUndoNotice(null), 3200);
+  };
+
+  const applySnapshot = (snap) => {
+    if (!snap) return;
+    setTurnLog(snap.turnLog || []);
+    setCurrentTurn(snap.currentTurn || 1);
+    setBoardPos(snap.boardPos ?? 0);
+    setDiceInput(snap.diceInput || "");
+    setDiceConfirmed(!!snap.diceConfirmed);
+    setPassedPaydays(snap.passedPaydays || 0);
+    setCellType(snap.cellType || "");
+    setDealType(snap.dealType || "deal1");
+    setSelectedCard(snap.selectedCard || null);
+    setSelectedCardKey(snap.selectedCardKey || null);
+    setAction(snap.action ?? null);
+    setShares(snap.shares || "");
+    setSellPriceInput(snap.sellPriceInput || 0);
+    setRightsPrice(snap.rightsPrice || 0);
+    setDebtCardPayment(snap.debtCardPayment ?? null);
+    setInitialLoan(snap.initialLoan || 0);
+    setGameEnded(!!snap.gameEnded);
+    setGameSaved(!!snap.gameSaved);
+    setSavedGameKey(snap.savedGameKey || null);
+    setViewTab(snap.viewTab || "input");
+    setCardCategory(snap.cardCategory || null);
+    setCardSubtype(snap.cardSubtype || null);
+    setMarketCategory(snap.marketCategory || null);
+    setMarketSubtype(snap.marketSubtype || null);
+    setExtraBuyStep(snap.extraBuyStep || 1);
+    setExtraBuyDeposit(snap.extraBuyDeposit || 0);
+    setExtraBuyExtraLoan(snap.extraBuyExtraLoan || 0);
+    setExtraBuyCategory(snap.extraBuyCategory || null);
+    setExtraBuySubtype(snap.extraBuySubtype || null);
+    setExtraBuySelectedCard(snap.extraBuySelectedCard || null);
+    setExtraBuySelectedKey(snap.extraBuySelectedKey || null);
+    setReSellIdx(snap.reSellIdx || 0);
+    setReSellPrice(snap.reSellPrice || "");
+    setStockSellQty(snap.stockSellQty || {});
+    setStockSellPrice(snap.stockSellPrice || {});
+    setDicePair(snap.dicePair || [null, null]);
+
+    // 자동 저장 상태도 함께 맞춘다. 턴이 하나도 안 남으면 진행 세션을 지운다.
+    if ((snap.turnLog || []).length === 0) {
+      try { deleteGameSession(authUser?.id); } catch (e) { /* noop */ }
+      try { clearLocalGameSession(); } catch (e) { /* noop */ }
+    }
+  };
+
+  const canUndo = undoStack.length > 0 && !gameSaved;
+
+  const handleUndo = () => {
+    if (!canUndo) return;
+    const snap = undoStack[undoStack.length - 1];
+    applySnapshot(snap);
+    setUndoStack(prev => prev.slice(0, -1));
+    showUndoNotice(`${snap.label} 되돌림 · T${snap.currentTurn}(으)로 복귀`);
+  };
+
   const cardList = useMemo(() => 
     cellType === "OPPORTUNITY" ? (dealType === "deal1" ? deck.deal1 : deck.deal2) : cellType === "MARKET" ? deck.market : cellType === "DOODAD" ? deck.doodad : []
   , [cellType, dealType, deck]);
+
+  // ── 덱 카드 키 · 이미 뽑힌 카드 ─────────────────────────────
+  // 카드는 덱에 한 장씩만 존재 → 한 번 뽑힌 카드는 다음 선택지에서 빠진다.
+  // turnLog에서 파생하므로 되돌리기(Undo)로 턴을 지우면 카드도 자동으로 덱에 돌아온다.
+  const cardSource = cellType === "OPPORTUNITY" ? (dealType === "deal1" ? "d1" : "d2")
+    : cellType === "MARKET" ? "mk" : cellType === "DOODAD" ? "dd" : "";
+  const cardKeyAt = (c, src = cardSource, list = cardList) => {
+    const idx = list.indexOf(c);
+    return idx >= 0 && src ? `${src}#${idx}` : null;
+  };
+  const usedCardKeys = useMemo(
+    () => new Set(turnLog.map(t => t._cardKey).filter(Boolean)),
+    [turnLog]
+  );
+
+  // 카드에 보여줄 재무 정보 (실제 보드게임 카드의 2열 정보칸)
+  const cardFieldsFor = (card, type = cellType) => {
+    if (!card) return [];
+    const fields = [];
+    if (type === "OPPORTUNITY") {
+      if (isStock(card)) {
+        if (card.price) fields.push({ label: "주당 가격", value: String(card.price) });
+        if (card.cf) fields.push({ label: "현금흐름", value: String(card.cf) });
+        return fields;
+      }
+      const price = parseNum(card.price);
+      const down = extractDown(card);
+      const cf = parseNumNeg(card.cf);
+      if (price > 0) fields.push({ label: "가 격", value: `$${fmtNum(price)}` });
+      if (price > 0 || down > 0) {
+        fields.push({ label: "착수금", value: `$${fmtNum(down)}` });
+        fields.push({ label: "은행융자", value: `$${fmtNum(Math.max(0, price - down))}` });
+      }
+      if (cf !== 0) fields.push({ label: "현금흐름", value: `${cf > 0 ? "+" : "-"}$${fmtNum(Math.abs(cf))}`, tone: cf >= 0 ? "#2C5540" : "#8A3A4E" });
+      else if (card.cf) fields.push({ label: "현금흐름", value: String(card.cf) });
+      if (card.roi) fields.push({ label: "ROI", value: String(card.roi) });
+      return fields;
+    }
+    if (type === "MARKET") {
+      if (card.sell) fields.push({ label: "매각가", value: String(card.sell) });
+      const m = String(card.desc || "").match(/시장가는?\s*(\$[0-9,]{1,}(?:\s*~\s*\$[0-9,]{1,})?)/);
+      if (m) fields.push({ label: "시장가", value: m[1] });
+      if (card.amount) fields.push({ label: "금액", value: String(card.amount) });
+      return fields;
+    }
+    if (type === "DOODAD") {
+      if (card.amount) fields.push({ label: "지출", value: String(card.amount) });
+      if (RE_DEBT_OPTION_CARD.test(String(card.desc || ""))) fields.push({ label: "결제", value: "현금/부채" });
+      return fields;
+    }
+    return fields;
+  };
+
+  // 아직 안 뽑힌 카드만 (드로다운 단계별)
+  const availableCardOptions = useMemo(() => (
+    cardList
+      .map((c, i) => ({ card: c, key: cardSource ? `${cardSource}#${i}` : `x#${i}` }))
+      .filter(({ key }) => !usedCardKeys.has(key))
+  ), [cardList, cardSource, usedCardKeys]);
+
 
   // ── 기회 카드 드릴다운용 파생 ──
   // 카테고리별 카드 개수 (Step 1 버튼에 표시)
@@ -2672,6 +2845,19 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     return Array.from(seen.values());
   }, [cardList, marketCategory, marketSubtype, cellType]);
 
+  // 카드 선택기 목록 — 이미 뽑힌 카드는 제외
+  const oppAvailableOptions = useMemo(() => (
+    filteredCards
+      .map(c => ({ card: c, key: cardKeyAt(c) }))
+      .filter(x => x.key && !usedCardKeys.has(x.key))
+  ), [filteredCards, usedCardKeys, cardList, cardSource]);
+
+  const marketAvailableOptions = useMemo(() => (
+    filteredMarketCards
+      .map(c => ({ card: c, key: cardKeyAt(c) }))
+      .filter(x => x.key && !usedCardKeys.has(x.key))
+  ), [filteredMarketCards, usedCardKeys, cardList, cardSource]);
+
   // ── 권리금 인수 드릴다운용 파생 ──
   // 카드 풀: SMALL + BIG 전체. 주식/증자감자 제외 (부동산/사업만).
   // 각 카드에 원본 deal 정보를 함께 기록 (서브타입 계산용).
@@ -2720,6 +2906,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     const maxDice = charityTurns > 0 ? 12 : 6;
     if (diceVal < 1 || diceVal > maxDice) return;
 
+    pushUndo(`T${currentTurn} 주사위`);
+
     const oldPos = boardPos;
     const newPos = ((boardPos + diceVal - 1) % 24) + 1;
 
@@ -2744,6 +2932,47 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     setAction(null);
     setShares("");
     setSellPriceInput(0);
+    setDicePair([null, null]);
+  };
+
+  // 주사위 눈금 클릭 — 한 개 모드 / 기부 후 두 개 모드
+  const pickDie = (n, row = 0) => {
+    if (charityTurns > 0) {
+      const next = row === 0 ? [n, dicePair[1]] : [dicePair[0], n];
+      setDicePair(next);
+      setDiceInput(next[0] != null && next[1] != null ? String(next[0] + next[1]) : "");
+    } else {
+      setDicePair([null, null]);
+      setDiceInput(String(n));
+    }
+  };
+
+  // 카드 선택기에서 카드를 탭했을 때
+  const chooseCard = (card, key) => {
+    setSelectedCard(card);
+    setSelectedCardKey(key || null);
+    setShares("");
+    setSellPriceInput(card ? parseNum(card.price) : 0);
+    setRightsPrice(0);
+    setAction(card && isSplitCard(card) ? "split" : null);
+    setDebtCardPayment(card && parseDebtOptionCard(card) ? "debt" : null);
+  };
+
+  // 권리금 인수(딜러 도구)에서 카드 선택
+  const chooseExtraBuyCard = (card, key) => {
+    setExtraBuySelectedCard(card || null);
+    setExtraBuySelectedKey(key || null);
+    if (!card) return;
+    const down = extractDown(card);
+    const price = parseNum(card.price);
+    const cf = parseNumNeg(card.cf);
+    const loan = price > 0 ? price - down : 0;
+    setExtraBuyName(card.sub || "");
+    const depositBase = down > 0 ? down : price;
+    setExtraBuyCost(String(Math.round(depositBase * 0.1)));
+    setExtraBuyCF(String(cf));
+    setExtraBuyLoan(String(loan));
+    setExtraBuyType(classifyCardCategory(card) === "부동산" ? "부동산" : "사업");
   };
 
   const checkSellEligibility = (card) => {
@@ -2892,7 +3121,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     let transaction = "";
     let splitApplied = null; // 무상증자/감자: true=보유중적용, false=미보유해당없음, null=해당없음
     let soldAssetInfo = null; // MARKET 매각 시 실제 매각된 자산 정보 (AI 브리핑용)
-    let extraLoanEntry = null; // 🆕 부채발생 두대드 카드의 별도 대출 entry (옵션 B 선택 시)
+    let extraLoanEntry = null; // 부채발생 두대드 카드의 별도 대출 entry (옵션 B 선택 시)
 
     // ── OPPORTUNITY ──
     if (cellType === "OPPORTUNITY" && action === "buy" && selectedCard) {
@@ -3189,6 +3418,11 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     entry.transaction = transaction;
     entry.splitApplied = splitApplied;
     entry.soldAsset = soldAssetInfo;
+    // 이 카드는 이번 게임에서 사용됨 → 다음 선택지에서 제외된다.
+    // (turnLog에서 파생되므로 뒤로가기로 턴을 지우면 카드도 덱에 복원된다)
+    if (selectedCard) {
+      entry._cardKey = selectedCardKey || cardKeyAt(selectedCard, cardSource, cardList) || undefined;
+    }
 
     // PayDay 통과 기록 (도착 칸 외에 지나간 PayDay)
     const paydayLogs = [];
@@ -3204,12 +3438,14 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       }
     }
 
+    pushUndo(`T${currentTurn} 턴 기록`);
     setTurnLog(prev => [...prev, ...paydayLogs, entry, ...(extraLoanEntry ? [extraLoanEntry] : [])]);
     setCurrentTurn(prev => prev + 1);
     setSelectedCard(null); setAction(null); setShares("");
     setSellPriceInput(0); setRightsPrice(0);
-    setDebtCardPayment(null); // 🆕 부채발생 옵션 리셋
-    setDiceInput(""); setDiceConfirmed(false); setPassedPaydays(0); setCellType("");
+    setDebtCardPayment(null); // 부채발생 옵션 리셋 setDiceInput(""); setDiceConfirmed(false); setPassedPaydays(0); setCellType("");
+    setDicePair([null, null]);
+    setSelectedCardKey(null);
     setDealType("deal1"); setViewTab("input");
     setCardCategory(null); setCardSubtype(null);
     setMarketCategory(null); setMarketSubtype(null);
@@ -3280,14 +3516,14 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     
     const message = isMainTurn
       ? `${label}을 삭제하시겠습니까?\n\n` +
-        `💡 잘못 입력한 턴을 고치는 방법:\n` +
+        ` 잘못 입력한 턴을 고치는 방법:\n` +
         `   1. 이 턴 삭제 → 같은 번호(T${turnNum})로 자동 되돌아감\n` +
         `   2. 올바른 주사위/카드로 다시 입력하면 됨\n\n` +
-        `⚠️ 기록(로그)만 삭제됩니다.\n` +
+        ` 기록(로그)만 삭제됩니다.\n` +
         `현금·자산·대출 등 재무 상태는 자동 재계산됩니다.\n\n` +
         `계속하시겠습니까?`
       : `${label}를 삭제하시겠습니까?\n\n` +
-        `⚠️ 기록(로그)만 삭제됩니다.\n` +
+        ` 기록(로그)만 삭제됩니다.\n` +
         `현금·자산·대출 등 재무 상태는 자동 재계산됩니다.\n\n` +
         `계속하시겠습니까?`;
     
@@ -3307,6 +3543,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     const maxTurn = mainTurns.length > 0 ? Math.max(...mainTurns) : 0;
 
     // 2) turnLog 갱신 (순수 setter)
+    pushUndo("턴 삭제");
     setTurnLog(newLog);
 
     // 3) currentTurn 자동 재계산
@@ -3339,7 +3576,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       setPassedPaydays(0);
       setCardCategory(null); setCardSubtype(null);
       setMarketCategory(null); setMarketSubtype(null);
-      setDebtCardPayment(null); // 🆕 부채발생 옵션도 리셋
+      setDebtCardPayment(null); // 부채발생 옵션도 리셋
       setViewTab("input");  // 입력 탭으로 자동 이동
     }
   }, [turnLog]);
@@ -3384,7 +3621,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       jobData,           // 직무 정보 (월급, 지출, 양육비)
       salary: jobData?.salary || 0,
       passiveIncome,     // 게임 화면 "패시브 인컴" 값 (= totalCF)
-      totalExpense: finalTotalExpense,  // 🆕 부채 상환 반영된 총지출
+      totalExpense: finalTotalExpense, // 부채 상환 반영된 총지출
       totalIncome,       // 월급 + 패시브 인컴
       monthlyCashflow,   // 게임 화면 "월별 현금흐름" 값
       childTotal,        // 양육비 합계
@@ -3702,7 +3939,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             border: "2px solid #3A6EA5",
             textAlign: "center",
           }}>
-            <div style={{ fontSize: 40, marginBottom: 8 }}>🎮</div>
+            <div style={{ fontSize: 40, marginBottom: 8 }}><Doodle name="dice" size={40} /></div>
             <h2 style={{ fontSize: 20, fontWeight: 900, color: "var(--text-1)", margin: "0 0 8px 0" }}>
               진행 중인 게임이 있습니다
             </h2>
@@ -3731,7 +3968,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               </div>
               {pendingRestoreData.is_contest && (
                 <div style={{ fontSize: 12, color: "#B4574A" }}>
-                  🏆 대회 모드
+                   대회 모드
                 </div>
               )}
               {savedAt && (
@@ -3756,7 +3993,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   cursor: "pointer",
                 }}
               >
-                🆕 새로 시작
+                 새로 시작
               </button>
               <button 
                 onClick={handleRestore}
@@ -3772,7 +4009,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   cursor: "pointer",
                 }}
               >
-                ▶️ 이어서 하기
+                ▶ 이어서 하기
               </button>
             </div>
           </div>
@@ -3783,7 +4020,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     return (
       <div>
         <div style={{ textAlign: "center", marginBottom: 20 }}>
-          <div style={{ fontSize: 28, marginBottom: 6 }}>👔</div>
+          <div style={{ fontSize: 28, marginBottom: 6 }}><Doodle name="tie" size={28} /></div>
           <h3 style={{ fontSize: 18, fontWeight: 900, color: "var(--text-1)", margin: 0 }}>직업 선택</h3>
           <p style={{ fontSize: 12, color: "var(--text-2)", marginTop: 4 }}>게임에서 뽑은 직업 카드를 선택하세요</p>
         </div>
@@ -3791,7 +4028,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
         {/* 타이머 토글 — 대회 모드에서는 숨김 + 강제 ON */}
         {!isContestMode && (
           <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 10, marginBottom: 16, padding: "10px 16px", borderRadius: 10, background: "var(--surface)", border: "1px solid var(--border)" }}>
-            <span style={{ fontSize: 12, color: timerOn ? "#B87A14" : "var(--text-3b)" }}>⏱ 시간 측정</span>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, color: timerOn ? "#B87A14" : "var(--text-3b)" }}><Doodle name="timer" size={13} tone={timerOn ? "#B87A14" : "#98a1ab"} /> 시간 측정</span>
             <button onClick={() => setTimerOn(!timerOn)} style={{
               width: 44, height: 24, borderRadius: 12, border: "none", cursor: "pointer",
               background: timerOn ? "#B87A14" : "var(--border)", position: "relative", transition: "background 0.2s",
@@ -3834,7 +4071,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {escaped && <span style={{ fontSize: 10, fontWeight: 800, padding: "3px 10px", borderRadius: 20, background: "#2E7D63", color: "#fff" }}>쥐 경주 탈출!</span>}
-            {timerOn && <span style={{ fontSize: 14, fontWeight: 800, color: "#B87A14", fontVariantNumeric: "tabular-nums" }}>⏱ {fmtTime(elapsed)}</span>}
+            {timerOn && <span style={{ fontSize: 14, fontWeight: 800, color: "#B87A14", fontVariantNumeric: "tabular-nums" }}> {fmtTime(elapsed)}</span>}
           </div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginBottom: 4 }}>
@@ -3850,7 +4087,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           ))}
         </div>
         {/* 월별 현금흐름 계산 = salary + totalCF - totalExpense (부채 상환 반영) */}
-        {/* 🆕 jobData.cashflow는 원본 직업 카드 값이라 부채 상환을 반영하지 않음.
+        {/* jobData.cashflow는 원본 직업 카드 값이라 부채 상환을 반영하지 않음.
             대신 totalExpense(부채 상환된 후 지출) 기반으로 재계산 */}
         <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 6, padding: "6px 0", marginBottom: 4, borderTop: "1px solid var(--border)" }}>
           <span style={{ fontSize: 10, color: "var(--text-2)" }}>월별 현금흐름</span>
@@ -3874,14 +4111,14 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       {/* ═══ 쥐경주 탈출 — 게임 종료 ═══ */}
       {gameEnded && (
         <div style={{ textAlign: "center", padding: "30px 20px", marginBottom: 16, borderRadius: 16, background: "linear-gradient(135deg, #2E6F5E30, #2E7D6310)", border: "2px solid #2E7D6350" }}>
-          <div style={{ fontSize: 48, marginBottom: 12 }}>🎉</div>
+          <div style={{ fontSize: 48, marginBottom: 12 }}><Doodle name="party" size={48} /></div>
           <h2 style={{ fontSize: 22, fontWeight: 900, color: "#2E7D63", margin: 0 }}>쥐 경주 탈출 성공!</h2>
           <p style={{ fontSize: 14, color: "#3F7C61", marginTop: 8 }}>패시브 인컴 ${fmtNum(totalCF)}/월 &gt; 총지출 ${fmtNum(totalExpense)}/월</p>
           <p style={{ fontSize: 12, color: "var(--text-3)", marginTop: 4 }}>{currentTurn - 1}턴 만에 경제적 자유를 달성했습니다!</p>
           <p style={{ fontSize: 11, color: "var(--text-2)", marginTop: 8 }}>아래 디브리핑에서 당신의 인생 여정을 분석해보세요.</p>
           <div style={{ display: "flex", gap: 8, marginTop: 16, justifyContent: "center" }}>
-            <button onClick={() => setViewTab("assets")} style={{ padding: "8px 16px", borderRadius: 8, border: "1px solid #3A6EA530", background: "#3A6EA510", color: "#4A76A0", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>💼 자산 확인</button>
-            <button onClick={() => setViewTab("history")} style={{ padding: "8px 16px", borderRadius: 8, border: "1px solid #B87A1430", background: "#B87A1410", color: "#8C6412", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>📋 기록 확인</button>
+            <button onClick={() => setViewTab("assets")} style={{ padding: "8px 16px", borderRadius: 8, border: "1px solid #3A6EA530", background: "#3A6EA510", color: "#4A76A0", fontSize: 11, fontWeight: 700, cursor: "pointer" }}><Doodle name="briefcase" size={11} /> 자산 확인</button>
+            <button onClick={() => setViewTab("history")} style={{ padding: "8px 16px", borderRadius: 8, border: "1px solid #B87A1430", background: "#B87A1410", color: "#8C6412", fontSize: 11, fontWeight: 700, cursor: "pointer" }}><Doodle name="clipboard" size={11} /> 기록 확인</button>
           </div>
         </div>
       )}
@@ -3890,13 +4127,13 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       {!gameEnded && (
       <div className="cf-tabs" style={{ marginBottom: 16 }}>
         {[
-          { key: "input", label: "턴 입력", icon: "🎯" },
-          { key: "assets", label: `자산 (${assets.length})`, icon: "💼" },
-          { key: "history", label: `기록 (${turnLog.length})`, icon: "📋" },
+          { key: "input", label: "턴 입력", icon: "target" },
+          { key: "assets", label: `자산 (${assets.length})`, icon: "briefcase" },
+          { key: "history", label: `기록 (${turnLog.length})`, icon: "clipboard" },
         ].map(t => (
           <button key={t.key} onClick={() => setViewTab(t.key)}
             className="cf-tab" data-accent="blue" data-active={viewTab === t.key}
-            style={{ fontSize: 11 }}>{t.icon} {t.label}</button>
+            style={{ fontSize: 11, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}><Doodle name={t.icon} size={14} tone={viewTab === t.key ? "#33587F" : "#8b95a0"} /> {t.label}</button>
         ))}
       </div>
       )}
@@ -3905,12 +4142,12 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       {gameEnded && (viewTab === "assets" || viewTab === "history") && (
         <div className="cf-tabs" style={{ marginBottom: 16 }}>
           {[
-            { key: "assets", label: `자산 (${assets.length})`, icon: "💼" },
-            { key: "history", label: `기록 (${turnLog.length})`, icon: "📋" },
+            { key: "assets", label: `자산 (${assets.length})`, icon: "briefcase" },
+            { key: "history", label: `기록 (${turnLog.length})`, icon: "clipboard" },
           ].map(t => (
             <button key={t.key} onClick={() => setViewTab(t.key)}
               className="cf-tab" data-accent="blue" data-active={viewTab === t.key}
-              style={{ fontSize: 11 }}>{t.icon} {t.label}</button>
+              style={{ fontSize: 11, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}><Doodle name={t.icon} size={14} tone={viewTab === t.key ? "#33587F" : "#8b95a0"} /> {t.label}</button>
           ))}
         </div>
       )}
@@ -3918,20 +4155,44 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       {/* ═══ 턴 입력 탭 ═══ */}
       {viewTab === "input" && !gameEnded && (
         <div style={{ padding: "16px", borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-1)" }}>턴 {currentTurn}</div>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-1)" }}>턴 {currentTurn}</div>
+              <button
+                onClick={handleUndo}
+                disabled={!canUndo}
+                title={canUndo ? `직전 동작 되돌리기 (${undoStack[undoStack.length - 1].label})` : gameSaved ? "저장된 게임은 되돌릴 수 없습니다" : "되돌릴 동작이 없습니다"}
+                style={{
+                  display: "flex", alignItems: "center", gap: 5,
+                  padding: "5px 11px 5px 9px", borderRadius: 999, cursor: canUndo ? "pointer" : "not-allowed",
+                  border: canUndo ? "1px solid #2E6F5E" : "1px solid var(--border)",
+                  background: canUndo ? "#2E6F5E" : "var(--surface-2)",
+                  color: canUndo ? "#fff" : "var(--text-3b)",
+                  fontSize: 11, fontWeight: 800,
+                }}
+              >
+                <Doodle name="undo" size={15} tone={canUndo ? "#FFFFFF" : "#98a1ab"} />
+                되돌리기{canUndo ? ` ${undoStack.length}` : ""}
+              </button>
+            </div>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               {boardPos > 0 && <span style={{ fontSize: 10, color: "var(--text-2)" }}>칸 {boardPos}</span>}
-              {charityTurns > 0 && <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#7C5AA620", color: "#8C6FA8" }}>🤝 주사위2개 ({charityTurns}턴)</span>}
-              {downsizeRestTurns > 0 && <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#C0392B20", color: "#B4574A" }}>⬇️ 휴식 ({downsizeRestTurns}턴 남음)</span>}
+              {charityTurns > 0 && <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#7C5AA620", color: "#8C6FA8" }}><Doodle name="handshake" size={12} tone="#8C6FA8" /> 주사위2개 ({charityTurns}턴)</span>}
+              {downsizeRestTurns > 0 && <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "#C0392B20", color: "#B4574A" }}><Doodle name="arrow-down" size={12} tone="#B4574A" /> 휴식 ({downsizeRestTurns}턴 남음)</span>}
             </div>
           </div>
+          {undoNotice && (
+            <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "7px 10px", marginBottom: 10, borderRadius: 8, background: "#E8F1EC", border: "1px solid #2E6F5E30" }}>
+              <Doodle name="check" size={14} tone={INK.emerald} />
+              <span style={{ fontSize: 11, fontWeight: 700, color: "#2E6F5E" }}>{undoNotice}</span>
+            </div>
+          )}
 
           {/* 다운사이즈 이후 강제 휴식 턴 (지출/카드 없이 턴만 소비) */}
           {downsizeRestTurns > 0 && (
             <div>
               <div style={{ padding: "14px 16px", borderRadius: 10, background: "#9E443615", border: "1px solid #C0392B40", marginBottom: 12 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#B4574A", marginBottom: 4 }}>⬇️ 다운사이즈 휴식 턴</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#B4574A", marginBottom: 4 }}><Doodle name="arrow-down" size={13} /> 다운사이즈 휴식 턴</div>
                 <p style={{ fontSize: 11, color: "var(--text-3)", margin: 0, lineHeight: 1.5 }}>
                   주사위를 굴리지 않고 턴을 넘깁니다. 지출 차감 없음. 남은 휴식 턴 <b style={{ color: "#B4574A" }}>{downsizeRestTurns}턴</b>.
                 </p>
@@ -3945,42 +4206,111 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   _schemaVersion: SCHEMA_VERSION,
                   transaction: `다운사이즈 휴식 (잔여 ${downsizeRestTurns - 1}턴)`,
                 };
+                pushUndo("휴식 턴");
                 setTurnLog(prev => [...prev, restEntry]);
                 setCurrentTurn(prev => prev + 1);
                 // downsizeRestTurns와 charityTurns는 파생 상태이므로 엔진이 자동으로 감소시킴.
               }} style={{ width: "100%", padding: "14px", borderRadius: 12, border: "none", cursor: "pointer", background: "#C0392B", color: "#fff", fontSize: 14, fontWeight: 800, marginBottom: 12 }}>
-                ⬇️ 턴 {currentTurn} 휴식 (지출 없음)
+                 턴 {currentTurn} 휴식 (지출 없음)
               </button>
             </div>
           )}
 
-          {/* 주사위 입력 (휴식 턴이 아닐 때) */}
+          {/* 주사위 — 눈금 버튼으로 바로 선택 (타이핑 없음) */}
           {downsizeRestTurns === 0 && !diceConfirmed && (
-            <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 11, color: "var(--text-2)", display: "block", marginBottom: 6 }}>
-                🎲 주사위 {charityTurns > 0 ? "(2개 합계)" : ""} 입력
-              </label>
-              <div style={{ display: "flex", gap: 8 }}>
-                <input type="number" min={charityTurns > 0 ? 2 : 1} max={charityTurns > 0 ? 12 : 6} value={diceInput}
-                  onChange={e => setDiceInput(e.target.value)}
-                  placeholder={charityTurns > 0 ? "2~12" : "1~6"}
-                  style={{ flex: 1, padding: "14px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1)", fontSize: 20, fontWeight: 800, textAlign: "center", outline: "none" }}
-                />
-                <button onClick={confirmDice} disabled={!diceInput || parseInt(diceInput) < (charityTurns > 0 ? 2 : 1) || parseInt(diceInput) > (charityTurns > 0 ? 12 : 6)} style={{
-                  padding: "14px 24px", borderRadius: 10, border: "none", cursor: "pointer",
-                  background: diceInput && parseInt(diceInput) >= 1 ? "linear-gradient(135deg, #3A6EA5, #6B5AA6)" : "var(--surface-3)",
-                  color: diceInput && parseInt(diceInput) >= 1 ? "#fff" : "var(--text-3)", fontSize: 14, fontWeight: 800,
-                  opacity: 1,
-                }}>이동</button>
+            <div style={{ marginBottom: 14 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <Doodle name="dice" size={19} tone={INK.emerald} />
+                  <span style={{ fontSize: 12, fontWeight: 800, color: "var(--text-1)" }}>
+                    {charityTurns > 0 ? "주사위 2개 — 차례로 누르세요" : "나온 주사위 눈금을 누르세요"}
+                  </span>
+                </div>
+                {(diceInput || dicePair[0] != null) && (
+                  <button
+                    onClick={() => { setDicePair([null, null]); setDiceInput(""); }}
+                    style={{ padding: "3px 9px", borderRadius: 999, border: "1px solid var(--border)", background: "transparent", color: "var(--text-3)", fontSize: 10, fontWeight: 700, cursor: "pointer" }}
+                  >
+                    다시 고르기
+                  </button>
+                )}
               </div>
-              {/* 미니맵 미리보기 */}
-              {diceInput && parseInt(diceInput) >= 1 && (() => {
-                const previewPos = ((boardPos + parseInt(diceInput) - 1) % 24) + 1;
-                const previewCell = BOARD[previewPos - 1];
-                const cc = CELL_COLORS[previewCell.type];
+
+              {[
+                { row: 0, label: charityTurns > 0 ? "첫 번째 주사위" : null },
+                { row: 1, label: charityTurns > 0 ? "두 번째 주사위" : null },
+              ].filter(r => r.row === 0 || charityTurns > 0).map(({ row, label }) => (
+                <div key={row} style={{ marginTop: row === 0 ? 0 : 10 }}>
+                  {label && (
+                    <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-3)", marginBottom: 4 }}>{label}</div>
+                  )}
+                  <div role="group" aria-label={label || "주사위 눈금"} style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 6 }}>
+                    {[1, 2, 3, 4, 5, 6].map(n => {
+                      const selected = charityTurns > 0 ? dicePair[row] === n : parseInt(diceInput) === n;
+                      return (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => pickDie(n, row)}
+                          aria-label={`주사위 ${n}`}
+                          aria-pressed={selected}
+                          style={{
+                            padding: "7px 0 3px",
+                            borderRadius: 12,
+                            border: selected ? `2px solid ${INK.emerald}` : "1.5px solid var(--border)",
+                            background: selected ? "#E8F1EC" : "var(--surface-2)",
+                            boxShadow: selected ? "0 0 0 3px rgba(46,111,94,0.12)" : "none",
+                            cursor: "pointer",
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "center",
+                            gap: 1,
+                          }}
+                        >
+                          <DiceFace value={n} size={34} tone={selected ? INK.emerald : "#7E8C85"} />
+                          <span style={{ fontSize: 10, fontWeight: 800, color: selected ? INK.emerald : "var(--text-3)" }}>{n}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+
+              {(() => {
+                const val = parseInt(diceInput) || 0;
+                const min = charityTurns > 0 ? 2 : 1;
+                const max = charityTurns > 0 ? 12 : 6;
+                const valid = val >= min && val <= max;
+                const previewPos = valid ? ((boardPos + val - 1) % 24) + 1 : null;
+                const previewCell = valid ? BOARD[previewPos - 1] : null;
+                const cc = previewCell ? CELL_COLORS[previewCell.type] : null;
                 return (
-                  <div style={{ marginTop: 8, padding: "8px 12px", borderRadius: 8, background: cc.bg, border: `1px solid ${cc.border}40` }}>
-                    <span style={{ fontSize: 12, color: cc.text }}>→ 칸 {previewPos} {previewCell.icon} {previewCell.label}</span>
+                  <div style={{ marginTop: 10 }}>
+                    {valid && previewCell && (
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "9px 12px", borderRadius: 10, background: cc.bg, border: `1px solid ${cc.border}40` }}>
+                        <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 800, color: cc.text }}>
+                          {charityTurns > 0 ? `주사위 ${dicePair[0]} + ${dicePair[1]} = ${val}` : `주사위 ${val}`}
+                          <Doodle name="arrow-right" size={13} tone={cc.text} />
+                          <CellDoodle type={previewCell.type} size={15} />
+                          칸 {previewPos} · {previewCell.label}
+                        </span>
+                      </div>
+                    )}
+                    <button
+                      onClick={confirmDice}
+                      disabled={!valid}
+                      style={{
+                        width: "100%", marginTop: 8, padding: "15px", borderRadius: 12, border: "none",
+                        cursor: valid ? "pointer" : "not-allowed",
+                        background: valid ? "linear-gradient(135deg, #2E6F5E, #3F8A73)" : "var(--surface-3)",
+                        color: valid ? "#fff" : "var(--text-3)",
+                        fontSize: 15, fontWeight: 900,
+                        display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+                      }}
+                    >
+                      <Doodle name="arrow-right" size={18} tone={valid ? "#FFFFFF" : "#98a1ab"} />
+                      {valid ? `${val}칸 이동` : "눈금을 선택하세요"}
+                    </button>
                   </div>
                 );
               })()}
@@ -3996,12 +4326,12 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               {/* 도착 칸 표시 */}
               <div style={{ padding: "10px 14px", borderRadius: 10, background: cc.bg, border: `1px solid ${cc.border}`, marginBottom: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: 14, fontWeight: 800, color: cc.text }}>{landedCell.icon} 칸 {boardPos} — {landedCell.label}</span>
-                  <span style={{ fontSize: 11, color: "var(--text-2)" }}>🎲 {diceInput}</span>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 800, color: cc.text }}><CellDoodle type={landedCell.type} size={17} /> 칸 {boardPos} — {landedCell.label}</span>
+                  <span style={{ fontSize: 11, color: "var(--text-2)" }}><Doodle name="dice" size={11} /> {diceInput}</span>
                 </div>
                 {passedPaydays > 0 && (
                   <div style={{ marginTop: 6, fontSize: 11, color: "#3F7C61" }}>
-                    💰 페이데이 {passedPaydays}번 통과 → +${((jobData?.cashflow || 0) + totalCF - loanInterest) * passedPaydays > 0 ? ((jobData?.cashflow || 0) + totalCF - loanInterest) * passedPaydays : 0} 현금 추가
+                     페이데이 {passedPaydays}번 통과 → +${((jobData?.cashflow || 0) + totalCF - loanInterest) * passedPaydays > 0 ? ((jobData?.cashflow || 0) + totalCF - loanInterest) * passedPaydays : 0} 현금 추가
                   </div>
                 )}
               </div>
@@ -4009,18 +4339,18 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               {/* 특수 칸: 즉시 기록 (PAYDAY/BABY/DOWNSIZED) */}
               {["PAYDAY", "BABY", "DOWNSIZED"].includes(cellType) && (
                 <div style={{ marginBottom: 12 }}>
-                  {cellType === "PAYDAY" && <p style={{ fontSize: 12, color: "#3F7C61", margin: "0 0 8px" }}>💰 월급날! 현금흐름이 현금에 추가됩니다.</p>}
+                  {cellType === "PAYDAY" && <p style={{ fontSize: 12, color: "#3F7C61", margin: "0 0 8px" }}><Doodle name="money-bag" size={12} /> 월급날! 현금흐름이 현금에 추가됩니다.</p>}
                   {cellType === "BABY" && babies >= 3 && (
                     <p style={{ fontSize: 12, color: "var(--text-3)", margin: "0 0 8px" }}>
-                      👶 베이비 칸이지만 자녀가 이미 3명입니다. 더 이상의 출산은 불가능하며, 이 턴은 기록만 남습니다.
+                       베이비 칸이지만 자녀가 이미 3명입니다. 더 이상의 출산은 불가능하며, 이 턴은 기록만 남습니다.
                     </p>
                   )}
                   {cellType === "BABY" && babies < 3 && (
                     <p style={{ fontSize: 12, color: "#B06C91", margin: "0 0 8px" }}>
-                      👶 아기 탄생! 양육비 ${fmtNum(jobData?.childCost)}/월이 총지출에 추가됩니다. (현재 자녀 {babies}명 → {babies + 1}명)
+                       아기 탄생! 양육비 ${fmtNum(jobData?.childCost)}/월이 총지출에 추가됩니다. (현재 자녀 {babies}명 → {babies + 1}명)
                     </p>
                   )}
-                  {cellType === "DOWNSIZED" && <p style={{ fontSize: 12, color: "#B4574A", margin: "0 0 8px" }}>⬇️ 다운사이즈! 이번 턴에 총지출 ${fmtNum(totalExpense)}을 지불하고, 이후 2턴은 휴식합니다.</p>}
+                  {cellType === "DOWNSIZED" && <p style={{ fontSize: 12, color: "#B4574A", margin: "0 0 8px" }}><Doodle name="arrow-down" size={12} /> 다운사이즈! 이번 턴에 총지출 ${fmtNum(totalExpense)}을 지불하고, 이후 2턴은 휴식합니다.</p>}
                 </div>
               )}
 
@@ -4030,7 +4360,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 const charityAmount = Math.round(totalIncome * 0.1);
                 return (
                 <div style={{ marginBottom: 12 }}>
-                  <p style={{ fontSize: 12, color: "#8C6FA8", margin: "0 0 8px" }}>🤝 기부 칸! 총수입의 10%를 기부하면 다음 3턴간 주사위 2개를 사용할 수 있습니다.</p>
+                  <p style={{ fontSize: 12, color: "#8C6FA8", margin: "0 0 8px" }}><Doodle name="handshake" size={12} /> 기부 칸! 총수입의 10%를 기부하면 다음 3턴간 주사위 2개를 사용할 수 있습니다.</p>
                   <div style={{ padding: "10px 12px", borderRadius: 8, background: "#581c8720", border: "1px solid #7C5AA630", marginBottom: 8 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "#8C6FA8" }}>
                       <span>총수입 (월급 ${fmtNum(jobData?.salary)} + 패시브 ${fmtNum(totalCF)})</span>
@@ -4057,7 +4387,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   </div>
                   {action === "charity_yes" && cash < charityAmount && (
                     <div style={{ padding: "6px 10px", borderRadius: 6, background: "#C0392B15", marginTop: 6 }}>
-                      <span style={{ fontSize: 10, color: "#B4574A" }}>⚠️ 현금 부족 (보유 ${fmtNum(cash)} / 필요 ${fmtNum(charityAmount)})</span>
+                      <span style={{ fontSize: 10, color: "#B4574A" }}><Doodle name="warning" size={10} /> 현금 부족 (보유 ${fmtNum(cash)} / 필요 ${fmtNum(charityAmount)})</span>
                     </div>
                   )}
                 </div>
@@ -4092,7 +4422,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   <div style={{ fontSize: 10, color: "var(--text-3b)", marginBottom: 6 }}>1단계 · 어떤 종류의 카드인가요?</div>
                   <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(cardCategoriesWithCounts.length, 4)}, 1fr)`, gap: 6 }}>
                     {cardCategoriesWithCounts.map(({ key, count }) => {
-                      const emoji = key === "주식" ? "📈" : key === "부동산" ? "🏠" : key === "사업" ? "💼" : "❓";
+                      const emoji = key === "주식" ? "" : key === "부동산" ? "" : key === "사업" ? "" : "";
                       const color = key === "주식" ? "#2E7D63" : key === "부동산" ? "#3A6EA5" : key === "사업" ? "#B87A14" : "var(--text-2)";
                       return (
                         <button key={key} onClick={() => { setCardCategory(key); setCardSubtype(null); setSelectedCard(null); }} style={{
@@ -4155,21 +4485,19 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     </span>
                     <span style={{ fontSize: 10, color: "var(--text-2)" }}>({filteredCards.length}장)</span>
                   </div>
-                  <select
-                    value={selectedCard ? cardList.indexOf(selectedCard) : ""}
-                    onChange={e => { const idx = parseInt(e.target.value); const c = idx >= 0 ? cardList[idx] : null; setSelectedCard(c); setShares(""); setSellPriceInput(c ? parseNum(c.price) : 0); setAction(c && isSplitCard(c) ? "split" : null); }}
-                    style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1b)", fontSize: 13, outline: "none", appearance: "auto" }}
-                  >
-                    <option value="">카드를 선택하세요</option>
-                    {filteredCards.map((c) => {
-                      const origIdx = cardList.indexOf(c);
-                      return (
-                        <option key={origIdx} value={origIdx}>
-                          {buildCardOptionLabel(c, 35)}
-                        </option>
-                      );
-                    })}
-                  </select>
+                  <CardPicker
+                    cards={oppAvailableOptions.map(({ card, key }) => ({
+                      key, card,
+                      kind: dealType === "deal1" ? "deal1" : "deal2",
+                      fields: cardFieldsFor(card, "OPPORTUNITY"),
+                    }))}
+                    selectedKey={selectedCard ? selectedCardKey : null}
+                    onSelect={chooseCard}
+                    usedCount={Math.max(0, filteredCards.length - oppAvailableOptions.length)}
+                    maxHeight={430}
+                    hint="카드를 눌러 고르세요"
+                    emptyText="이 종류의 카드를 모두 뽑았습니다"
+                  />
                 </div>
               )}
             </div>
@@ -4186,7 +4514,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   <div style={{ fontSize: 10, color: "var(--text-3b)", marginBottom: 6 }}>1단계 · 어떤 카드인가요?</div>
                   <div style={{ display: "grid", gridTemplateColumns: `repeat(${Math.min(marketCategoriesWithCounts.length, 3)}, 1fr)`, gap: 6 }}>
                     {marketCategoriesWithCounts.map(({ key, count }) => {
-                      const emoji = key === "부동산" ? "🏠" : key === "사업" ? "💼" : "⚠️";
+                      const emoji = key === "부동산" ? "" : key === "사업" ? "" : "";
                       const color = key === "부동산" ? "#3A6EA5" : key === "사업" ? "#B87A14" : "#C0392B";
                       const label = key === "이벤트" ? "이벤트/특수" : `${key} 제안`;
                       return (
@@ -4241,21 +4569,18 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     <span style={{ fontSize: 11, color: "var(--text-1b)", fontWeight: 600 }}>{marketCategory} / {marketSubtype}</span>
                     <span style={{ fontSize: 10, color: "var(--text-2)" }}>({filteredMarketCards.length}장)</span>
                   </div>
-                  <select
-                    value={selectedCard ? cardList.indexOf(selectedCard) : ""}
-                    onChange={e => { const idx = parseInt(e.target.value); const c = idx >= 0 ? cardList[idx] : null; setSelectedCard(c); setShares(""); setSellPriceInput(c ? parseNum(c.price) : 0); setAction(c && isSplitCard(c) ? "split" : null); }}
-                    style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1b)", fontSize: 13, outline: "none", appearance: "auto" }}
-                  >
-                    <option value="">카드를 선택하세요</option>
-                    {filteredMarketCards.map((c) => {
-                      const origIdx = cardList.indexOf(c);
-                      return (
-                        <option key={origIdx} value={origIdx}>
-                          {buildCardOptionLabel(c, 40)}
-                        </option>
-                      );
-                    })}
-                  </select>
+                  <CardPicker
+                    cards={marketAvailableOptions.map(({ card, key }) => ({
+                      key, card, kind: "market",
+                      fields: cardFieldsFor(card, "MARKET"),
+                    }))}
+                    selectedKey={selectedCard ? selectedCardKey : null}
+                    onSelect={chooseCard}
+                    usedCount={Math.max(0, filteredMarketCards.length - marketAvailableOptions.length)}
+                    maxHeight={400}
+                    hint="카드를 눌러 고르세요"
+                    emptyText="이 종류의 카드를 모두 뽑았습니다"
+                  />
                 </div>
               )}
             </div>
@@ -4265,27 +4590,18 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           {cellType === "DOODAD" && (
             <div style={{ marginBottom: 12 }}>
               <label style={{ fontSize: 11, color: "var(--text-2)", display: "block", marginBottom: 4 }}>카드 선택</label>
-              <select
-                value={selectedCard ? cardList.indexOf(selectedCard) : ""}
-                onChange={e => {
-                  const idx = parseInt(e.target.value);
-                  const c = idx >= 0 ? cardList[idx] : null;
-                  setSelectedCard(c);
-                  setShares("");
-                  setSellPriceInput(c ? parseNum(c.price) : 0);
-                  setAction(c && isSplitCard(c) ? "split" : null);
-                  // 🆕 부채발생 카드면 기본값 "debt"(카드 텍스트 그대로), 아니면 null
-                  setDebtCardPayment(c && parseDebtOptionCard(c) ? "debt" : null);
-                }}
-                style={{ width: "100%", padding: "10px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1b)", fontSize: 13, outline: "none", appearance: "auto" }}
-              >
-                <option value="">카드를 선택하세요</option>
-                {cardList.map((c, i) => (
-                  <option key={i} value={i}>
-                    {buildCardOptionLabel(c, 40)}
-                  </option>
-                ))}
-              </select>
+              <CardPicker
+                cards={availableCardOptions.map(({ card, key }) => ({
+                  key, card, kind: "doodad",
+                  fields: cardFieldsFor(card, "DOODAD"),
+                }))}
+                selectedKey={selectedCard ? selectedCardKey : null}
+                onSelect={chooseCard}
+                usedCount={Math.max(0, cardList.length - availableCardOptions.length)}
+                maxHeight={420}
+                hint="카드를 눌러 고르세요"
+                emptyText="이 종류의 카드를 모두 뽑았습니다"
+              />
             </div>
           )}
 
@@ -4313,11 +4629,11 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   {[
                     // 🆕 cardPrice가 있으면 착수금/대출도 항상 표시 ($0이어도)
                     // 카드의 전체 재무 구조를 한눈에 파악하기 위함
-                    cardPrice > 0 && { label: "💰 총 가격", value: `$${fmtNum(cardPrice)}`, color: "var(--text-1)", bg: "#ffffff08" },
-                    cardPrice > 0 && { label: "💵 착수금", value: `$${fmtNum(cardDown)}`, color: "#8C6412", bg: "#B87A1408" },
-                    cardPrice > 0 && { label: "🏦 은행 대출", value: `$${fmtNum(cardLoan)}`, color: "#B4574A", bg: "#C0392B08" },
-                    cardCF !== 0 && { label: "📊 월 현금흐름", value: `${cardCF >= 0 ? "+" : ""}$${fmtNum(cardCF)}`, color: cardCF >= 0 ? "#3F7C61" : "#B4574A", bg: cardCF >= 0 ? "#2E7D6308" : "#C0392B08" },
-                    selectedCard.roi && { label: "📈 ROI", value: selectedCard.roi, color: "#4A76A0", bg: "#3A6EA508" },
+                    cardPrice > 0 && { label: " 총 가격", value: `$${fmtNum(cardPrice)}`, color: "var(--text-1)", bg: "#ffffff08" },
+                    cardPrice > 0 && { label: " 착수금", value: `$${fmtNum(cardDown)}`, color: "#8C6412", bg: "#B87A1408" },
+                    cardPrice > 0 && { label: " 은행 대출", value: `$${fmtNum(cardLoan)}`, color: "#B4574A", bg: "#C0392B08" },
+                    cardCF !== 0 && { label: " 월 현금흐름", value: `${cardCF >= 0 ? "+" : ""}$${fmtNum(cardCF)}`, color: cardCF >= 0 ? "#3F7C61" : "#B4574A", bg: cardCF >= 0 ? "#2E7D6308" : "#C0392B08" },
+                    selectedCard.roi && { label: " ROI", value: selectedCard.roi, color: "#4A76A0", bg: "#3A6EA508" },
                   ].filter(Boolean).map((row, i) => (
                     <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "6px 10px", background: row.bg, borderBottom: "1px solid var(--border-soft)" }}>
                       <span style={{ fontSize: 11, color: "var(--text-2)" }}>{row.label}</span>
@@ -4359,19 +4675,19 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               {isChildDoodad && (
                 <div style={{ marginTop: 6, padding: "6px 10px", borderRadius: 6, background: babies > 0 ? "#B44C7B20" : "#2E7D6315", border: `1px solid ${babies > 0 ? "#B44C7B30" : "#2E7D6330"}` }}>
                   <span style={{ fontSize: 11, fontWeight: 700, color: babies > 0 ? "#B06C91" : "#3F7C61" }}>
-                    👶 자녀 {babies}명 × ${fmtNum(doodadAmt)} = ${fmtNum(actualDoodadCost)} {babies === 0 && "(자녀 없음 — 지출 없음)"}
+                     자녀 {babies}명 × ${fmtNum(doodadAmt)} = ${fmtNum(actualDoodadCost)} {babies === 0 && "(자녀 없음 — 지출 없음)"}
                   </span>
                 </div>
               )}
 
-              {/* 🆕 DOODAD 부채발생 카드 — 결제 방식 선택 (세탁기/카라반) */}
+              {/* DOODAD 부채발생 카드 — 결제 방식 선택 (세탁기/카라반) */}
               {cellType === "DOODAD" && (() => {
                 const opt = parseDebtOptionCard(selectedCard);
                 if (!opt) return null;
                 const insufficientCash = cash < opt.fullCashAmount;
                 return (
                   <div style={{ marginTop: 10, padding: "8px 10px", borderRadius: 8, background: "#1e1b4b40", border: "1px solid #6366f130" }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: "#a5b4fc", marginBottom: 8 }}>💳 결제 방식을 선택하세요</div>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: "#a5b4fc", marginBottom: 8 }}><Doodle name="card" size={11} /> 결제 방식을 선택하세요</div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                       {/* 옵션 A: 현금 일시불 */}
                       <button
@@ -4384,7 +4700,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           textAlign: "left", opacity: insufficientCash ? 0.5 : 1,
                         }}>
                         <div style={{ fontSize: 12, fontWeight: 700, color: debtCardPayment === "cash" ? "#3F7C61" : "var(--text-1b)", marginBottom: 2 }}>
-                          💵 현금 일시불 (-${fmtNum(opt.fullCashAmount)})
+                           현금 일시불 (-${fmtNum(opt.fullCashAmount)})
                         </div>
                         <div style={{ fontSize: 10, color: "var(--text-2)" }}>
                           {insufficientCash
@@ -4402,7 +4718,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           textAlign: "left",
                         }}>
                         <div style={{ fontSize: 12, fontWeight: 700, color: debtCardPayment === "debt" ? "#B4574A" : "var(--text-1b)", marginBottom: 2 }}>
-                          💳 신용카드/대출 사용
+                           신용카드/대출 사용
                           {opt.cashUpfront > 0 && ` (선불 -$${fmtNum(opt.cashUpfront)})`}
                         </div>
                         <div style={{ fontSize: 10, color: "var(--text-2)" }}>
@@ -4464,7 +4780,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               </div>
               <div style={{ padding: "6px 10px", borderRadius: 6, background: sellValid ? "#2E7D6310" : "#C0392B15", marginTop: 6, border: `1px solid ${sellValid ? "#2E7D6330" : "#C0392B30"}` }}>
                 <span style={{ fontSize: 10, color: sellValid ? "#3F7C61" : "#B4574A", fontWeight: 600 }}>
-                  {ownedShares > 0 ? `보유 ${ownedShares}주 / 매각 ${parseInt(shares) || 0}주 → ${sellValid ? "매각 가능" : `${(parseInt(shares) || 0) - ownedShares}주 부족`}` : "⚠️ 보유 중인 주식이 없습니다"}
+                  {ownedShares > 0 ? `보유 ${ownedShares}주 / 매각 ${parseInt(shares) || 0}주 → ${sellValid ? "매각 가능" : `${(parseInt(shares) || 0) - ownedShares}주 부족`}` : " 보유 중인 주식이 없습니다"}
                 </span>
               </div>
             </div>
@@ -4524,7 +4840,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 <div style={{ borderRadius: 10, overflow: "hidden", border: `1px solid ${cashCheck.enough ? "#2E7D6330" : "#B87A1430"}` }}>
                   <div style={{ padding: "8px 12px", background: cashCheck.enough ? "#2E7D6310" : "#B87A1410" }}>
                     <p style={{ fontSize: 11, color: cashCheck.enough ? "#3F7C61" : "#8C6412", margin: 0, fontWeight: 600 }}>
-                      {cashCheck.enough ? "✓" : "💰"} {cashCheck.message}
+                      {cashCheck.enough ? "" : ""} {cashCheck.message}
                     </p>
                   </div>
                   {!cashCheck.enough && (
@@ -4541,6 +4857,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           time: timerOn ? elapsed : null,
                         });
                         loanEntry.transaction = `은행 대출 +$${fmtNum(amount)} (이자 월 +$${fmtNum(Math.round(amount * 0.1))})`;
+                        pushUndo("은행 대출");
                         setTurnLog(prev => [...prev, loanEntry]);
                       }}
                     />
@@ -4560,7 +4877,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             return (
               <div style={{ padding: "12px 14px", borderRadius: 10, marginBottom: 12, background: isSplit ? "#2E7D6310" : "#C0392B10", border: `1px solid ${isSplit ? "#2E7D6330" : "#C0392B30"}` }}>
                 <div style={{ fontSize: 12, fontWeight: 700, color: isSplit ? "#3F7C61" : "#B4574A", marginBottom: 4 }}>
-                  {isSplit ? "📈" : "📉"} {selectedCard.special || (isSplit ? "무상증자" : "감자")} — 자동 적용
+                  {isSplit ? "" : ""} {selectedCard.special || (isSplit ? "무상증자" : "감자")} — 자동 적용
                 </div>
                 {owned > 0 ? (
                   <div style={{ fontSize: 11, color: "var(--text-3)" }}>
@@ -4640,7 +4957,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   ))}
                 </div>
 
-                {/* 🆕 판매 선택 시 고정 매각가 + 순익 미리보기 */}
+                {/* 판매 선택 시 고정 매각가 + 순익 미리보기 */}
                 {action === "sell" && !isDamageCard && !isPlumbing && (() => {
                   // 매각 대상 자산 찾기
                   const descForSell = (selectedCard.desc || "") + (selectedCard.sell || "") + (selectedCard.special || "");
@@ -4680,12 +4997,12 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   return (
                     <div style={{ padding: "12px 14px", borderRadius: 10, background: "#B87A1410", border: "1px solid #B87A1430", marginBottom: 12 }}>
                       <div style={{ fontSize: 11, fontWeight: 700, color: "#8C6412", marginBottom: 6 }}>
-                        📋 카드의 정해진 매각 조건
+                         카드의 정해진 매각 조건
                       </div>
                       <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "4px 10px", fontSize: 11 }}>
                         <span style={{ color: "var(--text-3)" }}>매각 대상:</span>
                         <span style={{ color: "var(--text-1)", fontWeight: 600 }}>
-                          {sellAsset ? `${sellAsset.name} (${sellAsset.type})` : "⚠️ 보유 자산 없음"}
+                          {sellAsset ? `${sellAsset.name} (${sellAsset.type})` : " 보유 자산 없음"}
                         </span>
                         {isRateDrop ? (
                           <>
@@ -4720,7 +5037,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         )}
                       </div>
                       <div style={{ fontSize: 9, color: "var(--text-2)", marginTop: 6, fontStyle: "italic" }}>
-                        ℹ️ 매각가는 카드에 정해진 금액으로 자동 적용됩니다 (수정 불가)
+                        ℹ 매각가는 카드에 정해진 금액으로 자동 적용됩니다 (수정 불가)
                       </div>
                     </div>
                   );
@@ -4737,7 +5054,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     {hasMultiFamily ? (
                       <>
                         <p style={{ fontSize: 11, color: "#B4574A", margin: 0, fontWeight: 600 }}>
-                          🔧 다가구 주택 보유 중 → 배관 수리비 <span style={{ color: "#C0392B", fontWeight: 800 }}>-${fmtNum(perUnit)}</span> 지불
+                           다가구 주택 보유 중 → 배관 수리비 <span style={{ color: "#C0392B", fontWeight: 800 }}>-${fmtNum(perUnit)}</span> 지불
                         </p>
                         <p style={{ fontSize: 9, color: "var(--text-2)", margin: "4px 0 0" }}>
                           {multiFamilyAssets.map(a => a.name).join(" · ")}
@@ -4745,7 +5062,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       </>
                     ) : (
                       <p style={{ fontSize: 11, color: "var(--text-3)", margin: 0, fontWeight: 600 }}>
-                        ℹ️ 다가구 주택 미보유 → 해당없음으로 턴 넘김
+                        ℹ 다가구 주택 미보유 → 해당없음으로 턴 넘김
                       </p>
                     )}
                   </div>
@@ -4762,7 +5079,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     {has32House ? (
                       <>
                         <p style={{ fontSize: 11, color: "#3F7C61", margin: 0, fontWeight: 700 }}>
-                          📈 3/2 주택 보유 중 — 차익 계산식 안내
+                           3/2 주택 보유 중 — 차익 계산식 안내
                         </p>
                         <p style={{ fontSize: 10, color: "var(--text-body)", margin: "6px 0 0", lineHeight: 1.6 }}>
                           차익 = (주택 가격 + <span style={{ color: "#BC841B", fontWeight: 700 }}>$50,000</span> − 대출)
@@ -4780,12 +5097,12 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           })}
                         </div>
                         <p style={{ fontSize: 9, color: "var(--text-3b)", margin: "6px 0 0" }}>
-                          ℹ️ 차익은 위 공식으로 자동 계산되어 매각됩니다.
+                          ℹ 차익은 위 공식으로 자동 계산되어 매각됩니다.
                         </p>
                       </>
                     ) : (
                       <p style={{ fontSize: 11, color: "var(--text-3)", margin: 0, fontWeight: 600 }}>
-                        ℹ️ 3/2 주택 미보유 → 매각 대상 없음
+                        ℹ 3/2 주택 미보유 → 매각 대상 없음
                       </p>
                     )}
                   </div>
@@ -4795,7 +5112,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 {isDamageCard && !isPlumbing && (
                   <div style={{ padding: "8px 12px", borderRadius: 8, background: "#9E443615", border: "1px solid #C0392B30", marginBottom: 12 }}>
                     <p style={{ fontSize: 11, color: "#B4574A", margin: 0, fontWeight: 600 }}>
-                      📋 보유 부동산 {realEstateAssets_.length}개 / 총 {totalUnits}채 × ${fmtNum(perUnit)} = <span style={{ color: "#C0392B", fontWeight: 800 }}>-${fmtNum(damageTotal)}</span>
+                       보유 부동산 {realEstateAssets_.length}개 / 총 {totalUnits}채 × ${fmtNum(perUnit)} = <span style={{ color: "#C0392B", fontWeight: 800 }}>-${fmtNum(damageTotal)}</span>
                     </p>
                     {realEstateAssets_.length > 0 && (
                       <p style={{ fontSize: 9, color: "var(--text-2)", margin: "4px 0 0" }}>
@@ -4811,7 +5128,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           {/* 판매 불가 경고 */}
           {cellType === "MARKET" && action === "sell" && !sellCheck.eligible && (
             <div style={{ padding: "10px 14px", borderRadius: 10, background: "#C0392B15", border: "1px solid #C0392B30", marginBottom: 12 }}>
-              <p style={{ fontSize: 12, color: "#B4574A", margin: 0, fontWeight: 600 }}>⚠️ {sellCheck.message}</p>
+              <p style={{ fontSize: 12, color: "#B4574A", margin: 0, fontWeight: 600 }}><Doodle name="warning" size={12} /> {sellCheck.message}</p>
               <p style={{ fontSize: 10, color: "var(--text-2)", margin: "4px 0 0" }}>해당 자산을 보유하고 있어야 판매할 수 있습니다. "해당없음"을 선택하세요.</p>
             </div>
           )}
@@ -4850,9 +5167,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           {/* 자산 요약 카드 */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 12 }}>
             {[
-              { label: "부동산", count: realEstateAssets.length, cf: reCF, color: "#3A6EA5", icon: "🏠" },
-              { label: "주식", count: totalStockShares + "주", cf: 0, color: "#2E7D63", icon: "📈" },
-              { label: "사업", count: bizAssets.length, cf: bizCF, color: "#B87A14", icon: "🏪" },
+              { label: "부동산", count: realEstateAssets.length, cf: reCF, color: "#3A6EA5", icon: "" },
+              { label: "주식", count: totalStockShares + "주", cf: 0, color: "#2E7D63", icon: "" },
+              { label: "사업", count: bizAssets.length, cf: bizCF, color: "#B87A14", icon: "" },
             ].map((c, i) => (
               <div key={i} style={{ padding: "12px 10px", borderRadius: 12, background: "var(--surface)", border: "1px solid var(--border)", textAlign: "center" }}>
                 <div style={{ fontSize: 18 }}>{c.icon}</div>
@@ -4863,9 +5180,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             ))}
           </div>
 
-          {/* 📣 타인 카드 대응 — 자산 탭 상단 빠른 접근 */}
+          {/* 타인 카드 대응 — 자산 탭 상단 빠른 접근 */}
           <div style={{ padding: "10px 12px", borderRadius: 12, background: "var(--bg)", border: "1px dashed var(--surface-3)", marginBottom: 10 }}>
-            <div style={{ fontSize: 10, color: "var(--text-3)", marginBottom: 6, fontWeight: 600 }}>📣 다른 플레이어 카드 대응 (내 턴 아닐 때도 즉시 반영)</div>
+            <div style={{ fontSize: 10, color: "var(--text-3)", marginBottom: 6, fontWeight: 600 }}><Doodle name="megaphone" size={10} /> 다른 플레이어 카드 대응 (내 턴 아닐 때도 즉시 반영)</div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
               <button
                 onClick={() => {
@@ -4874,7 +5191,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   setTimeout(() => dealerToolsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
                 }}
                 style={{ padding: "8px", borderRadius: 8, border: "1px solid #7361A840", background: "#7361A810", color: "#7E6FB0", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
-              >📈 증자/감자</button>
+              ><Doodle name="chart-up" size={13} /> 증자/감자</button>
               <button
                 onClick={() => {
                   setDealerToolsOpen(true);
@@ -4882,7 +5199,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   setTimeout(() => dealerToolsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
                 }}
                 style={{ padding: "8px", borderRadius: 8, border: "1px solid #C0392B40", background: "#C0392B10", color: "#B4574A", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
-              >📉 상장폐지</button>
+              ><Doodle name="chart-down" size={13} /> 상장폐지</button>
               <button
                 onClick={() => {
                   setDealerToolsOpen(true);
@@ -4890,18 +5207,18 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   setTimeout(() => dealerToolsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
                 }}
                 style={{ padding: "8px", borderRadius: 8, border: "1px solid #6B5AA640", background: "#6B5AA610", color: "#7E6FB0", fontSize: 11, fontWeight: 700, cursor: "pointer" }}
-              >💼 권리금 인수</button>
+              ><Doodle name="briefcase" size={13} /> 권리금 인수</button>
             </div>
           </div>
 
           {/* 부동산 */}
           {realEstateAssets.length > 0 && (
             <div style={{ padding: "14px 16px", borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 10 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#3A6EA5", marginBottom: 8 }}>🏠 부동산 ({realEstateAssets.length}개)</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#3A6EA5", marginBottom: 8 }}><Doodle name="house" size={12} /> 부동산 ({realEstateAssets.length}개)</div>
               {realEstateAssets.map((a, i) => (
                 <div key={i} style={{ padding: "6px 0", borderBottom: i < realEstateAssets.length - 1 ? "1px solid var(--surface-2)" : "none" }}>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
-                    <span style={{ fontSize: 11, color: "var(--text-3)" }}>T{a.turn} {a.name} {a.time != null && <span style={{ color: "#B87A14" }}>⏱{fmtTime(a.time)}</span>}</span>
+                    <span style={{ fontSize: 11, color: "var(--text-3)" }}>T{a.turn} {a.name} {a.time != null && <span style={{ color: "#B87A14" }}>{fmtTime(a.time)}</span>}</span>
                     <span style={{ fontSize: 11, fontWeight: 700, color: a.cf >= 0 ? "#3F7C61" : "#B4574A" }}>{a.cf >= 0 ? "+" : ""}${a.cf}/월</span>
                   </div>
                   {a.loan > 0 && <div style={{ fontSize: 9, color: "var(--text-2)" }}>대출 ${fmtNum(a.loan)}</div>}
@@ -4914,7 +5231,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
               {/* 타인이 뽑은 마켓카드 — 부동산 매도 */}
               <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--border)" }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "#B87A14", marginBottom: 6 }}>📊 타인이 뽑은 마켓카드 (내 턴이 아닌 매도)</div>
+                <div style={{ fontSize: 10, fontWeight: 700, color: "#B87A14", marginBottom: 6 }}><Doodle name="chart-bars" size={10} /> 타인이 뽑은 마켓카드 (내 턴이 아닌 매도)</div>
                 {(() => {
                   // 선택된 자산에 해당하는 MARKET 카드의 매도가 목록 추출
                   const asset = realEstateAssets[reSellIdx];
@@ -5143,7 +5460,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       {/* 매도가 선택 (카드 고정 가격들 중) */}
                       {priceOptions.length > 0 ? (
                         <>
-                          <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 4 }}>💰 마켓카드 매도 제안 중 선택:</div>
+                          <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 4 }}><Doodle name="money-bag" size={9} /> 마켓카드 매도 제안 중 선택:</div>
                           <select
                             value={reSellPrice || ""}
                             onChange={e => setReSellPrice(e.target.value)}
@@ -5189,6 +5506,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           _assetLoan: asset_.loan || 0,
                           transaction: `${asset_.name} 매도 $${fmtNum(sellPrice_)} - 대출 $${fmtNum((asset_.loan||0))} = +$${fmtNum(net)}`,
                         };
+                        pushUndo("외부 매도");
                         setTurnLog(prev => [...prev, extSellEntry]);
                         setReSellPrice(""); setReSellIdx(0);
                       }}
@@ -5199,7 +5517,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         color: (sellPrice && asset) ? "#000" : "var(--text-2)",
                         fontSize: 11, fontWeight: 700, cursor: (sellPrice && asset) ? "pointer" : "not-allowed",
                         whiteSpace: "nowrap"
-                      }}>💰 매도 실행</button>
+                      }}><Doodle name="money-bag" size={13} /> 매도 실행</button>
                     </>
                   );
                 })()}
@@ -5211,7 +5529,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           {stockAssets.length > 0 && (
             <div style={{ padding: "14px 16px", borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 10 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 6 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#2E7D63" }}>📈 주식 ({totalStockShares}주)</div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: "#2E7D63" }}><Doodle name="chart-up" size={12} /> 주식 ({totalStockShares}주)</div>
                 <div style={{ display: "flex", gap: 4 }}>
                   <button
                     onClick={() => {
@@ -5221,7 +5539,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     }}
                     title="타인 카드의 무상증자/감자를 내 보유 주식에 적용"
                     style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid #7361A840", background: "#7361A810", color: "#7E6FB0", fontSize: 10, fontWeight: 700, cursor: "pointer" }}
-                  >📈 증자/감자</button>
+                  ><Doodle name="chart-up" size={13} /> 증자/감자</button>
                   <button
                     onClick={() => {
                       setDealerToolsOpen(true);
@@ -5230,7 +5548,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     }}
                     title="전 주식 상장폐지 ($0 처리)"
                     style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid #C0392B40", background: "#C0392B10", color: "#B4574A", fontSize: 10, fontWeight: 700, cursor: "pointer" }}
-                  >📉 상장폐지</button>
+                  ><Doodle name="chart-down" size={13} /> 상장폐지</button>
                 </div>
               </div>
               {stockAssets.map((a, i) => {
@@ -5240,7 +5558,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <div>
                       <span style={{ fontSize: 11, color: "var(--text-3)" }}>T{a.turn} {a.name}</span>
-                      {a.time != null && <span style={{ fontSize: 9, color: "#B87A14", marginLeft: 4 }}>⏱{fmtTime(a.time)}</span>}
+                      {a.time != null && <span style={{ fontSize: 9, color: "#B87A14", marginLeft: 4 }}>{fmtTime(a.time)}</span>}
                     </div>
                     <span style={{ fontSize: 11, fontWeight: 700, color: "#3F7C61" }}>{a.shares}주 @${buyPrice} (구매가)</span>
                   </div>
@@ -5313,6 +5631,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         time: timerOn ? elapsed : null,
                       });
                       stockSellEntry.transaction = `${a.name} ${sellQty}주 매각 @$${sellPrice} = +$${fmtNum(sellTotal)}`;
+                      pushUndo("주식 매각");
                       setTurnLog(prev => [...prev, stockSellEntry]);
                       setStockSellQty(prev => { const c = { ...prev }; delete c[i]; return c; });
                       setStockSellPrice(prev => { const c = { ...prev }; delete c[i]; return c; });
@@ -5332,7 +5651,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           {/* 사업 */}
           {bizAssets.length > 0 && (
             <div style={{ padding: "14px 16px", borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 10 }}>
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#B87A14", marginBottom: 8 }}>🏪 사업 ({bizAssets.length}개)</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#B87A14", marginBottom: 8 }}><Doodle name="shop" size={12} /> 사업 ({bizAssets.length}개)</div>
               {bizAssets.map((a, i) => (
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: i < bizAssets.length - 1 ? "1px solid var(--surface-2)" : "none" }}>
                   <span style={{ fontSize: 11, color: "var(--text-3)" }}>T{a.turn} {a.name}</span>
@@ -5386,17 +5705,17 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             return (
               <div style={{ padding: "14px 16px", borderRadius: 14, background: "#9E443610", border: "1px solid #C0392B30", marginTop: 10 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#B4574A" }}>🏦 은행 대출</span>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#B4574A" }}><Doodle name="bank" size={12} /> 은행 대출</span>
                   <span style={{ fontSize: 9, color: "var(--text-2)" }}>내 턴이 아니어도 사용 가능</span>
                 </div>
 
                 {/* 직업 카드 부채 목록 — 각 부채 전액 상환 버튼 */}
                 {jobData?.liabilities && (() => {
                   const DEBT_META = [
-                    { key: "homeMortgage", label: "주택담보대출", icon: "🏠" },
-                    { key: "schoolLoan",   label: "학자금 대출",   icon: "🎓" },
-                    { key: "carLoan",      label: "자동차 할부",   icon: "🚗" },
-                    { key: "creditCard",   label: "신용카드 할부", icon: "💳" },
+                    { key: "homeMortgage", label: "주택담보대출", icon: "" },
+                    { key: "schoolLoan", label: "학자금 대출", icon: "" },
+                    { key: "carLoan", label: "자동차 할부", icon: "" },
+                    { key: "creditCard", label: "신용카드 할부", icon: "" },
                   ];
                   // 상환된 부채 타입 Set
                   const repaidSet = new Set(gameState._repaidDebts || []);
@@ -5407,7 +5726,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   if (activeDebts.length === 0) return null;
                   return (
                     <div style={{ padding: "10px 12px", borderRadius: 8, background: "var(--bg)", marginBottom: 8 }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: "#7E6FB0", marginBottom: 6 }}>📋 직업 카드 부채 (전액 상환)</div>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#7E6FB0", marginBottom: 6 }}><Doodle name="clipboard" size={11} /> 직업 카드 부채 (전액 상환)</div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                         {activeDebts.map(({ key, label, icon }) => {
                           const d = jobData.liabilities[key];
@@ -5423,7 +5742,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                             }}>
                               <div style={{ flex: 1, minWidth: 0 }}>
                                 <div style={{ fontSize: 11, color: isRepaid ? "#3F7C61" : "var(--text-1b)", fontWeight: 600 }}>
-                                  {icon} {label} {isRepaid && "✅"}
+                                  {icon} {label} {isRepaid && ""}
                                 </div>
                                 <div style={{ fontSize: 9, color: "var(--text-2)" }}>
                                   원금 ${fmtNum(d.principal)} · 월 -${fmtNum(d.payment)}
@@ -5447,6 +5766,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                       payment: d.payment,
                                       time: timerOn ? elapsed : null,
                                     });
+                                    pushUndo("직업 부채 상환");
                                     setTurnLog(prev => [...prev, entry]);
                                   }}
                                   disabled={!canAfford}
@@ -5457,7 +5777,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                     color: canAfford ? "#000" : "var(--text-3b)",
                                     fontSize: 10, fontWeight: 800, whiteSpace: "nowrap",
                                   }}
-                                >💵 상환</button>
+                                ><Doodle name="cash" size={13} /> 상환</button>
                               )}
                             </div>
                           );
@@ -5479,7 +5799,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
                 {/* 신용 대출 받기 (상시 가능) */}
                 <div style={{ padding: "10px 12px", borderRadius: 8, background: "var(--bg)", marginBottom: 8 }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: "#8C6412", marginBottom: 4 }}>💰 신용 대출 받기 ($1,000 단위)</div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "#8C6412", marginBottom: 4 }}><Doodle name="money-bag" size={11} /> 신용 대출 받기 ($1,000 단위)</div>
                   <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 8 }}>
                     월별 현금흐름의 10배까지 가능 · 현재 한도 <span style={{ color: "#8C6412", fontWeight: 700 }}>${fmtNum(maxCreditLoan)}</span>
                   </div>
@@ -5498,6 +5818,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                             time: timerOn ? elapsed : null,
                           });
                           loanEntry.transaction = `은행 대출 +$${fmtNum(amt)} (월 이자 +$${fmtNum(Math.round(amt * 0.1))})`;
+                          pushUndo("신용 대출");
                           setTurnLog(prev => [...prev, loanEntry]);
                         }} style={{
                           flex: "1 1 60px", padding: "8px", borderRadius: 8, border: "1px solid #B87A1440",
@@ -5509,7 +5830,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     </div>
                   ) : (
                     <p style={{ fontSize: 10, color: "var(--text-2)", margin: 0 }}>
-                      ⚠️ 월별 현금흐름이 부족하여 신규 대출 불가 (현금흐름 ${fmtNum(monthlyCFNow)} × 10 = ${fmtNum(maxCreditLoan)})
+                       월별 현금흐름이 부족하여 신규 대출 불가 (현금흐름 ${fmtNum(monthlyCFNow)} × 10 = ${fmtNum(maxCreditLoan)})
                     </p>
                   )}
                 </div>
@@ -5517,7 +5838,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 {/* 대출 상환 (잔액 있을 때만) */}
                 {bankLoan > 0 && (
                   <div style={{ padding: "10px 12px", borderRadius: 8, background: "var(--bg)" }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: "#3F7C61", marginBottom: 4 }}>💵 대출 상환 ($1,000 단위)</div>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: "#3F7C61", marginBottom: 4 }}><Doodle name="cash" size={11} /> 대출 상환 ($1,000 단위)</div>
                     <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 8 }}>
                       현재 보유 현금 <span style={{ color: "#3F7C61", fontWeight: 700 }}>${fmtNum(cash)}</span>
                     </div>
@@ -5532,6 +5853,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                               time: timerOn ? elapsed : null,
                             });
                             repayEntry.transaction = `은행 대출 $${fmtNum(amt)} 상환 (잔액 $${fmtNum((bankLoan - amt))})`;
+                            pushUndo("대출 상환");
                             setTurnLog(prev => [...prev, repayEntry]);
                           }} style={{
                             flex: 1, padding: "8px", borderRadius: 8, border: "1px solid #2E7D6330",
@@ -5560,7 +5882,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 padding: 0, cursor: "pointer", color: "var(--text-1b)",
               }}
             >
-              <span style={{ fontSize: 12, fontWeight: 700 }}>🔧 딜러 도구 (타인카드·보정)</span>
+              <span style={{ fontSize: 12, fontWeight: 700 }}><Doodle name="wrench" size={12} /> 딜러 도구 (타인카드·보정)</span>
               <span style={{ fontSize: 10, color: "var(--text-2)" }}>{dealerToolsOpen ? "▼ 접기" : "▶ 펼치기"}</span>
             </button>
             {dealerToolsOpen && (
@@ -5568,10 +5890,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 {/* 4개 기능 탭 */}
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4, marginBottom: 10 }}>
                   {[
-                    { key: "split", label: "증자/감자", icon: "📈" },
-                    { key: "wipe", label: "상장폐지", icon: "📉" },
-                    { key: "buy", label: "권리금 인수", icon: "💼" },
-                    { key: "cash", label: "현금 보정", icon: "💵" },
+                    { key: "split", label: "증자/감자", icon: "" },
+                    { key: "wipe", label: "상장폐지", icon: "" },
+                    { key: "buy", label: "권리금 인수", icon: "" },
+                    { key: "cash", label: "현금 보정", icon: "" },
                   ].map(tool => (
                     <button
                       key={tool.key}
@@ -5629,6 +5951,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         const totalBefore = owned.reduce((s, a) => s + (a.shares || 0), 0);
                         const totalAfter = mult >= 1 ? Math.floor(totalBefore * mult) : Math.round(totalBefore * mult);
                         entry.transaction = `${extraSplitName} ${mult >= 1 ? "무상증자" : "감자"} ${totalBefore}주 → ${totalAfter}주 (타인카드)`;
+                        pushUndo("증자/감자");
                         setTurnLog(prev => [...prev, entry]);
                         setExtraSplitName(""); setExtraSplitMultiplier("2"); setExtraTool(null);
                       }}
@@ -5646,7 +5969,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 {extraTool === "wipe" && (
                   <div style={{ padding: 10, borderRadius: 8, background: "var(--bg)", border: "1px dashed var(--surface-3)" }}>
                     <p style={{ fontSize: 10, color: "#B4574A", margin: "0 0 8px 0", lineHeight: 1.5 }}>
-                      ⚠️ 국제금융위기 등으로 보유 중인 <b>모든 주식이 $0 처리</b>됩니다. 부동산·사업은 영향 없음.
+                       국제금융위기 등으로 보유 중인 <b>모든 주식이 $0 처리</b>됩니다. 부동산·사업은 영향 없음.
                     </p>
                     <div style={{ padding: 8, background: "#9E443615", borderRadius: 6, marginBottom: 8 }}>
                       <span style={{ fontSize: 10, color: "#B4574A" }}>
@@ -5662,6 +5985,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           time: timerOn ? elapsed : null,
                         });
                         entry.transaction = `전 주식 상장폐지 — ${stockAssets.length}종목 ${totalStockShares}주 소멸`;
+                        pushUndo("상장폐지");
                         setTurnLog(prev => [...prev, entry]);
                         setExtraTool(null);
                       }}
@@ -5692,7 +6016,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         <div style={{ fontSize: 10, color: "var(--text-3b)", marginBottom: 6 }}>1단계 · 어떤 자산인가요?</div>
                         <div style={{ display: "grid", gridTemplateColumns: `repeat(${extraBuyCategoriesWithCounts.length}, 1fr)`, gap: 6 }}>
                           {extraBuyCategoriesWithCounts.map(({ key, count }) => {
-                            const emoji = key === "부동산" ? "🏠" : "💼";
+                            const emoji = key === "부동산" ? "" : "";
                             const color = key === "부동산" ? "#3A6EA5" : "#B87A14";
                             return (
                               <button key={key} onClick={() => { setExtraBuyCategory(key); setExtraBuySubtype(null); setExtraBuySelectedCard(null); }} style={{
@@ -5746,43 +6070,18 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           <span style={{ fontSize: 11, color: "var(--text-1b)", fontWeight: 600 }}>{extraBuyCategory} / {extraBuySubtype}</span>
                           <span style={{ fontSize: 10, color: "var(--text-2)" }}>({extraBuyFilteredCards.length}장)</span>
                         </div>
-                        <select
-                          value={extraBuySelectedCard ? extraBuyFilteredCards.findIndex(x => x.card === extraBuySelectedCard) : ""}
-                          onChange={e => {
-                            const idx = parseInt(e.target.value);
-                            const entry = idx >= 0 ? extraBuyFilteredCards[idx] : null;
-                            setExtraBuySelectedCard(entry ? entry.card : null);
-                            if (entry) {
-                              // 카드 값으로 입력값 자동 채움
-                              const c = entry.card;
-                              const down = extractDown(c);
-                              const price = parseNum(c.price);
-                              const cf = parseNumNeg(c.cf);
-                              // 🆕 down이 $0이어도 loan은 정상 계산 (price - down = loan)
-                              const loan = price > 0 ? price - down : 0;
-                              setExtraBuyName(c.sub || "");
-                              // 🆕 권리금 기본값: 착수금(down)의 10% (협상의 출발점)
-                              // down이 0이면 price의 10%, 둘 다 0이면 0
-                              const depositBase = down > 0 ? down : price;
-                              const defaultDeposit = Math.round(depositBase * 0.1);
-                              setExtraBuyCost(String(defaultDeposit));
-                              setExtraBuyCF(String(cf));
-                              setExtraBuyLoan(String(loan));
-                              setExtraBuyType(classifyCardCategory(c) === "부동산" ? "부동산" : "사업");
-                            }
-                          }}
-                          style={{ width: "100%", padding: "8px 10px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1b)", fontSize: 11, outline: "none", appearance: "auto" }}
-                        >
-                          <option value="">카드를 선택하세요</option>
-                          {extraBuyFilteredCards.map((entry, i) => {
-                            const c = entry.card;
-                            return (
-                              <option key={i} value={i}>
-                                {buildCardOptionLabel(c, 30)}
-                              </option>
-                            );
-                          })}
-                        </select>
+                        <CardPicker
+                          cards={extraBuyFilteredCards.map(({ card, dealType: dt }) => ({
+                            key: `${dt === "deal1" ? "d1" : "d2"}#${(dt === "deal1" ? deck.deal1 : deck.deal2).indexOf(card)}`,
+                            card,
+                            kind: dt === "deal1" ? "deal1" : "deal2",
+                            fields: cardFieldsFor(card, "OPPORTUNITY"),
+                          }))}
+                          selectedKey={extraBuySelectedCard ? extraBuySelectedKey : null}
+                          onSelect={(card, key) => chooseExtraBuyCard(card, key)}
+                          maxHeight={330}
+                          hint="카드를 눌러 고르세요"
+                        />
 
                         {/* 선택된 카드 요약 + 권리금 조정 */}
                         {extraBuySelectedCard && (
@@ -5801,7 +6100,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                               })()}
                             </p>
                             <div style={{ fontSize: 10, color: "#7E6FB0", marginBottom: 4, fontWeight: 600 }}>
-                              💰 실제 지불한 권리금(협상가) — 기본값은 착수금의 10%, 필요 시 조정
+                               실제 지불한 권리금(협상가) — 기본값은 착수금의 10%, 필요 시 조정
                             </div>
                             <input
                               type="number" min={0} placeholder="권리금 $" value={extraBuyCost}
@@ -5837,7 +6136,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           color: extraBuySelectedCard ? "#fff" : "var(--text-2)",
                           fontSize: 12, fontWeight: 700,
                         }}
-                      >{extraBuySelectedCard ? "💰 권리금 지불 → 다음 단계" : "카드를 선택하세요"}</button>
+                      >{extraBuySelectedCard ? " 권리금 지불 → 다음 단계" : "카드를 선택하세요"}</button>
                     )}
 
                     {/* Step 2: 구매 / 포기 결정 */}
@@ -5859,7 +6158,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       return (
                         <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: "var(--surface-2)", border: "1px solid #6B5AA650" }}>
                           <div style={{ fontSize: 11, color: "#7E6FB0", fontWeight: 700, marginBottom: 6 }}>
-                            ✅ 권리금 ${fmtNum(extraBuyDeposit)} 지불 완료
+                             권리금 ${fmtNum(extraBuyDeposit)} 지불 완료
                           </div>
                           <p style={{ fontSize: 10, color: "var(--text-3)", margin: "0 0 8px", lineHeight: 1.5 }}>
                             이제 카드에 적힌 착수금을 지불하고 자산을 실제로 인수할지 결정하세요.
@@ -5887,7 +6186,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           {shortageAfterDeposit > 0 && (
                             <div style={{ padding: 8, borderRadius: 6, background: "#B87A1410", border: "1px solid #B87A1430", marginBottom: 8 }}>
                               <p style={{ fontSize: 10, color: "#8C6412", margin: "0 0 6px", fontWeight: 600 }}>
-                                ⚠️ 착수금 ${fmtNum(shortageAfterDeposit)} 부족
+                                 착수금 ${fmtNum(shortageAfterDeposit)} 부족
                               </p>
                               {maxExtraLoan >= 1000 ? (
                                 <>
@@ -5934,6 +6233,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                   time: timerOn ? elapsed : null,
                                   originalCard: extraBuySelectedCard,
                                 });
+                                entry._cardKey = extraBuySelectedKey || undefined;
+                                pushUndo("권리금 인수");
                                 setTurnLog(prev => [...prev, entry]);
                                 // 리셋
                                 setExtraBuyName(""); setExtraBuyCost(""); setExtraBuyCF(""); setExtraBuyLoan(""); setExtraBuyType("사업");
@@ -5949,7 +6250,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                 color: canBuy ? "#000" : "var(--text-2)",
                                 fontSize: 12, fontWeight: 800,
                               }}
-                            >✅ 구매 확정</button>
+                            ><Doodle name="check" size={13} /> 구매 확정</button>
                             <button
                               onClick={() => {
                                 // 포기 — 권리금만 지불, 자산 미인수
@@ -5963,6 +6264,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                   time: timerOn ? elapsed : null,
                                   originalCard: extraBuySelectedCard,
                                 });
+                                entry._cardKey = extraBuySelectedKey || undefined;
+                                pushUndo("권리금 인수");
                                 setTurnLog(prev => [...prev, entry]);
                                 // 리셋
                                 setExtraBuyName(""); setExtraBuyCost(""); setExtraBuyCF(""); setExtraBuyLoan(""); setExtraBuyType("사업");
@@ -5976,7 +6279,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                 background: "#C0392B15", color: "#B4574A",
                                 fontSize: 12, fontWeight: 700,
                               }}
-                            >❌ 포기</button>
+                            ><Doodle name="cross" size={13} /> 포기</button>
                           </div>
                         </div>
                       );
@@ -6012,6 +6315,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           time: timerOn ? elapsed : null,
                         });
                         entry.transaction = `현금 보정 ${delta >= 0 ? "+" : ""}$${fmtNum(delta)}${extraCashReason ? ` — ${extraCashReason}` : ""}`;
+                        pushUndo("현금 보정");
                         setTurnLog(prev => [...prev, entry]);
                         setExtraCashAmount(""); setExtraCashReason("");
                         setExtraTool(null);
@@ -6058,7 +6362,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           textAlign: "center",
         }}>
           <div style={{ fontSize: 13, color: "var(--text-3)", fontWeight: 700, marginBottom: 4 }}>
-            🔒 디브리핑 분석
+             디브리핑 분석
           </div>
           <div style={{ fontSize: 11, color: "var(--text-2)" }}>
             게임을 저장한 후, 프로필 탭에서 디브리핑 분석을 진행할 수 있습니다
@@ -6074,21 +6378,21 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           border: "1px solid #2E7D6340",
           textAlign: "center",
         }}>
-          <div style={{ fontSize: 22, marginBottom: 6 }}>✅</div>
+          <div style={{ fontSize: 22, marginBottom: 6 }}><Doodle name="check" size={22} /></div>
           <div style={{ fontSize: 14, color: "#3F7C61", fontWeight: 800, marginBottom: 6 }}>
             게임이 저장되었습니다
           </div>
           <div style={{ fontSize: 11, color: "var(--text-3)", lineHeight: 1.6, marginBottom: 10 }}>
             아래 버튼으로 바로 디브리핑 분석을 시작하거나,<br/>
-            나중에 <strong style={{ color: "#BC841B" }}>👤 프로필</strong> 탭에서 진행할 수 있습니다.
+            나중에 <strong style={{ color: "#BC841B" }}><Doodle name="user" size={13} /> 프로필</strong> 탭에서 진행할 수 있습니다.
           </div>
           <div style={{ fontSize: 10, color: "var(--text-2)", padding: "6px 10px", background: "var(--bg)", borderRadius: 6, display: "inline-block" }}>
-            💡 생성된 분석은 자동 저장되어 재호출 없이 언제든 다시 볼 수 있습니다
+             생성된 분석은 자동 저장되어 재호출 없이 언제든 다시 볼 수 있습니다
           </div>
         </div>
       )}
 
-      {/* 🆕 플레이 모드 인라인 디브리핑 (저장 후 활성화 — 로그인 사용자만) */}
+      {/* 플레이 모드 인라인 디브리핑 (저장 후 활성화 — 로그인 사용자만) */}
       {gameSaved && turnLog.length >= 1 && (authUser ? (
         <InlineDebriefSection
           gameKey={savedGameKey}
@@ -6147,7 +6451,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           textAlign: "center",
         }}>
           <div style={{ fontSize: 13, color: "#BC841B", fontWeight: 800, marginBottom: 6 }}>
-            🔒 디브리핑 AI 분석은 로그인 후 이용할 수 있습니다
+             디브리핑 AI 분석은 로그인 후 이용할 수 있습니다
           </div>
           <div style={{ fontSize: 11, color: "var(--text-3)", lineHeight: 1.6 }}>
             게스트 모드에서는 기록 저장과 AI 피드백이 지원되지 않습니다.<br />
@@ -6156,9 +6460,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
         </div>
       ))}
 
-      {/* 🚧 DebriefSection은 프로필 탭으로 이동됨 (위치 변경) — 컴포넌트 자체는 export 유지 */}
+      {/* DebriefSection은 프로필 탭으로 이동됨 (위치 변경) — 컴포넌트 자체는 export 유지 */}
 
-      {/* 🎉 탈출 선언 버튼 (Phase B) — 조건 만족 시 활성화 */}
+      {/* 탈출 선언 버튼 (Phase B) — 조건 만족 시 활성화 */}
       {job && !gameEnded && turnLog.length >= 1 && (() => {
         const jobDataLocal = JOBS.find(x => x.name === job);
         if (!jobDataLocal) return null;
@@ -6177,7 +6481,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               disabled={!canEscape}
               onClick={() => {
                 if (!canEscape) return;
-                if (window.confirm(`🎉 쥐경주 탈출을 선언하시겠습니까?\n\n패시브인컴: $${fmtNum(passiveIncome)}/월\n총지출: $${fmtNum(escapeExpense)}/월\n\n탈출 후에는 게임이 종료됩니다.`)) {
+                if (window.confirm(` 쥐경주 탈출을 선언하시겠습니까?\n\n패시브인컴: $${fmtNum(passiveIncome)}/월\n총지출: $${fmtNum(escapeExpense)}/월\n\n탈출 후에는 게임이 종료됩니다.`)) {
                   setGameEnded(true);
                 }
               }}
@@ -6188,8 +6492,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 fontSize: 14, fontWeight: 800,
               }}>
               {canEscape 
-                ? `🎉 쥐경주 탈출 선언! (패시브 $${fmtNum(passiveIncome)} > 지출 $${fmtNum(escapeExpense)})`
-                : `🔒 탈출 조건 미달 (패시브 $${fmtNum(passiveIncome)} / 지출 $${fmtNum(escapeExpense)})`}
+                ? `쥐경주 탈출 선언! (패시브 $${fmtNum(passiveIncome)} > 지출 $${fmtNum(escapeExpense)})`
+                : `탈출 조건 미달 (패시브 $${fmtNum(passiveIncome)} / 지출 $${fmtNum(escapeExpense)})`}
             </button>
             {!canEscape && (
               <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 4, textAlign: "center" }}>
@@ -6203,7 +6507,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       {/* 게임 저장 (로그인 사용자 기준, 플레이어 불필요) */}
       {turnLog.length >= 3 && (
         <>
-          {/* 🆕 미저장 경고 배너 (5턴 이상이고 아직 저장 안 한 경우) */}
+          {/* 미저장 경고 배너 (5턴 이상이고 아직 저장 안 한 경우) */}
           {!gameSaved && turnLog.length >= 5 && (
             <div style={{
               marginTop: 12, padding: "10px 14px", borderRadius: 10,
@@ -6222,11 +6526,11 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   50% { transform: scale(1.02); box-shadow: 0 6px 20px #3A6EA580; }
                 }
               `}</style>
-              <span style={{ fontSize: 18 }}>⚠️</span>
+              <span style={{ fontSize: 18 }}><Doodle name="warning" size={18} /></span>
               <div style={{ flex: 1, fontSize: 11, color: "#BC841B", lineHeight: 1.5 }}>
                 <strong style={{ color: "#7A5A12" }}>아직 저장 안 됨!</strong>{" "}
                 {turnLog.length}턴까지 진행했어요. 디브리핑/PDF를 받으려면{" "}
-                <strong style={{ color: "#7A5A12" }}>아래 "💾 게임 저장" 버튼</strong>을 꼭 눌러주세요.
+                <strong style={{ color: "#7A5A12" }}>아래 " 게임 저장" 버튼</strong>을 꼭 눌러주세요.
               </div>
             </div>
           )}
@@ -6239,7 +6543,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             try {
               if (typeof onSaveGame !== "function") {
                 console.error("[게임 저장] onSaveGame 콜백이 없음");
-                alert("⚠️ 저장 기능이 연결되지 않았습니다. 페이지를 새로고침해주세요.");
+                alert(" 저장 기능이 연결되지 않았습니다. 페이지를 새로고침해주세요.");
                 return;
               }
               const result = await onSaveGame(buildGamePayload());
@@ -6249,7 +6553,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               if (result === null) {
                 // 진짜 실패 (localStorage조차 안 됨) - 매우 드문 케이스
                 alert(
-                  "⚠️ 저장 중 문제가 발생했어요.\n\n" +
+                  " 저장 중 문제가 발생했어요.\n\n" +
                   "잠시 후 다시 시도해주세요. 데이터는 유지됩니다."
                 );
                 return;
@@ -6279,10 +6583,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               try { await deleteGameSession(authUser?.id); } catch (_) {}
               if (result.key) setSavedGameKey(result.key);
               setGameSaved(true); // 디브리핑 버튼 활성화
-              alert("✅ 게임이 저장되었습니다.");
+              alert(" 게임이 저장되었습니다.");
             } catch (e) {
               console.error("[게임 저장] 예외:", e);
-              alert(`⚠️ 게임 저장 중 오류: ${e.message || "알 수 없는 오류"}\n\n다시 시도해주세요.`);
+              alert(` 게임 저장 중 오류: ${e.message || "알 수 없는 오류"}\n\n다시 시도해주세요.`);
             } finally {
               setGameSaving(false);
             }
@@ -6302,11 +6606,11 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
         >
           {gameSaving ? (
             <>
-              <span style={{ display: "inline-block", animation: "cfSpin 1s linear infinite" }}>🎲</span>
+              <span style={{ display: "inline-block", animation: "cfSpin 1s linear infinite" }}><Doodle name="dice" size={13} /></span>
               <style>{`@keyframes cfSpin { to { transform: rotate(360deg) } }`}</style>
               저장 중... (최대 10초)
             </>
-          ) : "💾 게임 저장"}
+          ) : " 게임 저장"}
         </button>
         </>
       )}
@@ -6341,7 +6645,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           {reviewClickedSessions?.has(playSessionId) ? (
             <>
               <div style={{ fontSize: 13, color: "#3F7C61", fontWeight: 700, marginBottom: 4 }}>
-                ✅ 후기를 작성해주셔서 감사합니다!
+                 후기를 작성해주셔서 감사합니다!
               </div>
               <div style={{ fontSize: 10, color: "var(--text-2)" }}>
                 소중한 의견은 서비스 개선에 반영됩니다.
@@ -6350,10 +6654,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           ) : (
             <>
               <div style={{ fontSize: 13, color: "var(--text-1)", fontWeight: 700, marginBottom: 6 }}>
-                💬 플레이 경험을 나눠주세요
+                 플레이 경험을 나눠주세요
               </div>
               <div style={{ fontSize: 11, color: "var(--text-3)", marginBottom: 10 }}>
-                {gameEnded ? "🎉 탈출 축하드립니다! 소감을 들려주세요." : "지금까지의 플레이는 어떠셨나요?"}
+                {gameEnded ? " 탈출 축하드립니다! 소감을 들려주세요." : "지금까지의 플레이는 어떠셨나요?"}
               </div>
               <button
                 onClick={() => onReviewPrompt?.(playSessionId)}
@@ -6368,7 +6672,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   cursor: "pointer",
                 }}
               >
-                📝 후기 작성하기
+                 후기 작성하기
               </button>
             </>
           )}
@@ -6381,6 +6685,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           turnIndex={editingTurn.index}
           turn={editingTurn.turn}
           onSave={(updatedTurn) => {
+            pushUndo("턴 수정");
             setTurnLog(prev => prev.map((t, idx) => idx === editingTurn.index ? updatedTurn : t));
             setEditingTurn(null);
           }}
@@ -6890,7 +7195,7 @@ export default function CoachingSimulator() {
   const renderPlayerSelect = () => (
     <div style={{ maxWidth: 560, margin: "0 auto", padding: "32px 16px" }}>
       <div style={{ textAlign: "center", marginBottom: 24 }}>
-        <div style={{ fontSize: 36, marginBottom: 8 }}>👤</div>
+        <div style={{ fontSize: 36, marginBottom: 8 }}><Doodle name="user" size={36} /></div>
         <h2 style={{ fontSize: 22, fontWeight: 900, color: "var(--text-1)", margin: 0 }}>플레이어 선택</h2>
         <p style={{ fontSize: 12, color: "var(--text-2)", marginTop: 4 }}>이름을 등록하면 게임 기록이 저장됩니다</p>
       </div>
@@ -6960,10 +7265,10 @@ export default function CoachingSimulator() {
       <button onClick={startNewGame} style={{
         width: "100%", padding: 16, borderRadius: 14, border: "none", cursor: "pointer", marginBottom: 20,
         background: "linear-gradient(135deg, #2E7D63, #3A6EA5)", color: "#fff", fontSize: 16, fontWeight: 800,
-      }}>🎮 새 게임 시작</button>
+      }}><Doodle name="dice" size={13} /> 새 게임 시작</button>
 
       {/* 게임 이력 */}
-      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-3)", marginBottom: 10 }}>📊 게임 이력 ({playerGames.length}개)</div>
+      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text-3)", marginBottom: 10 }}><Doodle name="chart-bars" size={13} /> 게임 이력 ({playerGames.length}개)</div>
       {playerGames.length > 0 ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {playerGames.map(g => (
@@ -6974,7 +7279,7 @@ export default function CoachingSimulator() {
                   <span style={{ fontSize: 10, color: "var(--text-2)", marginLeft: 6 }}>{g.job} · {g.turnCount || g.turns}턴</span>
                   <div style={{ fontSize: 10, color: "var(--text-3b)", marginTop: 2 }}>{g.date} {g.time || ""}</div>
                   {g.cash != null && <div style={{ fontSize: 10, color: "#8C6412" }}>현금 ${fmtNum(g.cash)} · CF ${fmtNum(g.totalCF)}/월</div>}
-                  {g.debrief?.analysis && <span style={{ fontSize: 9, color: "#3F7C61" }}>✓ 디브리핑 완료</span>}
+                  {g.debrief?.analysis && <span style={{ fontSize: 9, color: "#3F7C61" }}><Doodle name="check-simple" size={9} /> 디브리핑 완료</span>}
                 </div>
                 <div style={{ display: "flex", gap: 4 }}>
                   <button onClick={() => setViewingGame(viewingGame?.key === g.key ? null : g)} style={{
@@ -6996,7 +7301,7 @@ export default function CoachingSimulator() {
                       <div style={{ maxHeight: 200, overflow: "auto" }}>
                         {g.turnLog.map((t, ti) => (
                           <div key={ti} style={{ fontSize: 9, color: "var(--text-3)", padding: "2px 0", borderBottom: "1px solid var(--surface-2)" }}>
-                            T{t.turn} {t.card?.sub || t.cellType} {t.action ? `[${t.action}]` : ""} {t.transaction || ""} {t.cashSnapshot != null ? `💰$${fmtNum(t.cashSnapshot)}` : ""}
+                            T{t.turn} {t.card?.sub || t.cellType} {t.action ? `[${t.action}]` : ""} {t.transaction || ""} {t.cashSnapshot != null ? `$${fmtNum(t.cashSnapshot)}` : ""}
                           </div>
                         ))}
                       </div>
@@ -7029,7 +7334,7 @@ export default function CoachingSimulator() {
                   {/* 유료 리포트 받기 — simText가 있으면 언제든 가능 */}
                   {g.simText && (
                     <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 8, background: "linear-gradient(135deg, #3A6EA508, #B87A1408)", border: "1px solid #3A6EA520" }}>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-3)", marginBottom: 6 }}>📝 AI 코칭 리포트 받기</div>
+                      <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-3)", marginBottom: 6 }}><Doodle name="memo" size={10} /> AI 코칭 리포트 받기</div>
                       <div style={{ display: "flex", gap: 6 }}>
                         {[
                           { tier: 1, label: "상세 $9", color: "#3A6EA5" },
@@ -7156,7 +7461,7 @@ export default function CoachingSimulator() {
         />
       )}
 
-      {/* 🆕 인앱 브라우저 경고 배너 — 데이터 손실 방지 */}
+      {/* 인앱 브라우저 경고 배너 — 데이터 손실 방지 */}
       {/* 카카오톡/페이스북/인스타 등 인앱 브라우저는 localStorage가 휘발될 수 있고
          세션 유지가 불안정해서 1~2시간 진행한 게임이 사라지는 경우가 있음 */}
       <InAppBrowserWarning />
@@ -7198,13 +7503,13 @@ export default function CoachingSimulator() {
                   background: "#B87A14",
                   color: "#000",
                 }}>
-                  🔑 ADMIN
+                   <Doodle name="key" size={10} tone="#3A2C10" /> ADMIN
                 </span>
               )}
             </>
           ) : (
             <span style={{ fontSize: 12, color: "var(--text-3)" }}>
-              🎲 게스트 모드 (기록 저장 안 됨)
+               <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Doodle name="dice" size={13} tone="#98a1ab" /> 게스트 모드 (기록 저장 안 됨)</span>
             </span>
           )}
         </div>
@@ -7224,7 +7529,7 @@ export default function CoachingSimulator() {
                   cursor: "pointer",
                 }}
               >
-                ⚙️ Admin
+                 Admin
               </button>
             )}
             <button
@@ -7362,7 +7667,7 @@ export default function CoachingSimulator() {
             </p>
             {currentPlayer && (
               <div style={{ marginTop: 10, display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 12px", borderRadius: 999, background: "#fff", border: "1px solid var(--border)" }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "#33587F" }}>👤 {currentPlayer.name}</span>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "#33587F" }}><Doodle name="user" size={11} /> {currentPlayer.name}</span>
                 <span style={{ fontSize: 9, color: "#4A76A0" }}>#{currentPlayer.id}</span>
               </div>
             )}
@@ -7379,7 +7684,7 @@ export default function CoachingSimulator() {
               key={key}
               onClick={() => {
                 if (key === "202") {
-                  alert("⚠️ 캐쉬플로우 202 모드는 아직 준비중입니다.\n\n조금만 기다려주세요!");
+                  alert(" 캐쉬플로우 202 모드는 아직 준비중입니다.\n\n조금만 기다려주세요!");
                   return;
                 }
                 setVersion(key);
@@ -7406,10 +7711,10 @@ export default function CoachingSimulator() {
         {appMode === "sim" && (
         <div className="cf-tabs">
           <button onClick={() => { setAppMode("sim"); setIsContestMode(false); }}
-            className="cf-tab" data-accent="blue" data-active={appMode === "sim"}>🎲 시뮬</button>
+            className="cf-tab" data-accent="blue" data-active={appMode === "sim"} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}><Doodle name="dice" size={14} tone={appMode === "sim" ? "#33587F" : "#8b95a0"} /> 시뮬</button>
           <button onClick={() => { if (guardAuth("play")) { setAppMode("play"); setIsContestMode(false); } }}
             className="cf-tab" data-accent="green" data-active={appMode === "play" && !isContestMode}
-            style={{ opacity: isGuest ? 0.55 : 1 }}>🎮 플레이{isGuest ? " 🔒" : ""}</button>
+            style={{ opacity: isGuest ? 0.55 : 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}><Doodle name="user" size={14} tone={appMode === "play" && !isContestMode ? "#2E6F5E" : "#8b95a0"} /> 플레이{isGuest ? <Doodle name="lock" size={11} tone="#98a1ab" /> : null}</button>
           <button onClick={async () => {
             if (!guardAuth("play")) return;
             const ok = await requireGate("contest");
@@ -7419,10 +7724,10 @@ export default function CoachingSimulator() {
             }
           }}
             className="cf-tab" data-accent="red" data-active={appMode === "play" && isContestMode}
-            style={{ opacity: isGuest ? 0.55 : 1 }}>🏆 대회{isGuest ? " 🔒" : (!contestUnlocked && !userIsAdmin ? " 🔒" : "")}</button>
+            style={{ opacity: isGuest ? 0.55 : 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}><Doodle name="trophy" size={14} tone={appMode === "play" && isContestMode ? "#9E4436" : "#8b95a0"} /> 대회{isGuest || (!contestUnlocked && !userIsAdmin) ? <Doodle name="lock" size={11} tone="#98a1ab" /> : null}</button>
           <button onClick={() => { if (guardAuth("play")) setAppMode("profile"); }}
             className="cf-tab" data-accent="gold" data-active={appMode === "profile"}
-            style={{ opacity: isGuest ? 0.55 : 1 }}>👤 프로필{isGuest ? " 🔒" : ""}</button>
+            style={{ opacity: isGuest ? 0.55 : 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}><Doodle name="user" size={14} tone={appMode === "profile" ? "#8a6212" : "#8b95a0"} /> 프로필{isGuest ? <Doodle name="lock" size={11} tone="#98a1ab" /> : null}</button>
         </div>
         )}
 
@@ -7430,7 +7735,7 @@ export default function CoachingSimulator() {
         {appMode === "sim" && (
         <div className="cf-tabs" style={{ marginBottom: 24 }}>
           <button onClick={() => { setAppMode("ranking"); }}
-            className="cf-tab" data-accent="gold" data-active={appMode === "ranking"}>🏅 랭킹</button>
+            className="cf-tab" data-accent="gold" data-active={appMode === "ranking"} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}><Doodle name="medal" size={14} tone={appMode === "ranking" ? "#8a6212" : "#8b95a0"} /> 랭킹</button>
         </div>
         )}
 
@@ -7442,7 +7747,7 @@ export default function CoachingSimulator() {
               background: "transparent", color: "var(--text-3)", fontSize: 12, fontWeight: 600, cursor: "pointer",
             }}>← 홈으로</button>
             <span style={{ fontSize: 11, color: "var(--text-2)" }}>
-              {isContestMode ? "🏆 대회 모드" : "🎮 플레이 모드"}
+              {isContestMode ? " 대회 모드" : " 플레이 모드"}
             </span>
           </div>
         )}
@@ -7459,7 +7764,7 @@ export default function CoachingSimulator() {
             color: "#fff",
           }}>
             <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 2, marginBottom: 2 }}>
-              🏆 CONTEST MODE
+               CONTEST MODE
             </div>
             <div style={{ fontSize: 13, fontWeight: 700 }}>
               대회 진행 중 · 기록이 랭킹에 반영됩니다
@@ -7538,8 +7843,8 @@ export default function CoachingSimulator() {
                 // 🔒 보안 필드: 최상위에 user_id 명시 (본인 검증용)
                 // MyHistoryTab에서 다른 사용자 데이터 섞임 방지에 사용
                 user_id: authUser?.id || null,
-                saveLog,  // 🆕 payload 안에 저장자 정보 심음
-                saveHistory: [  // 🆕 수정 이력 배열 (추후 Admin 수정 시에도 append 가능)
+                saveLog, // payload 안에 저장자 정보 심음
+                saveHistory: [ // 수정 이력 배열 (추후 Admin 수정 시에도 append 가능)
                   { ...saveLog, action: "create" }
                 ],
               });
@@ -7665,7 +7970,7 @@ export default function CoachingSimulator() {
                 borderRadius: 8, padding: "6px 2px", textAlign: "center",
                 opacity: highlighted ? 1 : 0.4, transition: "all 0.3s",
               }}>
-                <div style={{ fontSize: 14 }}>{cell.icon}</div>
+                <div style={{ display: "flex", justifyContent: "center" }}><CellDoodle type={cell.type} size={15} /></div>
                 <div style={{ fontSize: 8, color: cc.text, fontWeight: 700, marginTop: 2 }}>{cell.pos}</div>
               </div>
             );
@@ -7680,18 +7985,38 @@ export default function CoachingSimulator() {
               type="number" min={1} max={100} value={turns}
               onChange={e => setTurns(Math.max(1, Math.min(100, +e.target.value)))}
               style={{
-                width: "100%", padding: "14px 16px", borderRadius: 12, border: "1px solid var(--border)",
+                width: "100%", padding: "10px 16px", borderRadius: 12, border: "1px solid var(--border)",
                 background: "var(--surface-2)", color: "var(--text-1)", fontSize: 18, fontWeight: 800,
                 textAlign: "center", boxSizing: "border-box", outline: "none",
               }}
             />
+            <div style={{ display: "flex", gap: 5, marginTop: 6 }}>
+              {[10, 20, 30, 40].map(n => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setTurns(n)}
+                  style={{
+                    flex: 1, padding: "6px 0", borderRadius: 8, cursor: "pointer",
+                    border: turns === n ? "1.5px solid #2E6F5E" : "1px solid var(--border)",
+                    background: turns === n ? "#E8F1EC" : "var(--surface-2)",
+                    color: turns === n ? "#2E6F5E" : "var(--text-3)",
+                    fontSize: 11, fontWeight: 800,
+                  }}
+                >
+                  {n}턴
+                </button>
+              ))}
+            </div>
           </div>
           <button onClick={run} className="cf-cta" style={{
             padding: "14px 26px",
             fontSize: 15.5, fontWeight: 800, letterSpacing: 0.5, whiteSpace: "nowrap",
             alignSelf: "flex-end",
+            display: "inline-flex", alignItems: "center", gap: 8,
           }}>
-            🎲 {version} 시작
+            <Doodle name="dice" size={20} tone="#FFFFFF" />
+            {version} 시작
           </button>
         </div>
 
@@ -7745,12 +8070,12 @@ export default function CoachingSimulator() {
                         }}>
                           {isOther ? `T${r.turn}` : `T${r.turn}`}
                         </span>
-                        <span style={{ fontSize: isOther ? 16 : 20 }}>{isOther ? "👥" : r.cell.icon}</span>
+                        <span style={{ display: "inline-flex" }}>{isOther ? <Doodle name="users" size={16} tone="#7E6FB0" /> : <CellDoodle type={r.cell.type} size={19} />}</span>
                         <span style={{ fontSize: isOther ? 12 : 14, fontWeight: 700, color: isOther ? "#7361A8" : cc.text }}>{isOther ? "타인 마켓카드" : r.cell.label}</span>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                         {!isOther && <span style={{ fontSize: 12, color: "var(--text-2)" }}>
-                          🎲 {r.dice.join("+")}={r.total} → 칸{r.pos}
+                           {r.dice.join("+")}={r.total} → 칸{r.pos}
                         </span>}
                         {r.dealType && (
                           <span style={{
@@ -7777,7 +8102,7 @@ export default function CoachingSimulator() {
                         )}
                         {r.card.special && (
                           <span style={{ background: "#C0392B", color: "#fff", padding: "2px 8px", borderRadius: 4, fontSize: 10, fontWeight: 700, marginBottom: 6, display: "inline-block" }}>
-                            ⚡ {r.card.special}
+                             {r.card.special}
                           </span>
                         )}
                         <p style={{ fontSize: 13, lineHeight: 1.6, color: cc.text, margin: "6px 0 0", opacity: 0.9 }}>
@@ -7797,22 +8122,22 @@ export default function CoachingSimulator() {
                     {/* 특수 칸 메시지 */}
                     {r.cell.type === "PAYDAY" && (
                       <div style={{ marginTop: 8, fontSize: 13, color: "#3F7C61", fontWeight: 700 }}>
-                        💰 월급날! 월급을 받으세요.
+                         월급날! 월급을 받으세요.
                       </div>
                     )}
                     {r.cell.type === "CHARITY" && (
                       <div style={{ marginTop: 8, fontSize: 13, color: "#8C6FA8", fontWeight: 700 }}>
-                        🤝 기부 칸! 기부하면 다음 3턴 동안 주사위 2개 사용 가능.
+                         기부 칸! 기부하면 다음 3턴 동안 주사위 2개 사용 가능.
                       </div>
                     )}
                     {r.cell.type === "BABY" && (
                       <div style={{ marginTop: 8, fontSize: 13, color: "#B06C91", fontWeight: 700 }}>
-                        👶 아기가 태어났습니다! 양육비가 총지출에 추가됩니다.
+                         아기가 태어났습니다! 양육비가 총지출에 추가됩니다.
                       </div>
                     )}
                     {r.cell.type === "DOWNSIZED" && (
                       <div style={{ marginTop: 8, fontSize: 13, color: "#B4574A", fontWeight: 700 }}>
-                        ⬇️ 다운사이즈! 한 달 총지출을 지불하고 2턴 쉽니다.
+                         다운사이즈! 한 달 총지출을 지불하고 2턴 쉽니다.
                       </div>
                     )}
                   </div>
@@ -7825,7 +8150,7 @@ export default function CoachingSimulator() {
               width: "100%", marginTop: 24, padding: 16, borderRadius: 12, border: "1px solid var(--border)",
               background: "var(--surface-2)", color: "var(--text-3)", cursor: "pointer", fontSize: 14, fontWeight: 700,
             }}>
-              🔄 같은 설정으로 다시 시뮬레이션 ({version} · {turns}턴)
+               같은 설정으로 다시 시뮬레이션 ({version} · {turns}턴)
             </button>
 
             {/* 디브리핑 섹션 — 시뮬레이션 모드에서는 제외 (플레이/대회 모드에서만 제공) */}
@@ -7843,7 +8168,7 @@ export default function CoachingSimulator() {
                 {reviewClickedSessions.has(currentSessionId) ? (
                   <>
                     <div style={{ fontSize: 13, color: "#3F7C61", fontWeight: 700, marginBottom: 4 }}>
-                      ✅ 후기를 작성해주셔서 감사합니다!
+                       후기를 작성해주셔서 감사합니다!
                     </div>
                     <div style={{ fontSize: 10, color: "var(--text-2)" }}>
                       소중한 의견은 서비스 개선에 반영됩니다.
@@ -7852,7 +8177,7 @@ export default function CoachingSimulator() {
                 ) : (
                   <>
                     <div style={{ fontSize: 13, color: "var(--text-1)", fontWeight: 700, marginBottom: 6 }}>
-                      💬 시뮬레이션은 어떠셨나요?
+                       시뮬레이션은 어떠셨나요?
                     </div>
                     <div style={{ fontSize: 11, color: "var(--text-3)", marginBottom: 10 }}>
                       짧은 후기로 더 나은 서비스를 만들어주세요!
@@ -7870,7 +8195,7 @@ export default function CoachingSimulator() {
                         cursor: "pointer",
                       }}
                     >
-                      📝 후기 작성하기
+                       후기 작성하기
                     </button>
                   </>
                 )}
@@ -8072,7 +8397,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
           category: "best",
           cfChange: cashFlowChange,
           assetChange: card.cost || card.price || 0,
-          reason: `💼 사업체 ${cardName} 매수 (+$${cashFlowChange}/월) — B사분면 진입`,
+          reason: ` 사업체 ${cardName} 매수 (+$${cashFlowChange}/월) — B사분면 진입`,
           weight: 1.5,
         };
       }
@@ -8082,7 +8407,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
           category: "best",
           cfChange: cashFlowChange,
           assetChange: card.cost || card.price || 0,
-          reason: `🏠 ${cardName} 매수 (+$${cashFlowChange}/월)`,
+          reason: ` ${cardName} 매수 (+$${cashFlowChange}/월)`,
         };
       }
       // CF 마이너스 자산 - 매각 여부로 판단 (Kevin님 철학)
@@ -8093,7 +8418,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
             category: "best",
             cfChange: cashFlowChange,
             assetChange: card.cost || card.price || 0,
-            reason: `💡 초반 ${cardName} 매수 — 현금 확보 전략 (CF ${cashFlowChange}/월이지만 OK)`,
+            reason: ` 초반 ${cardName} 매수 — 현금 확보 전략 (CF ${cashFlowChange}/월이지만 OK)`,
           };
         }
         // 나중에 매각했으면 OK (차익 실현 가능)
@@ -8102,7 +8427,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
             category: "best",
             cfChange: cashFlowChange,
             assetChange: card.cost || card.price || 0,
-            reason: `✅ ${cardName} 매수 (CF ${cashFlowChange}) — 이후 매각으로 차익 확보`,
+            reason: ` ${cardName} 매수 (CF ${cashFlowChange}) — 이후 매각으로 차익 확보`,
           };
         }
         // 끝까지 보유했다면 진짜 부채
@@ -8113,7 +8438,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
             category: "missed",
             cfChange: cashFlowChange,
             assetChange: card.cost || card.price || 0,
-            reason: `⚠️ ${cardName} (CF ${cashFlowChange}/월) 끝까지 보유 — 부채를 자산으로 착각`,
+            reason: ` ${cardName} (CF ${cashFlowChange}/월) 끝까지 보유 — 부채를 자산으로 착각`,
           };
         }
         return {
@@ -8131,7 +8456,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
             category: "missed",
             cfChange: 0,
             assetChange: (card.cost || card.price || 0) * (t.shares || 1),
-            reason: `📉 ${cardName} 주식 매수 — 현금흐름 형성 시기에 차익 추구`,
+            reason: ` ${cardName} 주식 매수 — 현금흐름 형성 시기에 차익 추구`,
           };
         }
         return {
@@ -8158,7 +8483,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
             category: "best",
             cfChange: 0,
             assetChange: profit,
-            reason: `💰 ${cardName} 매각 +$${profit} — 40세 이전 차익 실현 (더 큰 CF 만들 원금)`,
+            reason: ` ${cardName} 매각 +$${profit} — 40세 이전 차익 실현 (더 큰 CF 만들 원금)`,
           };
         }
         if (lossMatch) {
@@ -8167,7 +8492,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
             category: "best",
             cfChange: 0,
             assetChange: -loss,
-            reason: `⚡ ${cardName} 매각 -$${loss} — 빠른 손절, 다음 기회로`,
+            reason: ` ${cardName} 매각 -$${loss} — 빠른 손절, 다음 기회로`,
           };
         }
         return { category: "best", cfChange: 0, assetChange: 0, reason: `${cardName} 매각 — 유연한 의사결정` };
@@ -8181,7 +8506,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
             category: "best",
             cfChange: 0,
             assetChange: profit,
-            reason: `⚡ ${cardName} 단기 매도 +$${profit} — 빠른 차익실현`,
+            reason: ` ${cardName} 단기 매도 +$${profit} — 빠른 차익실현`,
           };
         }
         if (lossMatch) {
@@ -8190,7 +8515,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
             category: "best",
             cfChange: 0,
             assetChange: -loss,
-            reason: `⚡ ${cardName} 단기 정리 -$${loss} — 빠른 의사결정`,
+            reason: ` ${cardName} 단기 정리 -$${loss} — 빠른 의사결정`,
           };
         }
       }
@@ -8202,7 +8527,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
           category: "best",
           cfChange: 0,
           assetChange: profit,
-          reason: `💰 ${cardName} 매각 +$${profit} 차익`,
+          reason: ` ${cardName} 매각 +$${profit} 차익`,
         };
       }
       if (lossMatch) {
@@ -8224,9 +8549,9 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
       // (반복적 소비 패턴의 누적 효과 표현)
       return {
         category: "worst",
-        cfChange: -Math.min(50, Math.round(amount / 20)),  // 🆕 amount의 5% 또는 -$50 중 작은 값
+        cfChange: -Math.min(50, Math.round(amount / 20)), // amount의 5% 또는 -$50 중 작은 값
         assetChange: -amount,
-        reason: `🛒 ${card.desc || "지출"} -$${amount} — 과소비`,
+        reason: ` ${card.desc || "지출"} -$${amount} — 과소비`,
       };
     }
 
@@ -8237,7 +8562,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
           category: "best",
           cfChange: 0,
           assetChange: -(card.cost || 160),
-          reason: `❤️ 기부 선택 — 부자 마인드셋 (주사위 2개 × 3턴)`,
+          reason: ` 기부 선택 — 부자 마인드셋 (주사위 2개 × 3턴)`,
         };
       }
       if (action === "charity_no" || action === "na") {
@@ -8267,9 +8592,9 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
       if (isEarly(t.turn)) {
         return {
           category: "best",
-          cfChange: 50,  // 🆕 작은 저축 효과 (시각화용)
+          cfChange: 50, // 작은 저축 효과 (시각화용)
           assetChange: 500, // 저축 효과 상징적 표현
-          reason: `💵 월급 수령 — 20대 저축은 자산 형성의 씨앗 (과소평가된 습관)`,
+          reason: ` 월급 수령 — 20대 저축은 자산 형성의 씨앗 (과소평가된 습관)`,
         };
       }
       return { category: "neutral", cfChange: 0, assetChange: 0, reason: "PAYDAY" };
@@ -8283,7 +8608,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
           category: "missed",
           cfChange: 0,
           assetChange: 0,
-          reason: `💼 ${cardName} 사업체 기회 패스 — B사분면 입장권 포기`,
+          reason: ` ${cardName} 사업체 기회 패스 — B사분면 입장권 포기`,
           weight,
         };
       }
@@ -8407,7 +8732,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
         age: ageAtTurn(midTurn),
         cf: Math.round(worstCF),
         asset: Math.round(worstAsset),
-        note: `⏳ T${longest.start}~T${longest.end} (${longest.length}턴) 무행동 — 월급만 받고 자산 매수 0건`,
+        note: ` T${longest.start}~T${longest.end} (${longest.length}턴) 무행동 — 월급만 받고 자산 매수 0건`,
       });
     }
   }
@@ -8419,7 +8744,7 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = 20) =>
       age: l.age,
       cf: Math.round(worstCF),
       asset: Math.round(worstAsset - l.loanDelta),
-      note: `💳 대출 $${l.loanDelta.toLocaleString()} 증가 — CF 자산 없는 대출은 부채`,
+      note: ` 대출 $${l.loanDelta.toLocaleString()} 증가 — CF 자산 없는 대출은 부채`,
     });
   });
 
@@ -8599,7 +8924,7 @@ CRITICAL INTERPRETATION RULES:
 - Asset ownership is determined ONLY by [구매] tag on deal cards (SMALL DEAL/BIG DEAL/Capital Gain/CashFlow Deal).
 
 ═══════════════════════════════════════════════════
-🎓 KIYOSAKI PHILOSOPHY (내재화하여 분석에 자연스럽게 녹일 것):
+ KIYOSAKI PHILOSOPHY (내재화하여 분석에 자연스럽게 녹일 것):
 
 이것은 프롬프트에 인용하거나 "기요사키가 말했다"라고 표현하는 것이 아닙니다.
 이 철학을 "당신의 관점"으로 완전히 내재화하여, 모든 분석과 조언에 자연스럽게 배어들게 하세요.
@@ -8646,7 +8971,7 @@ CRITICAL INTERPRETATION RULES:
 10. **행동이 전부** — "다음 게임에서 어떻게 다르게 할 것인가"가 진짜 학습
 
 ═══════════════════════════════════════════════════
-💼 핵심 영역 1: 사업가 정신 / 기업가 사고
+ 핵심 영역 1: 사업가 정신 / 기업가 사고
 
 ### 사업 vs 직업의 근본적 차이
 - 직업: 내가 없으면 돈이 안 들어옴 (시간-돈 교환)
@@ -8671,7 +8996,7 @@ CRITICAL INTERPRETATION RULES:
 - 첫 번째 사업체 = 가장 큰 심리적 장벽
 
 ═══════════════════════════════════════════════════
-🎮 핵심 영역 2: 보드게임과 인생의 연결
+ 핵심 영역 2: 보드게임과 인생의 연결
 
 ### 캐쉬플로우 게임의 진짜 목적
 - 이기기 위함이 아니라 "자신의 금융 사고방식을 발견하기 위함"
@@ -8699,7 +9024,7 @@ CRITICAL INTERPRETATION RULES:
 - 무의식적 패턴의 의식화
 
 ═══════════════════════════════════════════════════
-🤝 핵심 영역 3: 공동체 / 팀 / 네트워크
+ 핵심 영역 3: 공동체 / 팀 / 네트워크
 
 ### 혼자 vs 함께의 차이
 - 혼자 공부 = 지식
@@ -8729,7 +9054,7 @@ CRITICAL INTERPRETATION RULES:
 → 진짜 변화는 공동체 안에서
 
 ═══════════════════════════════════════════════════
-💰 핵심 영역 4: 패시브 인컴 구축 단계
+ 핵심 영역 4: 패시브 인컴 구축 단계
 
 ### 쥐 레이스 탈출의 수학
 - 단순 공식: **패시브 인컴 > 총 지출**
@@ -8768,44 +9093,44 @@ CRITICAL INTERPRETATION RULES:
 - 평균 수십 년 → 전략적으로 10~15년 가능
 
 ═══════════════════════════════════════════════════
-🏠 기타 영역: 부동산 투자 원칙
+ 기타 영역: 부동산 투자 원칙
 - 현금흐름이 주, 시세차익은 보너스
 - 레버리지의 현명한 사용 (본인 자본 적게, 은행 자본 많이)
 - 입지 + 임대 수요 평가
 - 한국: "전세 신화"의 함정 — 진짜 자산은 월세가 꾸준히 들어오는 것
 
-📈 기타 영역: 주식 투자 원칙
+ 기타 영역: 주식 투자 원칙
 - 트레이딩(단기) vs 인베스팅(장기)
 - 차익 실현 매도 = 단기 자본이익
 - 배당주 = 소액 패시브 인컴
 - 주식은 "자산"이 되기 어려움 — 현금흐름이 약함
 - 후반부 주식 투자 = 현금흐름 구축 기회 상실
 
-💸 기타 영역: 세금과 법인
+ 기타 영역: 세금과 법인
 - 개인 소득세 vs 법인세
 - 부자들의 "합법적 절세" 전략
 - 한국: 종합소득세와 양도세 이해
 - 법인 설립 타이밍
 
-🙏 기타 영역: 멘토링 / 교육자
+ 기타 영역: 멘토링 / 교육자
 - 혼자 배우기의 한계
 - 좋은 멘토는 10년 단축
 - 가르치면서 배우는 원리 (강사가 더 배움)
 - Kevin의 13년 코칭 경험 반영
 
-⏰ 기타 영역: 시간 vs 돈의 관계
+ 기타 영역: 시간 vs 돈의 관계
 - 시간은 유한, 돈은 무한
 - 복리의 힘 (일찍 시작 > 많이 투자)
 - 40년이라는 프레임: 20세 시작 vs 30세 시작의 차이
 - 시간을 줄이는 것 = 집중 + 레버리지
 
-📊 기타 영역: 인플레이션과 통화
+ 기타 영역: 인플레이션과 통화
 - 현금 보유의 숨은 비용 (매년 가치 감소)
 - 인플레이션 방어: 부동산, 금, 우량 주식
 - 한국의 부동산 집중 = 인플레이션 직관적 대응
 
 ═══════════════════════════════════════════════════
-🇰🇷 한국 맥락 (Kevin의 13년 교육 경험):
+ 한국 맥락 (Kevin의 13년 교육 경험):
 
 ### Kevin의 핵심 통찰 (13년, 5,000회 강의)
 - 한국 직장인의 금융 사각지대
@@ -8833,7 +9158,7 @@ CRITICAL INTERPRETATION RULES:
 - 작은 실행이 모든 변화의 시작
 
 ═══════════════════════════════════════════════════
-🎯 SELECTION EVALUATION GUIDE (국제캐쉬플로우강사협회 13년):
+ SELECTION EVALUATION GUIDE (국제캐쉬플로우강사협회 13년):
 
 ### Kevin의 핵심 교육 원칙 (13년 현장에서 정립)
 
@@ -8868,7 +9193,7 @@ CRITICAL INTERPRETATION RULES:
    - 20대 PAYDAY = 저축 (자산 형성의 씨앗)
 
 2. 최악의 선택 ("최악"이라는 단어 사용 가능 - 직설적 피드백):
-   ⚠️ 최악의 선택의 핵심 2가지 유형:
+    최악의 선택의 핵심 2가지 유형:
    
    A) **기회를 잡지 않고 시간을 흘려보내는 선택** (가장 치명적):
       - 좋은 기회(CF+ 자산)를 패스 → "가만히 있기"가 가장 큰 손실
@@ -8906,19 +9231,19 @@ WRITING STYLE:
 - Kevin의 강의장에서 수강생에게 직접 들려주는 것처럼
 
 예시:
-  ❌ "기요사키는 B사분면이 부의 시작이라 말했다"
-  ✅ "35세, 당신은 월급이라는 파이프를 타던 시기에서 
+   "기요사키는 B사분면이 부의 시작이라 말했다"
+   "35세, 당신은 월급이라는 파이프를 타던 시기에서 
       직접 파이프를 만드는 사람으로 건너간 순간입니다"
-  ✅ "20대의 저축은 눈에 띄지 않지만, 
+   "20대의 저축은 눈에 띄지 않지만, 
       30대에 첫 자산을 살 수 있게 해주는 씨앗입니다"
-  ✅ "32세에 매각하며 CF+$130을 놓친 것처럼 보이지만,
+   "32세에 매각하며 CF+$130을 놓친 것처럼 보이지만,
       그 차익으로 더 큰 기회를 노릴 수 있다면 좋은 선택입니다"
 ═══════════════════════════════════════════════════`,
           messages: [{
             role: "user",
             content: `Analyze this CashFlow ${version} game (${turns} turns). 
 CRITICAL: Map ALL ${turns} turns proportionally to a 40-year life (age ${startAge}~${startAge + 40}). 1 turn = ${Math.round(40/turns*10)/10} years.
-⚠️ The user's ACTUAL starting age is ${startAge}. ALL "age" fields in the JSON output MUST start from ${startAge}, not 20. Adjust ALL age ranges accordingly (e.g., if startAge=30, "출발" phase becomes "30~40세" not "20~30세"; lessons referencing age MUST use ${startAge} as start).
+ The user's ACTUAL starting age is ${startAge}. ALL "age" fields in the JSON output MUST start from ${startAge}, not 20. Adjust ALL age ranges accordingly (e.g., if startAge=30, "출발" phase becomes "30~40세" not "20~30세"; lessons referencing age MUST use ${startAge} as start).
 ${turns <= 10 ? `This is a SHORT game (${turns} turns). Even with few turns, map the full 40-year life journey. Fewer actions = more untapped potential. The coaching insight is: "What could you have done differently? What opportunities did you miss? The real game — and real life — rewards those who ACT, explore diverse strategies, and broaden their perspective."` : ""}
 
 SIMULATION DATA:
@@ -9024,7 +9349,7 @@ RULES:
             parsed.bestPath = computed.bestPath;
             parsed.worstPath = computed.worstPath;
             console.log("[runFullAnalysis] Best/Worst 경로 재계산 완료");
-            return parsed;  // ✅ 성공: analysis 객체 반환
+            return parsed; // 성공: analysis 객체 반환
           } else {
             throw new Error("분석 구조가 올바르지 않습니다. 재시도해주세요.");
           }
@@ -9106,7 +9431,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
       const queueBefore = getSyncQueue();
       if (queueBefore.length > 0) {
         console.log(`[InlineDebrief] 🔄 디브리핑 시작 전 큐 플러시 시도 (${queueBefore.length}개)`);
-        setError("💾 데이터 동기화 중... (잠시만 기다려주세요)");
+        setError(" 데이터 동기화 중... (잠시만 기다려주세요)");
         const flushResult = await flushSyncQueue({ maxWaitMs: 15000 });
         setError("");  // 플러시 끝나면 메시지 클리어
         if (flushResult.success) {
@@ -9220,11 +9545,11 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
 
     if (tier !== 0) {
       const confirmed = window.confirm(
-        `💎 ${tierName} 피드백 (${tierPrice})\n\n` +
+        ` ${tierName} 피드백 (${tierPrice})\n\n` +
         `Claude AI(${"Opus"})가 ${"5,000자"} 분량의 ` +
         `전문 코칭 리포트를 생성합니다.\n\n` +
-        `${"🎭 페르소나 진단 자동 통합\n"}` +
-        `⏱️ 생성 시간: 약 ${tierTime}\n\n` +
+        `${" 페르소나 진단 자동 통합\n"}` +
+        ` 생성 시간: 약 ${tierTime}\n\n` +
         `진행하시겠습니까?`
       );
       if (!confirmed) return;
@@ -9305,7 +9630,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
 
     const kakaoKey = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
     if (!kakaoKey) {
-      alert("⚠️ 카카오톡 공유 기능이 아직 설정되지 않았습니다.");
+      alert(" 카카오톡 공유 기능이 아직 설정되지 않았습니다.");
       return;
     }
 
@@ -9347,7 +9672,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
       if (!window.Kakao.isInitialized()) window.Kakao.init(kakaoKey);
 
       const tierLabel = activeTier === 0 ? "요약 피드백" : "프리미엄 피드백";
-      const tierIcon = activeTier === 0 ? "💬" : "💎";
+      const tierIcon = activeTier === 0 ? "" : "";
       const job = gameSnapshot?.job || "캐쉬플로우";
       const snippet = text.length > 200 ? text.substring(0, 200) + "..." : text;
 
@@ -9359,7 +9684,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
         objectType: "feed",
         content: {
           title: `${tierIcon} ${tierLabel} - ${job}`,
-          description: `📅 ${new Date().toLocaleDateString("ko-KR")} · ${version} · ${turns}턴\n\n${snippet}`,
+          description: ` ${new Date().toLocaleDateString("ko-KR")} · ${version} · ${turns}턴\n\n${snippet}`,
           imageUrl: `${PROD_DOMAIN}/og-image.png`,
           link: { mobileWebUrl: finalUrl, webUrl: finalUrl },
         },
@@ -9370,7 +9695,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
       });
     } catch (e) {
       console.error("[InlineDebrief] 카카오 공유 실패:", e);
-      alert("❌ 카카오톡 공유 실패: " + (e.message || "알 수 없는 오류"));
+      alert(" 카카오톡 공유 실패: " + (e.message || "알 수 없는 오류"));
     } finally {
       setKakaoLoading(false);
     }
@@ -9384,21 +9709,21 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
     return (
       <div style={{ marginTop: 20 }}>
         <div style={{ fontSize: 12, fontWeight: 700, color: "#7C5AA6", marginBottom: 8 }}>
-          📋 디브리핑 분석 — 완료 ✅
+           디브리핑 분석 — 완료 
         </div>
         <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 10 }}>
           이 분석은 자동 저장되어 프로필 탭에서 언제든 다시 볼 수 있습니다
         </div>
         <AnalysisReport analysis={analysis} turns={turns} gameSnapshot={gameSnapshot} />
 
-        {/* 🆕 티어별 피드백 선택 영역 */}
+        {/* 티어별 피드백 선택 영역 */}
         <div style={{
           marginTop: 20, padding: 16, borderRadius: 12,
           background: "linear-gradient(135deg, #2E7D6308, #3A6EA508, #B87A1408)",
           border: "1px solid var(--surface-3)",
         }}>
           <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}>
-            💬 AI 코칭 피드백 받기
+             AI 코칭 피드백 받기
           </div>
           <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 12 }}>
             원하는 단계의 피드백을 선택하세요. 한 번 생성하면 영구 저장됩니다.
@@ -9406,9 +9731,9 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
 
           <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
             {[
-              { tier: 0, label: "요약", price: "무료", icon: "💬", color: "#2E7D63", key: "free" },
+              { tier: 0, label: "요약", price: "무료", icon: "", color: "#2E7D63", key: "free" },
               // 🆕 상세 피드백 제거 (프리미엄으로 통합)
-              { tier: 2, label: "프리미엄", price: "$15", icon: "💎", color: "#B87A14", key: "premium" },
+              { tier: 2, label: "프리미엄", price: "$15", icon: "", color: "#B87A14", key: "premium" },
             ].map(t => {
               const isLoading = feedbackLoading === t.tier;
               const isActive = activeTier === t.tier;
@@ -9429,10 +9754,10 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
                     display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
                   }}
                 >
-                  <span style={{ fontSize: 16 }}>{isLoading ? "🔄" : t.icon}</span>
+                  <span style={{ fontSize: 16 }}>{isLoading ? "" : t.icon}</span>
                   <span>{isLoading ? "생성 중..." : t.label}</span>
                   <span style={{ fontSize: 8, opacity: 0.7 }}>
-                    {hasCache ? "✓ 보기" : t.price}
+                    {hasCache ? " 보기" : t.price}
                   </span>
                 </button>
               );
@@ -9445,7 +9770,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
               background: "#AD342715", border: "1px solid #AD342750",
               color: "#B4574A", fontSize: 11,
             }}>
-              ❌ {feedbackError}
+               {feedbackError}
             </div>
           )}
 
@@ -9457,7 +9782,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
               marginBottom: 12,
             }}>
               <div style={{ fontSize: 10, color: "var(--text-3)", marginBottom: 8, textAlign: "right" }}>
-                {activeTier === 0 ? "💬 요약 피드백" : "💎 프리미엄 피드백"}
+                {activeTier === 0 ? " 요약 피드백" : " 프리미엄 피드백"}
               </div>
               {(() => {
                 // 🆕 프리미엄(2) 일 때만 PersonaCard 분리 렌더 + 본문 카드화
@@ -9483,7 +9808,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
                       </div>
                     )}
 
-                    {/* 🆕 프리미엄 페르소나 카드 */}
+                    {/* 프리미엄 페르소나 카드 */}
                     {personaData && personaData.name && (
                       <PersonaCard
                         personaName={personaData.name}
@@ -9500,7 +9825,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
             </div>
           )}
 
-          {/* 🆕 디브리핑 공유 - URL 복사 우선 + 카카오 보조 */}
+          {/* 디브리핑 공유 - URL 복사 우선 + 카카오 보조 */}
           {activeFeedbackText && (
             <ShareButtonGroup
               context="InlineDebrief"
@@ -9518,8 +9843,8 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
                 personaName: gameSnapshot?.personaName || null,
               }}
               kakaoTemplate={{
-                title: `${activeTier === 0 ? "💬" : "💎"} ${activeTier === 0 ? "요약 피드백" : "프리미엄 피드백"} - ${gameSnapshot?.job || "캐쉬플로우"}`,
-                description: `📅 ${new Date().toLocaleDateString("ko-KR")} · ${version} · ${turns}턴`,
+                title: `${activeTier === 0 ? "" : ""} ${activeTier === 0 ? "요약 피드백" : "프리미엄 피드백"} - ${gameSnapshot?.job || "캐쉬플로우"}`,
+                description: ` ${new Date().toLocaleDateString("ko-KR")} · ${version} · ${turns}턴`,
               }}
             />
           )}
@@ -9555,7 +9880,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
           background: "#AD342715", border: "1px solid #AD342750",
           color: "#B4574A", fontSize: 11, textAlign: "left",
         }}>
-          ❌ {error}
+           {error}
         </div>
       )}
 
@@ -9568,14 +9893,14 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot }
           fontSize: 13.5, fontWeight: 800, cursor: loading ? "not-allowed" : "pointer",
         }}
       >
-        {loading ? "🔄 분석 중... (약 1~2분)" : "📊 디브리핑 분석 시작"}
+        {loading ? " 분석 중... (약 1~2분)" : " 디브리핑 분석 시작"}
       </button>
 
       <div style={{ fontSize: 9, color: "var(--text-3b)", marginTop: 10 }}>
-        💡 무료 · 한 번 생성되면 영구 저장되어 프로필에서 다시 볼 수 있습니다
+         무료 · 한 번 생성되면 영구 저장되어 프로필에서 다시 볼 수 있습니다
       </div>
 
-      {/* 🆕 시작 나이 입력 모달 */}
+      {/* 시작 나이 입력 모달 */}
       {showAgeModal && (
         <StartAgeModal
           initialAge={startAge}
@@ -9654,7 +9979,7 @@ if (!analysisRaw) return null;
       hasOpportunity,
       turns,
       hasPaths,
-      decision: hasPaths ? "✅ 그래프 표시" : "⚠️ 기회 카드 없음 → 안내",
+      decision: hasPaths ? " 그래프 표시" : " 기회 카드 없음 → 안내",
     });
   }
 
@@ -9696,7 +10021,7 @@ if (!analysisRaw) return null;
       const wEvent = wp.find(p => p.turn === turn);
       return {
         turn,
-        age: ageAtTurnUI(turn),  // 🔧 올바른 공식으로 계산
+        age: ageAtTurnUI(turn), // 올바른 공식으로 계산
         bCF: b.cf,
         bAsset: b.asset,
         wCF: w.cf,
@@ -9731,7 +10056,7 @@ if (!analysisRaw) return null;
       {/* ── 1. 전 생애 자산 흐름 요약 (phases 있을 때만) ── */}
       {Array.isArray(analysis.phases) && analysis.phases.length > 0 && (
         <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 14 }}>📋 전 생애 자산 흐름 요약</div>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 14 }}><Doodle name="clipboard" size={14} /> 전 생애 자산 흐름 요약</div>
           {analysis.phases.map((p, i) => (
             <div key={i} style={{ marginBottom: i < 4 ? 14 : 0, paddingBottom: i < 4 ? 14 : 0, borderBottom: i < 4 ? "1px solid var(--surface-2)" : "none" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
@@ -9746,20 +10071,20 @@ if (!analysisRaw) return null;
       )}
 
       {/* ── 2. 최상의 선택 vs 최악의 선택 비교 그래프 ── */}
-      {/* 🆕 (2025-05) 턴 수 제한 제거. 기회 카드 자체가 없을 때만 안내 표시 */}
+      {/* (2025-05) 턴 수 제한 제거. 기회 카드 자체가 없을 때만 안내 표시 */}
       {!hasPaths && Array.isArray(analysis.phases) && analysis.phases.length > 0 && (
       <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid #B87A1440", marginBottom: 16 }}>
-        <div style={{ fontSize: 14, fontWeight: 800, color: "#8C6412", marginBottom: 6 }}>📈 최상의 선택 vs 최악의 선택</div>
+        <div style={{ fontSize: 14, fontWeight: 800, color: "#8C6412", marginBottom: 6 }}><Doodle name="chart-up" size={14} /> 최상의 선택 vs 최악의 선택</div>
         <div style={{
           padding: "14px 16px", borderRadius: 10, background: "#B87A1410",
           fontSize: 12, color: "#8C6412", lineHeight: 1.6, marginTop: 10,
         }}>
-          <div style={{ fontWeight: 700, marginBottom: 4 }}>⚠️ 비교할 기회 카드 없음</div>
+          <div style={{ fontWeight: 700, marginBottom: 4 }}><Doodle name="warning" size={13} /> 비교할 기회 카드 없음</div>
           <div style={{ color: "var(--text-body)" }}>
             이번 게임에서는 <strong>현금흐름 자산 기회 카드</strong>가 거의 등장하지 않아 비교 분석이 어렵습니다.
           </div>
           <div style={{ fontSize: 10, color: "var(--text-3)", marginTop: 8, paddingTop: 8, borderTop: "1px solid #B87A1430" }}>
-            💡 다음 게임에서 OPPORTUNITY 칸에 자주 도착해 부동산/주식/사업 카드를 만나보세요. 매수 vs 패스 비교가 의미를 갖게 됩니다.
+             다음 게임에서 OPPORTUNITY 칸에 자주 도착해 부동산/주식/사업 카드를 만나보세요. 매수 vs 패스 비교가 의미를 갖게 됩니다.
           </div>
         </div>
       </div>
@@ -9768,7 +10093,7 @@ if (!analysisRaw) return null;
       {/* 비교 그래프 본문 (hasPaths true일 때만) */}
       {hasPaths && (
       <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
-        <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}>📈 최상의 선택 vs 최악의 선택</div>
+        <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}><Doodle name="chart-up" size={14} /> 최상의 선택 vs 최악의 선택</div>
         <div style={{ fontSize: 11, color: "var(--text-2)", marginBottom: 14 }}>같은 카드를 받았을 때, 선택에 따라 현금흐름이 어떻게 달라지는지 비교합니다.</div>
         {/* 탭 */}
         <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
@@ -9879,7 +10204,7 @@ if (!analysisRaw) return null;
       {/* ── 3. 5가지 교훈 + 최종 질문 (lessons 있을 때만) ── */}
       {Array.isArray(analysis.lessons) && analysis.lessons.length > 0 && (
       <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
-        <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 14 }}>💡 이 게임이 가르쳐 준 5가지</div>
+        <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 14 }}><Doodle name="bulb" size={14} /> 이 게임이 가르쳐 준 5가지</div>
         {analysis.lessons.map((lesson, i) => (
           <div key={i} style={{ display: "flex", gap: 10, marginBottom: i < 4 ? 12 : 0 }}>
             <span style={{ fontSize: 16, fontWeight: 900, color: "#B87A14", minWidth: 20, textAlign: "center" }}>{i + 1}</span>
@@ -9892,7 +10217,7 @@ if (!analysisRaw) return null;
       {/* ── 4. 시간 분석 (턴 기반) ── */}
       {analysis.timeAnalysis && (
         <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid #7361A830", marginBottom: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "#7361A8", marginBottom: 14 }}>⏱ 시간 분석 — 자산에 시간을 줘야 합니다</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 800, color: "#7361A8", marginBottom: 14 }}><Doodle name="hourglass" size={15} tone="#7361A8" /> 시간 분석 — 자산에 시간을 줘야 합니다</div>
 
           {/* 보유 기간 분석 */}
           {analysis.timeAnalysis.holdingPeriods && analysis.timeAnalysis.holdingPeriods.length > 0 && (
@@ -9930,20 +10255,20 @@ if (!analysisRaw) return null;
         </div>
       )}
 
-      {/* ── 💰 6 Levels of Wealth — 당신의 현 위치 ── */}
+      {/* ── 6 Levels of Wealth — 당신의 현 위치 ── */}
       {analysis.financialLevel && (() => {
         const fl = analysis.financialLevel;
         const levels = [
-          { n: 1, name: "의존", icon: "⚓", color: "#C0392B" },
-          { n: 2, name: "생존", icon: "⛺", color: "#B87A14" },
-          { n: 3, name: "안정", icon: "🌱", color: "#2E7D63" },
-          { n: 4, name: "안정성", icon: "🛡️", color: "#2E7D63" },
-          { n: 5, name: "자유", icon: "🦅", color: "#3A6EA5" },
-          { n: 6, name: "풍요", icon: "👑", color: "#7C5AA6" },
+          { n: 1, name: "의존", icon: "", color: "#C0392B" },
+          { n: 2, name: "생존", icon: "", color: "#B87A14" },
+          { n: 3, name: "안정", icon: "", color: "#2E7D63" },
+          { n: 4, name: "안정성", icon: "", color: "#2E7D63" },
+          { n: 5, name: "자유", icon: "", color: "#3A6EA5" },
+          { n: 6, name: "풍요", icon: "", color: "#7C5AA6" },
         ];
         return (
           <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: `1px solid ${fl.color}40`, marginBottom: 16 }}>
-            <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}>💰 6 Levels of Wealth — 당신의 현 위치</div>
+            <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}><Doodle name="money-bag" size={14} /> 6 Levels of Wealth — 당신의 현 위치</div>
             <div style={{ fontSize: 11, color: "var(--text-2)", marginBottom: 14 }}>게임 결과(자산 · 현금흐름 · 지출 · 비상금)를 바탕으로 진단한 현재 단계입니다.</div>
 
             {/* 6단계 진행도 바 */}
@@ -9979,7 +10304,7 @@ if (!analysisRaw) return null;
               )}
             </div>
 
-            {/* 🆕 이번 게임의 실제 재무 데이터 */}
+            {/* 이번 게임의 실제 재무 데이터 */}
             {fl.snapshot && (
               <div style={{
                 padding: "14px 16px", borderRadius: 10,
@@ -9989,7 +10314,7 @@ if (!analysisRaw) return null;
                 <div style={{
                   fontSize: 10, fontWeight: 800, color: fl.color,
                   marginBottom: 12, letterSpacing: 1,
-                }}>📊 이번 게임 — 진단 근거 데이터</div>
+                }}><Doodle name="chart-bars" size={13} /> 이번 게임 — 진단 근거 데이터</div>
 
                 {/* 4가지 핵심 지표 그리드 */}
                 <div style={{
@@ -10002,7 +10327,7 @@ if (!analysisRaw) return null;
                     padding: "10px 12px", borderRadius: 8,
                     background: "var(--surface-3)", border: "1px solid var(--surface-3)",
                   }}>
-                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 4 }}>💼 월급 (노동 수입)</div>
+                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 4 }}><Doodle name="briefcase" size={9} /> 월급 (노동 수입)</div>
                     <div style={{ fontSize: 16, fontWeight: 800, color: "var(--text-1)" }}>
                       ${fmtNum(fl.snapshot.salary)}<span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 600 }}>/월</span>
                     </div>
@@ -10013,7 +10338,7 @@ if (!analysisRaw) return null;
                     padding: "10px 12px", borderRadius: 8,
                     background: "#2E7D6310", border: "1px solid #2E7D6330",
                   }}>
-                    <div style={{ fontSize: 9, color: "#3F7C61", marginBottom: 4 }}>📈 패시브 인컴</div>
+                    <div style={{ fontSize: 9, color: "#3F7C61", marginBottom: 4 }}><Doodle name="chart-up" size={9} /> 패시브 인컴</div>
                     <div style={{ fontSize: 16, fontWeight: 800, color: "#3F7C61" }}>
                       ${fmtNum(fl.snapshot.passiveIncome)}<span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 600 }}>/월</span>
                     </div>
@@ -10024,7 +10349,7 @@ if (!analysisRaw) return null;
                     padding: "10px 12px", borderRadius: 8,
                     background: "#C0392B10", border: "1px solid #C0392B30",
                   }}>
-                    <div style={{ fontSize: 9, color: "#B4574A", marginBottom: 4 }}>💸 총 지출</div>
+                    <div style={{ fontSize: 9, color: "#B4574A", marginBottom: 4 }}><Doodle name="cash" size={9} /> 총 지출</div>
                     <div style={{ fontSize: 16, fontWeight: 800, color: "#B4574A" }}>
                       ${fmtNum(fl.snapshot.totalExpense)}<span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 600 }}>/월</span>
                     </div>
@@ -10037,7 +10362,7 @@ if (!analysisRaw) return null;
                     border: `1px solid ${fl.snapshot.monthlyCashflow >= 0 ? "#3A6EA530" : "#B87A1430"}`,
                   }}>
                     <div style={{ fontSize: 9, color: fl.snapshot.monthlyCashflow >= 0 ? "#4A76A0" : "#8C6412", marginBottom: 4 }}>
-                      💵 월 현금흐름
+                       월 현금흐름
                     </div>
                     <div style={{
                       fontSize: 16, fontWeight: 800,
@@ -10055,19 +10380,19 @@ if (!analysisRaw) return null;
                   borderTop: `1px solid ${fl.color}20`,
                 }}>
                   <div style={{ textAlign: "center" }}>
-                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 2 }}>💰 보유 현금</div>
+                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 2 }}><Doodle name="money-bag" size={9} /> 보유 현금</div>
                     <div style={{ fontSize: 13, fontWeight: 700, color: "#8C6412" }}>
                       ${fmtNum(fl.snapshot.cash)}
                     </div>
                   </div>
                   <div style={{ textAlign: "center" }}>
-                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 2 }}>🛡️ 비상금</div>
+                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 2 }}><Doodle name="shield" size={9} /> 비상금</div>
                     <div style={{ fontSize: 13, fontWeight: 700, color: "#8C6412" }}>
                       {fl.snapshot.savingMonths.toFixed(1)}<span style={{ fontSize: 9, color: "var(--text-2)", fontWeight: 600 }}>개월분</span>
                     </div>
                   </div>
                   <div style={{ textAlign: "center" }}>
-                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 2 }}>🏠 보유 자산</div>
+                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 2 }}><Doodle name="house" size={9} /> 보유 자산</div>
                     <div style={{ fontSize: 13, fontWeight: 700, color: "#8C6412" }}>
                       {fl.snapshot.assetCount}<span style={{ fontSize: 9, color: "var(--text-2)", fontWeight: 600 }}>개 (CF +{fl.snapshot.cfAssetCount})</span>
                     </div>
@@ -10083,7 +10408,7 @@ if (!analysisRaw) return null;
                   textAlign: "center",
                 }}>
                   <div style={{ fontSize: 9, color: fl.color, fontWeight: 700, marginBottom: 4 }}>
-                    🎯 패시브 인컴 / 지출 비율 (쥐경주 탈출 = 1.0 이상)
+                     패시브 인컴 / 지출 비율 (쥐경주 탈출 = 1.0 이상)
                   </div>
                   <div style={{ fontSize: 18, fontWeight: 900, color: fl.color }}>
                     {fl.snapshot.totalExpense > 0
@@ -10091,7 +10416,7 @@ if (!analysisRaw) return null;
                       : "0.00"}
                     <span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 600, marginLeft: 6 }}>
                       {fl.snapshot.totalExpense > 0 && fl.snapshot.passiveIncome >= fl.snapshot.totalExpense
-                        ? "✓ 탈출 조건 달성"
+                        ? " 탈출 조건 달성"
                         : `목표 1.0까지 -$${fmtNum(Math.max(0, fl.snapshot.totalExpense - fl.snapshot.passiveIncome))}/월 부족`}
                     </span>
                   </div>
@@ -10101,7 +10426,7 @@ if (!analysisRaw) return null;
 
             {/* 지침 */}
             <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-1)", marginBottom: 8 }}>📋 이 단계에서 해야 할 행동</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-1)", marginBottom: 8 }}><Doodle name="clipboard" size={11} /> 이 단계에서 해야 할 행동</div>
               <ol style={{ paddingLeft: 20, margin: 0 }}>
                 {(fl.guidance || []).map((g, i) => (
                   <li key={i} style={{ fontSize: 12, color: "var(--text-body)", lineHeight: 1.7, marginBottom: 6 }}>{g}</li>
@@ -10112,7 +10437,7 @@ if (!analysisRaw) return null;
             {/* 다음 단계 안내 */}
             {fl.nextStep && (
               <div style={{ padding: "12px 14px", borderRadius: 8, background: "linear-gradient(135deg, #3A6EA515, #6B5AA615)", border: "1px solid #3A6EA530" }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "#4A76A0", marginBottom: 4 }}>🎯 다음 단계로 가는 길</div>
+                <div style={{ fontSize: 10, fontWeight: 700, color: "#4A76A0", marginBottom: 4 }}><Doodle name="target" size={10} /> 다음 단계로 가는 길</div>
                 <p style={{ fontSize: 12, color: "var(--text-1b)", margin: 0, lineHeight: 1.6 }}>{fl.nextStep}</p>
               </div>
             )}
@@ -10120,10 +10445,10 @@ if (!analysisRaw) return null;
         );
       })()}
 
-      {/* ── 🛡️ 시장에 흔들리지 않는 '나만의 계획' 원칙 (모든 단계 공통) ── */}
+      {/* ── 시장에 흔들리지 않는 '나만의 계획' 원칙 (모든 단계 공통) ── */}
       {analysis.financialLevel && (
         <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}>🛡️ 시장에 흔들리지 않는 3가지 원칙</div>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}><Doodle name="shield" size={14} /> 시장에 흔들리지 않는 3가지 원칙</div>
           <div style={{ fontSize: 11, color: "var(--text-2)", marginBottom: 14 }}>어느 단계에 있든 흔들리지 않게 만들어주는 핵심 원칙입니다.</div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -10271,7 +10596,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       levelName: "데이터 부족",
       english: "Insufficient Data",
       color: "var(--text-2)",
-      icon: "❓",
+      icon: "",
       status: "지출 데이터를 확인할 수 없어 정확한 단계 판정이 어렵습니다. 게임을 처음부터 진행해 주시면 정확한 진단이 가능합니다.",
       guidance: [
         "이 화면이 보인다면 게임 데이터 저장 시 지출 정보가 누락된 것입니다.",
@@ -10296,7 +10621,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       levelName: "재정적 풍요",
       english: "Financial Abundance",
       color: "#7C5AA6",
-      icon: "👑",
+      icon: "",
       status: "원하는 것보다 훨씬 많은 수입이 자동으로 들어오는 단계입니다. 돈에 대해 더 이상 걱정하거나 계산할 필요가 없습니다.",
       guidance: [
         "자신의 꿈을 온전히 실현하고, 사회적 기여나 유산(Legacy)을 남기는 삶을 사세요.",
@@ -10313,7 +10638,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       levelName: "경제적 자유",
       english: "Financial Freedom",
       color: "#3A6EA5",
-      icon: "🦅",
+      icon: "",
       status: "노동을 하지 않아도 현재의 생활 수준을 유지할 수 있는 단계입니다. 노동이 '생존'이 아닌 '선택'이 되었습니다.",
       guidance: [
         "수동적 소득이 지출의 2배를 지속적으로 상회하면 즉시 은퇴가 가능합니다.",
@@ -10331,7 +10656,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       levelName: "금융 안정성",
       english: "Financial Security",
       color: "#2E7D63",
-      icon: "🛡️",
+      icon: "",
       status: "수동 소득 채널이 확보되어 심리적, 경제적 여유가 생긴 단계입니다. 쥐 레이스를 이미 탈출했거나 곧 탈출할 위치입니다.",
       guidance: [
         "본격적인 자산 배분을 시작하세요 (사업, 주식, 펀드, 채권 등).",
@@ -10349,7 +10674,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       levelName: "재정적 안정",
       english: "Financial Stability",
       color: "#2E7D63",
-      icon: "🌱",
+      icon: "",
       status: "먹고사는 데 충분하고 삶의 질이 좋아졌지만, 여전히 본인의 노동(근로 소득)에 의존하는 단계입니다. 첫 자산을 통해 시스템의 시작을 만들었습니다.",
       guidance: [
         "남는 돈으로 **수동적 소득(Passive Income)**을 만드는 시스템(사업, 투자 등)에 집중하세요.",
@@ -10367,7 +10692,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       levelName: "경제적 생존",
       english: "Financial Survival",
       color: "#B87A14",
-      icon: "⛺",
+      icon: "",
       status: "갑작스러운 위기에도 버틸 수 있는 최소한의 방어막을 구축한 단계입니다. 비상금이 마련되어 있어 충동적 결정에서 자유롭습니다.",
       guidance: [
         "월 지출의 6~12배에 달하는 금액을 비상금으로 저축하세요. (현재 약 " + savingMonths.toFixed(1) + "개월 분)",
@@ -10384,7 +10709,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
     levelName: "경제적 의존",
     english: "Active Income Only",
     color: "#C0392B",
-    icon: "⚓",
+    icon: "",
     status: "수입이 지출과 비슷하거나 적어, 소득이 생기면 곧장 비용으로 나가는 구조입니다. 당장 일을 그만두면 생계가 위태로운 상태입니다.",
     guidance: [
       "**절대로 무리한 투자를 하지 마세요.** 첫 단계는 방어막을 만드는 것입니다.",
@@ -10626,74 +10951,74 @@ function buildPersonaContext(persona) {
   const t = persona.traits;
   const traitsText = t ? `
 
-📊 4축 성향 점수 (MBTI 스타일 분석):
-  🎯 적극성:    ${t.aggression}/100  → ${t.comments.aggression}
-  ⚡ 결정 속도:  ${t.speed}/100  → ${t.comments.speed}
-  📊 분산도:    ${t.diversity}/100  → ${t.comments.diversity}
-  ⏰ 보유 성향:  ${t.holding}/100  → ${t.comments.holding}
+ 4축 성향 점수 (MBTI 스타일 분석):
+   적극성: ${t.aggression}/100 → ${t.comments.aggression}
+   결정 속도: ${t.speed}/100 → ${t.comments.speed}
+   분산도: ${t.diversity}/100 → ${t.comments.diversity}
+   보유 성향: ${t.holding}/100 → ${t.comments.holding}
 ` : "";
 
   return `
 ═══════════════════════════════════════════════════
-🎭 8 페르소나 진단 결과 (이번 게임 데이터 기반) — 반드시 명시적으로 인용
+ 8 페르소나 진단 결과 (이번 게임 데이터 기반) — 반드시 명시적으로 인용
 ═══════════════════════════════════════════════════
 이 진단은 플레이어의 실제 의사결정 패턴을 10가지 지표로 분석한 결과입니다.
 프리미엄 피드백에 다음 페르소나의 특성과 권장 사항을 자연스럽게 녹여주세요.
 
-📌 진단된 페르소나: ${info.icon || "👤"} ${info.name || "-"} (${info.nameEn || "-"})
-📌 분류: ${info.classification || "-"}
+ 진단된 페르소나: ${info.icon || ""} ${info.name || "-"} (${info.nameEn || "-"})
+ 분류: ${info.classification || "-"}
 
-📊 진단 근거 (구체적 게임 데이터):
+ 진단 근거 (구체적 게임 데이터):
 ${evidenceText}
 ${traitsText}
-📊 핵심 진단 (관찰): 
+ 핵심 진단 (관찰): 
 ${persona.diagnosis || "(진단 내용 미확보)"}
 
-💡 의미 (해석): 
+ 의미 (해석): 
 ${persona.meaning || "(해석 내용 미확보)"}
 
-🌱 다음 시도 (확장 권장): 
+ 다음 시도 (확장 권장): 
 ${persona.nextStep || "(권장 행동 미확보)"}
 
 ═══════════════════════════════════════════════════
-📚 게임 지표 용어 사전 — 반드시 이 정의대로 풀어서 설명
+ 게임 지표 용어 사전 — 반드시 이 정의대로 풀어서 설명
 ═══════════════════════════════════════════════════
 독자는 일반 사용자입니다. 게임/금융 전문 약어는 절대 그대로 쓰지 말고
 다음 용어집에 따라 풀어서 설명하세요. 일반 주식 시장 용어와 의미가 다른
 것에 특히 주의하세요.
 
-🔹 P/E Ratio (Passive-to-Expense Ratio):
+ P/E Ratio (Passive-to-Expense Ratio):
    = 패시브 인컴(자산이 만들어주는 월 현금흐름) ÷ 월 총 지출
    → "패시브 인컴이 월 지출의 X배" 또는 "수동소득 대비 지출 비율 X" 식으로 풀어쓰기
    → 1.0 이상 = 쥐경주 탈출 (자산이 생활비를 모두 감당)
    → 0.5 = 자산 소득이 지출의 절반만 감당 (탈출 절반 진행)
    → 0.0 = 패시브 인컴이 전혀 없음 (모든 수입이 노동에서)
-   ⚠️ 일반 주식의 P/E Ratio(주가/순이익)와 완전히 다른 개념! 절대 혼동 금지.
+    일반 주식의 P/E Ratio(주가/순이익)와 완전히 다른 개념! 절대 혼동 금지.
 
-🔹 활용률 (Utilization Rate):
+ 활용률 (Utilization Rate):
    = 매수 결정 횟수 ÷ 게임 중 만난 자산 매수 기회 횟수
    → "기회를 본 카드 중 X%에서 실제 매수 결정"
    → 70% 이상 = 적극적, 30~70% = 신중, 30% 미만 = 보수적
 
-🔹 자산 회전율 (Asset Turnover):
+ 자산 회전율 (Asset Turnover):
    = (매도 횟수 ÷ 매수 횟수) × 100
    → "산 자산 중 X%를 다시 매도" 의미. 단기 매매 지향성 지표
 
-🔹 현금 비중 (Cash Ratio):
+ 현금 비중 (Cash Ratio):
    = 보유 현금 ÷ 총 자산
    → 100% = 모든 자산이 현금 (자산 다각화 안 함)
    → 0% = 자산을 적극 활용 (현금이 거의 없음)
 
-🔹 레버리지 (Leverage):
+ 레버리지 (Leverage):
    = 부채 ÷ 자산
    → 0% = 부채 없음 (보수적)
    → 50% 이상 = 적극적으로 빚을 활용해 자산 매입
 
-🔹 쥐경주 탈출 (Rat Race Escape):
+ 쥐경주 탈출 (Rat Race Escape):
    = 패시브 인컴이 월 지출보다 커진 상태
    → 이 게임의 최종 목표. "자산이 알아서 생활비를 만들어주는 단계"
 
-🔹 6 Levels of Wealth — 경제적 성장 6단계 (이번 게임 결과로 진단):
+ 6 Levels of Wealth — 경제적 성장 6단계 (이번 게임 결과로 진단):
    - L1 경제적 의존: 노동 100% 의존, 패시브 인컴 0
    - L2 경제적 생존: 비상금 6~12개월분 확보 (현금만 있음)
    - L3 재정적 안정: 첫 자산 매입, 노동+자산 병행
@@ -10701,18 +11026,18 @@ ${persona.nextStep || "(권장 행동 미확보)"}
    - L5 경제적 자유: 패시브 인컴 ≥ 지출의 2배 (탈출 + 여유)
    - L6 재정적 풍요: 패시브 인컴 >> 지출, Legacy 단계
 
-⚠️ 본문에 위 약어/지표를 언급할 때는 반드시:
+ 본문에 위 약어/지표를 언급할 때는 반드시:
    ① 첫 등장 시 "(패시브 인컴 ÷ 지출 비율)" 같이 풀어 설명
-   ② 단순 수치 대신 의미로 표현. 예: "P/E Ratio 0.0" ❌ → "자산이 만들어주는 수입이 아직 0원" ✅
-   ③ "L1" 같은 단계 표기도 풀어쓰기. 예: "L1" ❌ → "L1 경제적 의존 단계" 또는 "노동 100% 의존" ✅
+   ② 단순 수치 대신 의미로 표현. 예: "P/E Ratio 0.0" → "자산이 만들어주는 수입이 아직 0원" 
+   ③ "L1" 같은 단계 표기도 풀어쓰기. 예: "L1" → "L1 경제적 의존 단계" 또는 "노동 100% 의존" 
 
 ═══════════════════════════════════════════════════
-🚨 출력 형식 — 반드시 지킬 것:
+ 출력 형식 — 반드시 지킬 것:
 
 본문 어디든 한 곳에서, 별도 섹션으로 페르소나를 명시 인용해야 합니다.
 다음 형식을 그대로 따르세요 (이 부분은 추상화하지 말고 명시):
 
-## 🎭 당신의 재무 페르소나
+## 당신의 재무 페르소나
 
 ![${info.name || "페르소나"}](https://cashflow-coach.vercel.app/personas/${(info.key || "").toLowerCase()}.png)
 
@@ -10726,13 +11051,13 @@ ${persona.nextStep || "(권장 행동 미확보)"}
 [다음 시도 권장 사항을 1~2문장 + 구체적 행동 1가지]
 
 예시 (좋은 인용):
-- ❌ "P/E Ratio 0.0으로 패시브 인컴이 부족"
-- ✅ "패시브 인컴(자산이 만들어주는 월 수입) 비율이 0 — 모든 수입이 아직 노동에서 나오는 상태"
-- ❌ "활용률 78%, 자산 회전율 22%"
-- ✅ "기회 카드 중 78%에서 실제 매수를 시도(적극적), 그중 22%만 다시 매도(장기 보유 지향)"
+- "P/E Ratio 0.0으로 패시브 인컴이 부족"
+- "패시브 인컴(자산이 만들어주는 월 수입) 비율이 0 — 모든 수입이 아직 노동에서 나오는 상태"
+- "활용률 78%, 자산 회전율 22%"
+- "기회 카드 중 78%에서 실제 매수를 시도(적극적), 그중 22%만 다시 매도(장기 보유 지향)"
 
-⚠️ 위 형식은 변형하지 마세요. 페르소나 이름과 분류는 위 데이터를 그대로 사용하세요.
-⚠️ 페르소나 섹션은 본문 코칭 메시지 앞쪽 (인사말 직후) 또는 뒤쪽 (마무리 전) 중 자연스러운 위치에 배치하세요.
+ 위 형식은 변형하지 마세요. 페르소나 이름과 분류는 위 데이터를 그대로 사용하세요.
+ 페르소나 섹션은 본문 코칭 메시지 앞쪽 (인사말 직후) 또는 뒤쪽 (마무리 전) 중 자연스러운 위치에 배치하세요.
 
 추가로:
 - 본문 다른 부분에서도 페르소나 이름을 1~2회 더 자연스럽게 언급하면 좋습니다
@@ -10751,13 +11076,13 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
 
   // 🆕 프리미엄(tier=2)일 때만 페르소나 진단 실행 → 프롬프트에 추가
   let personaContext = "";
-  let personaForCard = null;  // 🆕 buildHardcodedPersonaCard용 traits 보존
+  let personaForCard = null; // buildHardcodedPersonaCard용 traits 보존
   if (tier === 2 && turnLog && Array.isArray(turnLog) && turnLog.length > 0) {
     console.log(`[generatePaidFeedback] 🎭 페르소나 진단 시작 (turnLog ${turnLog.length}개)`);
     const persona = await tryDiagnosePersona(gameSnapshot, turnLog);
     if (persona) {
       personaContext = buildPersonaContext(persona);
-      personaForCard = persona;  // 🆕 traits 포함된 persona 보존
+      personaForCard = persona; // traits 포함된 persona 보존
       console.log(`[generatePaidFeedback] ✅ 페르소나 진단 완료: ${persona?.personaInfo?.name || "?"}, traits=${JSON.stringify(persona.traits)}`);
     } else {
       console.log(`[generatePaidFeedback] ⚠️ 페르소나 진단 결과 없음 (게임 데이터 부족 가능)`);
@@ -10767,12 +11092,12 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
   // 🆕 유료 피드백 전용: 6 Levels of Wealth + 3원칙 코칭 가이드
   const PAID_COACHING_FRAMEWORK = `
 ═══════════════════════════════════════════════════
-💰 6 Levels of Wealth (경제적 성장 6단계) — 반드시 활용할 것
+ 6 Levels of Wealth (경제적 성장 6단계) — 반드시 활용할 것
 ═══════════════════════════════════════════════════
 이 프레임워크는 유료 코칭의 핵심 차별화 요소입니다.
 반드시 분석에 다음을 포함시키세요:
 
-1️⃣ 게임 결과로부터 플레이어의 현재 단계를 진단
+1 게임 결과로부터 플레이어의 현재 단계를 진단
    - L1 경제적 의존(Active Income Only): 수입=지출, 저축 거의 없음, 노동 100% 의존
    - L2 경제적 생존(Financial Survival): 비상금 6~12개월분 확보 단계
    - L3 재정적 안정(Financial Stability): 수입이 지출의 2배 이상, 첫 자산 보유, 그러나 노동 의존
@@ -10780,7 +11105,7 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
    - L5 경제적 자유(Financial Freedom): 수동 소득 ≥ 지출의 2배 (게임 탈출 + 여유)
    - L6 재정적 풍요(Financial Abundance): 수동 소득 >> 지출, 사회 환원/유산 단계
 
-2️⃣ 단계별 행동 지침 제시 — 현재 단계에 맞는 구체적 행동
+2 단계별 행동 지침 제시 — 현재 단계에 맞는 구체적 행동
    - L1: 절대 무리한 투자 금지. 지출 관리 + 소득 증대 + '지식 투자'
    - L2: 월 지출의 6~12배 비상금 모으기. 부채 상환보다 현금 보유 우선
    - L3: 남는 돈으로 수동적 소득 시스템 구축. 보험으로 리스크 방어
@@ -10788,11 +11113,11 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
    - L5: 노동이 '선택'이 되는 단계. 포트폴리오 다각화
    - L6: 자아실현, 사회 기여, Legacy 남기는 삶
 
-3️⃣ 다음 단계로 가는 경로 명시
+3 다음 단계로 가는 경로 명시
    - "당신은 현재 L2에서 L3로 가고 있다. 첫 CF 자산을 매입하면 도약한다"
    - 구체적 KPI 제시 (수동소득 목표, 자산 개수, 비상금 개월수)
 
-🛡️ 추가로 다음 3원칙도 적절히 인용하세요:
+ 추가로 다음 3원칙도 적절히 인용하세요:
 
 원칙 1. 기준점의 내재화
    성공의 기준을 시장 지수나 친구의 수익률이 아니라
@@ -10815,33 +11140,33 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
 ═══════════════════════════════════════════════════
 
 ═══════════════════════════════════════════════════
-🤝 "이 모임에 다시 오셔야 하는 이유" — 마무리 직전 풍부하게 작성할 것
+ "이 모임에 다시 오셔야 하는 이유" — 마무리 직전 풍부하게 작성할 것
 ═══════════════════════════════════════════════════
 프리미엄 피드백 끝부분 ("## 마무리" 또는 그 직전)에 반드시 포함하세요.
 "왜 한 번이 아니라 반복해서 와야 하는지"를 다음 4가지 측면에서 자연스럽게 풀어냅니다.
 
-1️⃣ 반복의 힘 — "패턴은 1회로 안 보입니다"
+1 반복의 힘 — "패턴은 1회로 안 보입니다"
    - 이번 게임에서 보인 행동은 그저 한 단면. 5번, 10번 반복하면 "내가 매번 같은 실수를 하는 패턴"이 보입니다.
    - 부의 길은 직선이 아닙니다. 같은 함정에 두 번 빠지지 않으려면 반복 학습이 필요합니다.
    - Kevin은 13년간 5,000회 넘게 이 게임을 진행했습니다. 매 회 다른 통찰이 나옵니다.
 
-2️⃣ 꾸준함의 동력 — "혼자 하면 작심삼일"
+2 꾸준함의 동력 — "혼자 하면 작심삼일"
    - 책 한 권 읽고 끝나는 것 vs 매월 함께 모여 점검하는 것 — 결과는 압도적으로 다릅니다.
    - 행동 변화는 "환경"이 만듭니다. 모임은 매월 자신을 점검하게 하는 환경입니다.
    - 한국 직장인 5명 중 4명이 재무 계획을 세워도 6개월 안에 포기. 모임은 그 이유를 해결합니다.
 
-3️⃣ 동료의 힘 — "다른 곳에서 못 나누는 이야기"
+3 동료의 힘 — "다른 곳에서 못 나누는 이야기"
    - 직장에서 "월급 외 수익이 있어야겠다"고 말하면 "꿈깨라"는 답이 돌아옵니다.
    - 가족·친구는 "아직 어리니까", "안전이 우선이지" 같은 답만 돌려줍니다.
    - 부의 마인드를 가진 사람들끼리만 나눌 수 있는 솔직한 대화가 모임의 진짜 가치입니다.
    - 같은 게임을 한 사람들끼리 "당신은 어떤 선택을 했나요?" 묻는 그 순간, 진짜 학습이 일어납니다.
 
-4️⃣ Kevin의 코칭 — "책에 없는 13년의 현장 통찰"
+4 Kevin의 코칭 — "책에 없는 13년의 현장 통찰"
    - 책은 원리를 가르치지만, 적용은 사람마다 다릅니다. Kevin의 13년 경험은 그 적용 노하우입니다.
    - 한국적 맥락(전세, 월급, 부동산 집중)에서 부자 아빠 철학을 어떻게 풀어낼지 — 이건 어디서도 못 듣습니다.
    - 다음 모임에서 당신의 두 번째 게임이 어떻게 변할지 — Kevin이 직접 코칭합니다.
 
-⚠️ 작성 규칙:
+ 작성 규칙:
 - 위 4가지를 형식적으로 나열하지 말고, 사용자의 이번 게임 결과와 연결해서 자연스럽게 풀어내세요.
 - 예: "오늘 당신이 (구체적 행동)을 한 것은 좋았지만, 이게 패턴이 되려면 반복이 필요합니다. 모임에 와서 두 번째 게임을 해보면..."
 - 마케팅 톤이 아니라 "친구가 진심으로 권하는 톤"으로 작성하세요.
@@ -10869,7 +11194,7 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
         system: SYSTEM_PROMPT.replace("20세시작", `${startAge}세시작`),
         messages: [{
           role: "user",
-          content: `캐쉬플로우${version} ${turns}턴 디브리핑 총평.\n⚠️ 사용자 실제 시작 나이: ${startAge}세 (모든 나이 매핑은 ${startAge}세부터 시작. 게임 끝 = ${startAge + 40}세).\n${simText}\n${extraContext}\n${personaContext}\n\n${PAID_COACHING_FRAMEWORK}\n\n${detail}`,
+          content: `캐쉬플로우${version} ${turns}턴 디브리핑 총평.\n 사용자 실제 시작 나이: ${startAge}세 (모든 나이 매핑은 ${startAge}세부터 시작. 게임 끝 = ${startAge + 40}세).\n${simText}\n${extraContext}\n${personaContext}\n\n${PAID_COACHING_FRAMEWORK}\n\n${detail}`,
         }],
       }),
     });
@@ -10913,7 +11238,7 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
         const t = personaForCard.traits;
         const traitsMarker = `\n<!-- TRAITS:aggression=${t.aggression},speed=${t.speed},diversity=${t.diversity},holding=${t.holding} -->\n`;
         // ## 🎭 헤더 직후에 마커 삽입
-        llmText = llmText.replace(/(##\s*🎭[^\n]*\n)/, `$1${traitsMarker}`);
+        llmText = llmText.replace(/(##\s*[^\n]*\n)/, `$1${traitsMarker}`);
       }
     }
   }
@@ -10938,11 +11263,11 @@ function buildHardcodedPersonaCard(personaContext, traits = null) {
   for (const line of lines) {
     const trimmed = line.trim();
     if (trimmed.startsWith("📌 진단된 페르소나:")) {
-      nameLine = trimmed.replace("📌 진단된 페르소나:", "").trim();
+      nameLine = trimmed.replace(" 진단된 페르소나:", "").trim();
       continue;
     }
     if (trimmed.startsWith("📌 분류:")) {
-      classLine = trimmed.replace("📌 분류:", "").trim();
+      classLine = trimmed.replace(" 분류:", "").trim();
       continue;
     }
     if (trimmed.startsWith("📊 진단 근거")) { mode = "evidence"; continue; }
@@ -10983,26 +11308,26 @@ function buildHardcodedPersonaCard(personaContext, traits = null) {
     ? `\n<!-- TRAITS:aggression=${traits.aggression},speed=${traits.speed},diversity=${traits.diversity},holding=${traits.holding} -->\n`
     : "";
 
-  return `## 🎭 당신의 재무 페르소나
+  return `## 당신의 재무 페르소나
 
 ${personaImageUrl ? `![${nameLine || "페르소나"}](${personaImageUrl})
 
 ` : ""}**${nameLine || "(페르소나 진단 결과)"}**
 ${classLine ? `분류: ${classLine}` : ""}
 ${traitsMarker}
-### 📊 진단 근거 (게임 데이터 기반)
+### 진단 근거 (게임 데이터 기반)
 
 ${humanizedEvidence || "(진단 근거 미확보)"}
 
-### 💡 의미
+### 의미
 
 ${humanizedDiagnosis || "(진단 내용 미확보)"}
 
-### 🌱 다음 시도
+### 다음 시도
 
 ${humanizedNextStep || "(권장 사항 미확보)"}
 
-> 📚 **용어 풀이**
+>**용어 풀이**
 > · **패시브 인컴**: 자산(부동산·사업·배당)이 매달 만들어주는 현금흐름. 일하지 않아도 들어오는 수입.
 > · **P/E Ratio**: 패시브 인컴을 월 지출로 나눈 비율. 1.0 이상이면 자산이 생활비를 모두 감당 → 쥐경주 탈출.
 > · **활용률**: 게임 중 만난 매수 기회 카드 중 실제로 매수한 비율.
@@ -11058,7 +11383,7 @@ export function getPersonaKey(nameLine) {
 // PersonaCard에서 시각적으로 표시.
 export const PERSONA_META = {
   master_architect: {
-    icon: "👑",
+    icon: "",
     color: "#BC841B",        // 골드
     accentColor: "#8C6412",
     gradient: "linear-gradient(135deg, #BC841B20, #B87A1415)",
@@ -11079,7 +11404,7 @@ export const PERSONA_META = {
     ],
   },
   optimistic_explorer: {
-    icon: "🌟",
+    icon: "",
     color: "#C4703A",        // 오렌지
     accentColor: "#fdba74",
     gradient: "linear-gradient(135deg, #C4703A20, #B45C1C15)",
@@ -11101,7 +11426,7 @@ export const PERSONA_META = {
     ],
   },
   anxious_achiever: {
-    icon: "🛡️",
+    icon: "",
     color: "#4C7EB2",        // 블루
     accentColor: "#4A76A0",
     gradient: "linear-gradient(135deg, #4C7EB220, #3A6EA515)",
@@ -11123,7 +11448,7 @@ export const PERSONA_META = {
     ],
   },
   sensitive_challenger: {
-    icon: "🌱",
+    icon: "",
     color: "#7361A8",        // 보라
     accentColor: "#7E6FB0",
     gradient: "linear-gradient(135deg, #7361A820, #6B5AA615)",
@@ -11145,7 +11470,7 @@ export const PERSONA_META = {
     ],
   },
   strategic_builder: {
-    icon: "🏗️",
+    icon: "",
     color: "#34d399",        // 에메랄드
     accentColor: "#6ee7b7",
     gradient: "linear-gradient(135deg, #34d39920, #2E7D6315)",
@@ -11167,7 +11492,7 @@ export const PERSONA_META = {
     ],
   },
   active_risk_taker: {
-    icon: "⚡",
+    icon: "",
     color: "#C25A4E",        // 레드
     accentColor: "#B4574A",
     gradient: "linear-gradient(135deg, #C25A4E20, #C0392B15)",
@@ -11189,7 +11514,7 @@ export const PERSONA_META = {
     ],
   },
   safe_haven_keeper: {
-    icon: "🏦",
+    icon: "",
     color: "#94a3b8",        // 슬레이트
     accentColor: "#cbd5e1",
     gradient: "linear-gradient(135deg, #94a3b820, #64748b15)",
@@ -11211,7 +11536,7 @@ export const PERSONA_META = {
     ],
   },
   diligent_saver: {
-    icon: "💰",
+    icon: "",
     color: "#2E7D63",        // 그린
     accentColor: "#3F7C61"  ,
     gradient: "linear-gradient(135deg, #2E7D6320, #27695115)",
@@ -11267,7 +11592,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
 
   // 메타가 없으면 기본값 (예외 케이스 - 매핑 안 되는 페르소나)
   const m = meta || {
-    icon: "🎭",
+    icon: "",
     color: "#7361A8",
     accentColor: "#7E6FB0",
     gradient: "linear-gradient(135deg, #7361A820, #6B5AA615)",
@@ -11294,7 +11619,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
         borderBottom: `1px solid ${m.color}30`,
         display: "flex", alignItems: "center", gap: 8,
       }}>
-        <span style={{ fontSize: 16 }}>🎭</span>
+        <span style={{ fontSize: 16 }}><Doodle name="users" size={16} /></span>
         <span style={{
           fontSize: 11, fontWeight: 800, letterSpacing: 2,
           color: m.color, textTransform: "uppercase",
@@ -11398,14 +11723,14 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
               <div style={{
                 fontSize: 9, fontWeight: 800, color: m.color,
                 marginBottom: 6, letterSpacing: 1,
-              }}>💡 핵심 진단</div>
+              }}><Doodle name="bulb" size={13} /> 핵심 진단</div>
               {meaning}
             </div>
           )}
         </div>
       </div>
 
-      {/* 🆕 4축 성향 점수 바 (MBTI 스타일) */}
+      {/* 4축 성향 점수 바 (MBTI 스타일) */}
       {traits && (
         <div style={{ padding: "0 20px 16px" }}>
           <div style={{
@@ -11416,13 +11741,13 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
             <div style={{
               fontSize: 9, fontWeight: 800, color: m.color,
               marginBottom: 12, letterSpacing: 1,
-            }}>📊 4축 성향 분석 (MBTI 스타일)</div>
+            }}><Doodle name="chart-bars" size={13} /> 4축 성향 분석 (MBTI 스타일)</div>
 
             {[
-              { axis: "aggression", label: "🎯 적극성", left: "보수적", right: "적극적", score: traits.aggression },
-              { axis: "speed", label: "⚡ 결정 속도", left: "신중", right: "빠른 행동", score: traits.speed },
-              { axis: "diversity", label: "📊 분산도", left: "집중", right: "분산", score: traits.diversity },
-              { axis: "holding", label: "⏰ 보유 성향", left: "단기", right: "장기", score: traits.holding },
+              { axis: "aggression", label: " 적극성", left: "보수적", right: "적극적", score: traits.aggression },
+              { axis: "speed", label: " 결정 속도", left: "신중", right: "빠른 행동", score: traits.speed },
+              { axis: "diversity", label: " 분산도", left: "집중", right: "분산", score: traits.diversity },
+              { axis: "holding", label: " 보유 성향", left: "단기", right: "장기", score: traits.holding },
             ].map((t, i) => {
               // 점수에 따라 좌/우 어느 쪽이 강조될지
               const isRightDominant = t.score >= 50;
@@ -11494,7 +11819,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
               fontSize: 10, color: "var(--text-3)", lineHeight: 1.6,
               fontStyle: "italic",
             }}>
-              💬 대부분의 투자자는 이 4가지 축에서 균형을 추구하지만, 자신의 강한 축을 알면 의사결정이 더 명확해집니다.
+               대부분의 투자자는 이 4가지 축에서 균형을 추구하지만, 자신의 강한 축을 알면 의사결정이 더 명확해집니다.
             </div>
           </div>
         </div>
@@ -11513,7 +11838,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
             <div style={{
               fontSize: 9, fontWeight: 800, color: m.color,
               marginBottom: 8, letterSpacing: 1,
-            }}>📊 진단 근거 (이 게임 데이터 기반)</div>
+            }}><Doodle name="chart-bars" size={13} /> 진단 근거 (이 게임 데이터 기반)</div>
             <div style={{
               fontSize: 11, lineHeight: 1.8, color: "var(--text-body)",
               whiteSpace: "pre-wrap",
@@ -11538,7 +11863,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
           <div style={{
             fontSize: 9, fontWeight: 800, color: "#3F7C61",
             marginBottom: 8, letterSpacing: 1,
-          }}>✨ 강점</div>
+          }}><Doodle name="sparkle" size={13} /> 강점</div>
           {m.strengths.length > 0 ? (
             <ul style={{
               margin: 0, paddingLeft: 16,
@@ -11562,7 +11887,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
           <div style={{
             fontSize: 9, fontWeight: 800, color: "#B4574A",
             marginBottom: 8, letterSpacing: 1,
-          }}>⚠️ 약점</div>
+          }}><Doodle name="warning" size={13} /> 약점</div>
           {m.weaknesses.length > 0 ? (
             <ul style={{
               margin: 0, paddingLeft: 16,
@@ -11591,7 +11916,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
             <div style={{
               fontSize: 9, fontWeight: 800, color: m.color,
               marginBottom: 8, letterSpacing: 1,
-            }}>🎯 추천 행동</div>
+            }}><Doodle name="target" size={13} /> 추천 행동</div>
 
             {/* LLM이 제안한 다음 시도 (개인화된 제안) */}
             {nextStep && (
@@ -11634,7 +11959,7 @@ export function extractPersonaFromText(displayText) {
   if (!displayText) return { cleanedText: displayText, personaData: null };
 
   // "## 🎭 당신의 재무 페르소나" 또는 "## 🎭 당신의 페르소나" 패턴 감지
-  const sectionStartRegex = /(?:^|\n)##\s*🎭\s*당신의\s*(?:재무\s*)?페르소나/;
+  const sectionStartRegex = /(?:^|\n)##\s*\s*당신의\s*(?:재무\s*)?페르소나/;
   const startMatch = displayText.match(sectionStartRegex);
   if (!startMatch) {
     return { cleanedText: displayText, personaData: null };
@@ -11737,7 +12062,7 @@ export function extractPersonaFromText(displayText) {
       evidence,
       meaning,
       nextStep,
-      traits,  // 🆕 4축 점수
+      traits, // 4축 점수
     },
   };
 }
@@ -11987,34 +12312,34 @@ function detectSectionTheme(title) {
 
   // 처방/권장/추천 행동
   if (/처방|다음 게임|다음 시도|추천|권장|action|제안/.test(title)) {
-    return { icon: "🎯", color: "#C4703A", accentColor: "#fdba74", bg: "linear-gradient(135deg, #C4703A08, #B45C1C05)" };
+    return { icon: "", color: "#C4703A", accentColor: "#fdba74", bg: "linear-gradient(135deg, #C4703A08, #B45C1C05)" };
   }
   // 이야기/여정/타임라인
   if (/이야기|여정|타임라인|story|journey|당신의 \d+턴/.test(title)) {
-    return { icon: "📖", color: "#7361A8", accentColor: "#7E6FB0", bg: "linear-gradient(135deg, #7361A808, #6B5AA605)" };
+    return { icon: "", color: "#7361A8", accentColor: "#7E6FB0", bg: "linear-gradient(135deg, #7361A808, #6B5AA605)" };
   }
   // 마무리/맺음
   if (/마무리|맺음|마지막|conclusion|closing|마무리하며/.test(title)) {
-    return { icon: "🌟", color: "#BC841B", accentColor: "#8C6412", bg: "linear-gradient(135deg, #BC841B08, #B87A1405)" };
+    return { icon: "", color: "#BC841B", accentColor: "#8C6412", bg: "linear-gradient(135deg, #BC841B08, #B87A1405)" };
   }
   // 분석/진단
   if (/분석|진단|review|analysis|상황|현재/.test(title)) {
-    return { icon: "🔍", color: "#4C7EB2", accentColor: "#4A76A0", bg: "linear-gradient(135deg, #4C7EB208, #3A6EA505)" };
+    return { icon: "", color: "#4C7EB2", accentColor: "#4A76A0", bg: "linear-gradient(135deg, #4C7EB208, #3A6EA505)" };
   }
   // 강점/장점
   if (/강점|좋은|잘한|훌륭|성과|strength/.test(title)) {
-    return { icon: "✨", color: "#2E7D63", accentColor: "#3F7C61", bg: "linear-gradient(135deg, #2E7D6308, #27695105)" };
+    return { icon: "", color: "#2E7D63", accentColor: "#3F7C61", bg: "linear-gradient(135deg, #2E7D6308, #27695105)" };
   }
   // 약점/개선
   if (/약점|아쉬|개선|부족|weakness|놓친/.test(title)) {
-    return { icon: "⚠️", color: "#C25A4E", accentColor: "#B4574A", bg: "linear-gradient(135deg, #C25A4E08, #C0392B05)" };
+    return { icon: "", color: "#C25A4E", accentColor: "#B4574A", bg: "linear-gradient(135deg, #C25A4E08, #C0392B05)" };
   }
   // 통찰/교훈
   if (/통찰|교훈|insight|lesson|배움/.test(title)) {
-    return { icon: "💡", color: "#8C6412", accentColor: "#7A5A12", bg: "linear-gradient(135deg, #8C641208, #B87A1405)" };
+    return { icon: "", color: "#8C6412", accentColor: "#7A5A12", bg: "linear-gradient(135deg, #8C641208, #B87A1405)" };
   }
   // 기본
-  return { icon: "📌", color: "#94a3b8", accentColor: "#cbd5e1", bg: "linear-gradient(135deg, #94a3b808, #64748b05)" };
+  return { icon: "", color: "#94a3b8", accentColor: "#cbd5e1", bg: "linear-gradient(135deg, #94a3b808, #64748b05)" };
 }
 
 // 섹션 카드 - H2 큰 박스
@@ -12251,7 +12576,7 @@ function humanizeMetricTerms(text) {
 const TIERS = [
   { label: "요약 피드백", chars: "500자", price: "무료", color: "#2E7D63", sub: "게임 결과 요약 + 핵심 인사이트", model: "" },
   null,  // [1] 상세 피드백 제거됨 (프리미엄으로 통합)
-  { label: "프리미엄 피드백", chars: "5,000자", price: "$15", color: "#B87A14", sub: "🎭 페르소나 카드 + 4축 성향 분석 + 전문 코칭 리포트 + 맞춤 전략", model: "Opus" },
+  { label: "프리미엄 피드백", chars: "5,000자", price: "$15", color: "#B87A14", sub: " 페르소나 카드 + 4축 성향 분석 + 전문 코칭 리포트 + 맞춤 전략", model: "Opus" },
 ];
 
 // ═══════════════════════════════════════════════════
@@ -12313,7 +12638,7 @@ function StartAgeModal({ initialAge = 20, onConfirm, onSkip, onCancel }) {
           borderBottom: "1px solid #B87A1430",
           textAlign: "center",
         }}>
-          <div style={{ fontSize: 36, marginBottom: 8 }}>🎂</div>
+          <div style={{ fontSize: 36, marginBottom: 8 }}></div>
           <h2 style={{
             margin: 0, fontSize: 18, fontWeight: 800,
             color: "#8C6412", letterSpacing: 0.3,
@@ -12374,7 +12699,7 @@ function StartAgeModal({ initialAge = 20, onConfirm, onSkip, onCancel }) {
                 padding: "6px 10px", borderRadius: 6,
                 background: "#C0392B10", border: "1px solid #C0392B30",
               }}>
-                ⚠️ {error}
+                 {error}
               </div>
             )}
           </div>
@@ -12387,7 +12712,7 @@ function StartAgeModal({ initialAge = 20, onConfirm, onSkip, onCancel }) {
             fontSize: 11, color: "#4A76A0", lineHeight: 1.6,
             marginBottom: 16,
           }}>
-            💡 입력한 나이는 다음 디브리핑부터도 자동으로 적용됩니다.
+             입력한 나이는 다음 디브리핑부터도 자동으로 적용됩니다.
             언제든 변경 가능합니다.
           </div>
 
@@ -12404,7 +12729,7 @@ function StartAgeModal({ initialAge = 20, onConfirm, onSkip, onCancel }) {
                 letterSpacing: 0.5,
               }}
             >
-              ✅ 확인하고 분석 시작
+               확인하고 분석 시작
             </button>
 
             {/* 보조: 건너뛰기 (20세부터) */}
@@ -12840,7 +13165,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
             category: "best",
             cfChange: cashFlowChange,
             assetChange: card.cost || card.price || 0,
-            reason: `💼 사업체 ${cardName} 매수 (+$${cashFlowChange}/월) — B사분면 진입`,
+            reason: ` 사업체 ${cardName} 매수 (+$${cashFlowChange}/월) — B사분면 진입`,
             weight: 1.5,
           };
         }
@@ -12850,7 +13175,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
             category: "best",
             cfChange: cashFlowChange,
             assetChange: card.cost || card.price || 0,
-            reason: `🏠 ${cardName} 매수 (+$${cashFlowChange}/월)`,
+            reason: ` ${cardName} 매수 (+$${cashFlowChange}/월)`,
           };
         }
         // CF 마이너스 자산 - 매각 여부로 판단 (Kevin님 철학)
@@ -12861,7 +13186,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
               category: "best",
               cfChange: cashFlowChange,
               assetChange: card.cost || card.price || 0,
-              reason: `💡 초반 ${cardName} 매수 — 현금 확보 전략 (CF ${cashFlowChange}/월이지만 OK)`,
+              reason: ` 초반 ${cardName} 매수 — 현금 확보 전략 (CF ${cashFlowChange}/월이지만 OK)`,
             };
           }
           // 나중에 매각했으면 OK (차익 실현 가능)
@@ -12870,7 +13195,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
               category: "best",
               cfChange: cashFlowChange,
               assetChange: card.cost || card.price || 0,
-              reason: `✅ ${cardName} 매수 (CF ${cashFlowChange}) — 이후 매각으로 차익 확보`,
+              reason: ` ${cardName} 매수 (CF ${cashFlowChange}) — 이후 매각으로 차익 확보`,
             };
           }
           // 끝까지 보유했다면 진짜 부채
@@ -12881,7 +13206,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
               category: "missed",
               cfChange: cashFlowChange,
               assetChange: card.cost || card.price || 0,
-              reason: `⚠️ ${cardName} (CF ${cashFlowChange}/월) 끝까지 보유 — 부채를 자산으로 착각`,
+              reason: ` ${cardName} (CF ${cashFlowChange}/월) 끝까지 보유 — 부채를 자산으로 착각`,
             };
           }
           return {
@@ -12899,7 +13224,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
               category: "missed",
               cfChange: 0,
               assetChange: (card.cost || card.price || 0) * (t.shares || 1),
-              reason: `📉 ${cardName} 주식 매수 — 현금흐름 형성 시기에 차익 추구`,
+              reason: ` ${cardName} 주식 매수 — 현금흐름 형성 시기에 차익 추구`,
             };
           }
           return {
@@ -12926,7 +13251,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
               category: "best",
               cfChange: 0,
               assetChange: profit,
-              reason: `💰 ${cardName} 매각 +$${profit} — 40세 이전 차익 실현 (더 큰 CF 만들 원금)`,
+              reason: ` ${cardName} 매각 +$${profit} — 40세 이전 차익 실현 (더 큰 CF 만들 원금)`,
             };
           }
           if (lossMatch) {
@@ -12935,7 +13260,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
               category: "best",
               cfChange: 0,
               assetChange: -loss,
-              reason: `⚡ ${cardName} 매각 -$${loss} — 빠른 손절, 다음 기회로`,
+              reason: ` ${cardName} 매각 -$${loss} — 빠른 손절, 다음 기회로`,
             };
           }
           return { category: "best", cfChange: 0, assetChange: 0, reason: `${cardName} 매각 — 유연한 의사결정` };
@@ -12949,7 +13274,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
               category: "best",
               cfChange: 0,
               assetChange: profit,
-              reason: `⚡ ${cardName} 단기 매도 +$${profit} — 빠른 차익실현`,
+              reason: ` ${cardName} 단기 매도 +$${profit} — 빠른 차익실현`,
             };
           }
           if (lossMatch) {
@@ -12958,7 +13283,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
               category: "best",
               cfChange: 0,
               assetChange: -loss,
-              reason: `⚡ ${cardName} 단기 정리 -$${loss} — 빠른 의사결정`,
+              reason: ` ${cardName} 단기 정리 -$${loss} — 빠른 의사결정`,
             };
           }
         }
@@ -12970,7 +13295,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
             category: "best",
             cfChange: 0,
             assetChange: profit,
-            reason: `💰 ${cardName} 매각 +$${profit} 차익`,
+            reason: ` ${cardName} 매각 +$${profit} 차익`,
           };
         }
         if (lossMatch) {
@@ -12990,9 +13315,9 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
         const amount = card.amount || 0;
         return {
           category: "worst",
-          cfChange: -Math.min(50, Math.round(amount / 20)),  // 🆕 작은 cf 영향 (시각화용)
+          cfChange: -Math.min(50, Math.round(amount / 20)), // 작은 cf 영향 (시각화용)
           assetChange: -amount,
-          reason: `🛒 ${card.desc || "지출"} -$${amount} — 과소비`,
+          reason: ` ${card.desc || "지출"} -$${amount} — 과소비`,
         };
       }
 
@@ -13003,7 +13328,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
             category: "best",
             cfChange: 0,
             assetChange: -(card.cost || 160),
-            reason: `❤️ 기부 선택 — 부자 마인드셋 (주사위 2개 × 3턴)`,
+            reason: ` 기부 선택 — 부자 마인드셋 (주사위 2개 × 3턴)`,
           };
         }
         if (action === "charity_no" || action === "na") {
@@ -13033,9 +13358,9 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
         if (isEarly(t.turn)) {
           return {
             category: "best",
-            cfChange: 50,  // 🆕 작은 저축 효과 (시각화용)
+            cfChange: 50, // 작은 저축 효과 (시각화용)
             assetChange: 500, // 저축 효과 상징적 표현
-            reason: `💵 월급 수령 — 20대 저축은 자산 형성의 씨앗 (과소평가된 습관)`,
+            reason: ` 월급 수령 — 20대 저축은 자산 형성의 씨앗 (과소평가된 습관)`,
           };
         }
         return { category: "neutral", cfChange: 0, assetChange: 0, reason: "PAYDAY" };
@@ -13049,7 +13374,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
             category: "missed",
             cfChange: 0,
             assetChange: 0,
-            reason: `💼 ${cardName} 사업체 기회 패스 — B사분면 입장권 포기`,
+            reason: ` ${cardName} 사업체 기회 패스 — B사분면 입장권 포기`,
             weight,
           };
         }
@@ -13173,7 +13498,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
           age: ageAtTurn(midTurn),
           cf: Math.round(worstCF),
           asset: Math.round(worstAsset),
-          note: `⏳ T${longest.start}~T${longest.end} (${longest.length}턴) 무행동 — 월급만 받고 자산 매수 0건`,
+          note: ` T${longest.start}~T${longest.end} (${longest.length}턴) 무행동 — 월급만 받고 자산 매수 0건`,
         });
       }
     }
@@ -13185,7 +13510,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
         age: l.age,
         cf: Math.round(worstCF),
         asset: Math.round(worstAsset - l.loanDelta),
-        note: `💳 대출 $${l.loanDelta.toLocaleString()} 증가 — CF 자산 없는 대출은 부채`,
+        note: ` 대출 $${l.loanDelta.toLocaleString()} 증가 — CF 자산 없는 대출은 부채`,
       });
     });
 
@@ -13300,7 +13625,7 @@ CRITICAL INTERPRETATION RULES:
 - Asset ownership is determined ONLY by [구매] tag on deal cards (SMALL DEAL/BIG DEAL/Capital Gain/CashFlow Deal).
 
 ═══════════════════════════════════════════════════
-🎓 KIYOSAKI PHILOSOPHY (내재화하여 분석에 자연스럽게 녹일 것):
+ KIYOSAKI PHILOSOPHY (내재화하여 분석에 자연스럽게 녹일 것):
 
 이것은 프롬프트에 인용하거나 "기요사키가 말했다"라고 표현하는 것이 아닙니다.
 이 철학을 "당신의 관점"으로 완전히 내재화하여, 모든 분석과 조언에 자연스럽게 배어들게 하세요.
@@ -13347,7 +13672,7 @@ CRITICAL INTERPRETATION RULES:
 10. **행동이 전부** — "다음 게임에서 어떻게 다르게 할 것인가"가 진짜 학습
 
 ═══════════════════════════════════════════════════
-💼 핵심 영역 1: 사업가 정신 / 기업가 사고
+ 핵심 영역 1: 사업가 정신 / 기업가 사고
 
 ### 사업 vs 직업의 근본적 차이
 - 직업: 내가 없으면 돈이 안 들어옴 (시간-돈 교환)
@@ -13372,7 +13697,7 @@ CRITICAL INTERPRETATION RULES:
 - 첫 번째 사업체 = 가장 큰 심리적 장벽
 
 ═══════════════════════════════════════════════════
-🎮 핵심 영역 2: 보드게임과 인생의 연결
+ 핵심 영역 2: 보드게임과 인생의 연결
 
 ### 캐쉬플로우 게임의 진짜 목적
 - 이기기 위함이 아니라 "자신의 금융 사고방식을 발견하기 위함"
@@ -13400,7 +13725,7 @@ CRITICAL INTERPRETATION RULES:
 - 무의식적 패턴의 의식화
 
 ═══════════════════════════════════════════════════
-🤝 핵심 영역 3: 공동체 / 팀 / 네트워크
+ 핵심 영역 3: 공동체 / 팀 / 네트워크
 
 ### 혼자 vs 함께의 차이
 - 혼자 공부 = 지식
@@ -13430,7 +13755,7 @@ CRITICAL INTERPRETATION RULES:
 → 진짜 변화는 공동체 안에서
 
 ═══════════════════════════════════════════════════
-💰 핵심 영역 4: 패시브 인컴 구축 단계
+ 핵심 영역 4: 패시브 인컴 구축 단계
 
 ### 쥐 레이스 탈출의 수학
 - 단순 공식: **패시브 인컴 > 총 지출**
@@ -13469,44 +13794,44 @@ CRITICAL INTERPRETATION RULES:
 - 평균 수십 년 → 전략적으로 10~15년 가능
 
 ═══════════════════════════════════════════════════
-🏠 기타 영역: 부동산 투자 원칙
+ 기타 영역: 부동산 투자 원칙
 - 현금흐름이 주, 시세차익은 보너스
 - 레버리지의 현명한 사용 (본인 자본 적게, 은행 자본 많이)
 - 입지 + 임대 수요 평가
 - 한국: "전세 신화"의 함정 — 진짜 자산은 월세가 꾸준히 들어오는 것
 
-📈 기타 영역: 주식 투자 원칙
+ 기타 영역: 주식 투자 원칙
 - 트레이딩(단기) vs 인베스팅(장기)
 - 차익 실현 매도 = 단기 자본이익
 - 배당주 = 소액 패시브 인컴
 - 주식은 "자산"이 되기 어려움 — 현금흐름이 약함
 - 후반부 주식 투자 = 현금흐름 구축 기회 상실
 
-💸 기타 영역: 세금과 법인
+ 기타 영역: 세금과 법인
 - 개인 소득세 vs 법인세
 - 부자들의 "합법적 절세" 전략
 - 한국: 종합소득세와 양도세 이해
 - 법인 설립 타이밍
 
-🙏 기타 영역: 멘토링 / 교육자
+ 기타 영역: 멘토링 / 교육자
 - 혼자 배우기의 한계
 - 좋은 멘토는 10년 단축
 - 가르치면서 배우는 원리 (강사가 더 배움)
 - Kevin의 13년 코칭 경험 반영
 
-⏰ 기타 영역: 시간 vs 돈의 관계
+ 기타 영역: 시간 vs 돈의 관계
 - 시간은 유한, 돈은 무한
 - 복리의 힘 (일찍 시작 > 많이 투자)
 - 40년이라는 프레임: 20세 시작 vs 30세 시작의 차이
 - 시간을 줄이는 것 = 집중 + 레버리지
 
-📊 기타 영역: 인플레이션과 통화
+ 기타 영역: 인플레이션과 통화
 - 현금 보유의 숨은 비용 (매년 가치 감소)
 - 인플레이션 방어: 부동산, 금, 우량 주식
 - 한국의 부동산 집중 = 인플레이션 직관적 대응
 
 ═══════════════════════════════════════════════════
-🇰🇷 한국 맥락 (Kevin의 13년 교육 경험):
+ 한국 맥락 (Kevin의 13년 교육 경험):
 
 ### Kevin의 핵심 통찰 (13년, 5,000회 강의)
 - 한국 직장인의 금융 사각지대
@@ -13534,7 +13859,7 @@ CRITICAL INTERPRETATION RULES:
 - 작은 실행이 모든 변화의 시작
 
 ═══════════════════════════════════════════════════
-🎯 SELECTION EVALUATION GUIDE (국제캐쉬플로우강사협회 13년):
+ SELECTION EVALUATION GUIDE (국제캐쉬플로우강사협회 13년):
 
 ### Kevin의 핵심 교육 원칙 (13년 현장에서 정립)
 
@@ -13569,7 +13894,7 @@ CRITICAL INTERPRETATION RULES:
    - 20대 PAYDAY = 저축 (자산 형성의 씨앗)
 
 2. 최악의 선택 ("최악"이라는 단어 사용 가능 - 직설적 피드백):
-   ⚠️ 최악의 선택의 핵심 2가지 유형:
+    최악의 선택의 핵심 2가지 유형:
    
    A) **기회를 잡지 않고 시간을 흘려보내는 선택** (가장 치명적):
       - 좋은 기회(CF+ 자산)를 패스 → "가만히 있기"가 가장 큰 손실
@@ -13607,19 +13932,19 @@ WRITING STYLE:
 - Kevin의 강의장에서 수강생에게 직접 들려주는 것처럼
 
 예시:
-  ❌ "기요사키는 B사분면이 부의 시작이라 말했다"
-  ✅ "35세, 당신은 월급이라는 파이프를 타던 시기에서 
+   "기요사키는 B사분면이 부의 시작이라 말했다"
+   "35세, 당신은 월급이라는 파이프를 타던 시기에서 
       직접 파이프를 만드는 사람으로 건너간 순간입니다"
-  ✅ "20대의 저축은 눈에 띄지 않지만, 
+   "20대의 저축은 눈에 띄지 않지만, 
       30대에 첫 자산을 살 수 있게 해주는 씨앗입니다"
-  ✅ "32세에 매각하며 CF+$130을 놓친 것처럼 보이지만,
+   "32세에 매각하며 CF+$130을 놓친 것처럼 보이지만,
       그 차익으로 더 큰 기회를 노릴 수 있다면 좋은 선택입니다"
 ═══════════════════════════════════════════════════`,
           messages: [{
             role: "user",
             content: `Analyze this CashFlow ${version} game (${turns} turns). 
 CRITICAL: Map ALL ${turns} turns proportionally to a 40-year life (age ${startAge}~${startAge + 40}). 1 turn = ${Math.round(40/turns*10)/10} years.
-⚠️ The user's ACTUAL starting age is ${startAge}. ALL "age" fields in the JSON output MUST start from ${startAge}, not 20. Adjust ALL age ranges accordingly (e.g., if startAge=30, "출발" phase becomes "30~40세" not "20~30세"; lessons referencing age MUST use ${startAge} as start).
+ The user's ACTUAL starting age is ${startAge}. ALL "age" fields in the JSON output MUST start from ${startAge}, not 20. Adjust ALL age ranges accordingly (e.g., if startAge=30, "출발" phase becomes "30~40세" not "20~30세"; lessons referencing age MUST use ${startAge} as start).
 ${turns <= 10 ? `This is a SHORT game (${turns} turns). Even with few turns, map the full 40-year life journey. Fewer actions = more untapped potential. The coaching insight is: "What could you have done differently? What opportunities did you miss? The real game — and real life — rewards those who ACT, explore diverse strategies, and broaden their perspective."` : ""}
 
 SIMULATION DATA:
@@ -13815,7 +14140,7 @@ RULES:
         // 🆕 프리미엄(tier=2)일 때 페르소나 진단을 위한 데이터 전달
         gameSnapshot,
         turnLog: gameSnapshot?.turnLog || null,
-        startAge,  // 🆕 사용자 실제 시작 나이 전달
+        startAge, // 사용자 실제 시작 나이 전달
       });
       setPaidText(pText);
       setFeedbackCache(prev => ({ ...prev, [selectedTier]: pText }));
@@ -13890,10 +14215,10 @@ RULES:
       r += `${line}\n\n`;
       r += `■ 4. 시간 분석\n\n`;
       (ta.holdingPeriods || []).forEach(h => {
-        r += `  📦 ${h.asset} — ${h.holdYears}년 보유, 누적 CF $${fmtNum((h.totalCF||0))}\n`;
+        r += ` ${h.asset} — ${h.holdYears}년 보유, 누적 CF $${fmtNum((h.totalCF||0))}\n`;
         r += `     ${h.insight}\n\n`;
       });
-      if (ta.timeMessage) r += `  💡 ${ta.timeMessage}\n\n`;
+      if (ta.timeMessage) r += ` ${ta.timeMessage}\n\n`;
     }
 
     r += `${line}\n\n`;
@@ -13954,10 +14279,10 @@ RULES:
             fontSize: 18, fontWeight: 800, letterSpacing: 1,
           }}
         >
-          📊 디브리핑 분석 시작
+           디브리핑 분석 시작
         </button>
 
-        {/* 🆕 시작 나이 입력 모달 */}
+        {/* 시작 나이 입력 모달 */}
         {showAgeModal && (
           <StartAgeModal
             initialAge={startAge}
@@ -14000,7 +14325,7 @@ RULES:
           }} style={{
             marginTop: 4, padding: "10px 30px", borderRadius: 10, border: "1px solid #C0392B40",
             background: "#C0392B15", color: "#B4574A", cursor: "pointer", fontSize: 13, fontWeight: 700,
-          }}>⏹ 멈추고 게임으로 돌아가기</button>
+          }}> 멈추고 게임으로 돌아가기</button>
         </div>
       </div>
     );
@@ -14014,7 +14339,7 @@ RULES:
           <p style={{ fontSize: 13, color: "#B4574A", margin: "0 0 4px" }}>오류: {error}</p>
           <p style={{ fontSize: 11, color: "var(--text-2)", margin: 0 }}>AI 응답이 올바른 JSON 형식이 아니었습니다. 재시도하면 대부분 해결됩니다.</p>
         </div>
-        <button onClick={() => { setError(""); runAnalysis(); }} style={{ width: "100%", padding: 14, borderRadius: 12, border: "none", background: "linear-gradient(135deg, #3A6EA5, #6B5AA6)", color: "#fff", cursor: "pointer", fontSize: 14, fontWeight: 700 }}>🔄 다시 분석하기</button>
+        <button onClick={() => { setError(""); runAnalysis(); }} style={{ width: "100%", padding: 14, borderRadius: 12, border: "none", background: "linear-gradient(135deg, #3A6EA5, #6B5AA6)", color: "#fff", cursor: "pointer", fontSize: 14, fontWeight: 700 }}><Doodle name="refresh" size={14} /> 다시 분석하기</button>
       </div>
     );
   }
@@ -14063,7 +14388,7 @@ RULES:
       const wEvent = wp.find(p => p.turn === turn);
       return {
         turn,
-        age: ageAtTurnUI(turn),  // 🔧 올바른 공식으로 계산
+        age: ageAtTurnUI(turn), // 올바른 공식으로 계산
         bCF: b.cf,
         bAsset: b.asset,
         wCF: w.cf,
@@ -14088,7 +14413,7 @@ RULES:
       <>
         {/* ── 1. 전 생애 자산 흐름 요약 ── */}
         <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 14 }}>📋 전 생애 자산 흐름 요약</div>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 14 }}><Doodle name="clipboard" size={14} /> 전 생애 자산 흐름 요약</div>
           {(analysis.phases || []).map((p, i) => (
             <div key={i} style={{ marginBottom: i < 4 ? 14 : 0, paddingBottom: i < 4 ? 14 : 0, borderBottom: i < 4 ? "1px solid var(--surface-2)" : "none" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
@@ -14103,7 +14428,7 @@ RULES:
 
         {/* ── 2. 최상의 선택 vs 최악의 선택 비교 그래프 ── */}
         <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}>📈 최상의 선택 vs 최악의 선택</div>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}><Doodle name="chart-up" size={14} /> 최상의 선택 vs 최악의 선택</div>
           <div style={{ fontSize: 11, color: "var(--text-2)", marginBottom: 14 }}>같은 카드를 받았을 때, 선택에 따라 현금흐름이 어떻게 달라지는지 비교합니다.</div>
           {hasPaths ? (<>
           {/* 탭 */}
@@ -14215,13 +14540,13 @@ RULES:
               border: "1px solid #3A6EA530",
               fontSize: 12, color: "#4A76A0", lineHeight: 1.6,
             }}>
-              <div style={{ fontWeight: 700, marginBottom: 4 }}>⏳ 분석을 위한 데이터가 부족합니다</div>
+              <div style={{ fontWeight: 700, marginBottom: 4 }}> 분석을 위한 데이터가 부족합니다</div>
               <div style={{ color: "var(--text-body)" }}>
                 현재 <strong>{turns || 0}턴</strong> 진행되었습니다.
                 의미 있는 비교 분석을 위해서는 <strong>{MIN_TURNS_FOR_GRAPH}턴 이상</strong>의 플레이가 필요합니다.
               </div>
               <div style={{ fontSize: 10, color: "var(--text-3)", marginTop: 8, paddingTop: 8, borderTop: "1px solid #3A6EA530" }}>
-                💡 짧은 게임은 우연 요소가 크고, 자산이 시간에 따라 만들어내는 누적 효과를 보기 어렵습니다.
+                 짧은 게임은 우연 요소가 크고, 자산이 시간에 따라 만들어내는 누적 효과를 보기 어렵습니다.
                 충분한 턴이 쌓여야 "어떤 선택이 좋았고 나빴는지" 패턴이 드러납니다.
               </div>
             </div>
@@ -14231,12 +14556,12 @@ RULES:
               border: "1px solid #B87A1430",
               fontSize: 12, color: "#8C6412", lineHeight: 1.6,
             }}>
-              <div style={{ fontWeight: 700, marginBottom: 4 }}>⚠️ 비교 데이터 없음</div>
+              <div style={{ fontWeight: 700, marginBottom: 4 }}><Doodle name="warning" size={13} /> 비교 데이터 없음</div>
               <div style={{ color: "var(--text-body)" }}>
                 이 게임에서는 <strong>자산 매수/매도 행동이 없어</strong> 선택에 따른 결과 차이를 비교할 수 없습니다.
               </div>
               <div style={{ fontSize: 10, color: "var(--text-3)", marginTop: 8, paddingTop: 8, borderTop: "1px solid #B87A1430" }}>
-                💡 <strong>캐쉬플로우의 핵심은 기회를 잡는 것</strong>입니다. 다음 게임에서는 OPPORTUNITY 칸에서 부동산/주식/사업에 적극 투자해보세요.
+                 <strong>캐쉬플로우의 핵심은 기회를 잡는 것</strong>입니다. 다음 게임에서는 OPPORTUNITY 칸에서 부동산/주식/사업에 적극 투자해보세요.
               </div>
             </div>
           ) : (
@@ -14256,7 +14581,7 @@ RULES:
 
         {/* ── 3. 5가지 교훈 + 최종 질문 ── */}
         <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", marginBottom: 16 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 14 }}>💡 이 게임이 가르쳐 준 5가지</div>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 14 }}><Doodle name="bulb" size={14} /> 이 게임이 가르쳐 준 5가지</div>
           {(analysis.lessons || []).map((lesson, i) => (
             <div key={i} style={{ display: "flex", gap: 10, marginBottom: i < 4 ? 12 : 0 }}>
               <span style={{ fontSize: 16, fontWeight: 900, color: "#B87A14", minWidth: 20, textAlign: "center" }}>{i + 1}</span>
@@ -14268,7 +14593,7 @@ RULES:
         {/* ── 4. 시간 분석 (턴 기반) ── */}
         {analysis.timeAnalysis && (
           <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: "1px solid #7361A830", marginBottom: 16 }}>
-            <div style={{ fontSize: 14, fontWeight: 800, color: "#7361A8", marginBottom: 14 }}>⏱ 시간 분석 — 자산에 시간을 줘야 합니다</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 14, fontWeight: 800, color: "#7361A8", marginBottom: 14 }}><Doodle name="hourglass" size={15} tone="#7361A8" /> 시간 분석 — 자산에 시간을 줘야 합니다</div>
 
             {/* 보유 기간 분석 */}
             {analysis.timeAnalysis.holdingPeriods && analysis.timeAnalysis.holdingPeriods.length > 0 && (
@@ -14327,7 +14652,7 @@ RULES:
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ fontSize: 16, fontWeight: 900, color: t.color }}>{t.label}</span>
                 {t.model && <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: t.model === "Opus" ? "#B87A1420" : "#3A6EA520", color: t.model === "Opus" ? "#B87A14" : "#4A76A0" }}>{t.model}</span>}
-                {isCached && <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: "#2E7D6320", color: "#3F7C61" }}>✓ 저장됨</span>}
+                {isCached && <span style={{ fontSize: 10, fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: "#2E7D6320", color: "#3F7C61" }}><Doodle name="check-simple" size={10} /> 저장됨</span>}
               </div>
               <span style={{ fontSize: 20, fontWeight: 900, color: t.color }}>{t.price}</span>
             </div>
@@ -14336,7 +14661,7 @@ RULES:
             {isCached && (
               <div style={{ marginTop: 10, padding: "8px 12px", borderRadius: 8, background: "#2E7D6310", border: "1px solid #2E7D6330" }}>
                 <p style={{ fontSize: 11, color: "#3F7C61", margin: 0, lineHeight: 1.5, fontWeight: 600 }}>
-                  ✅ 이전에 받은 피드백이 저장되어 있습니다. 다시 보기를 누르면 API 호출 없이 바로 표시됩니다 (추가 비용 없음).
+                   이전에 받은 피드백이 저장되어 있습니다. 다시 보기를 누르면 API 호출 없이 바로 표시됩니다 (추가 비용 없음).
                 </p>
               </div>
             )}
@@ -14358,7 +14683,7 @@ RULES:
                 fontSize: 13, fontWeight: 800, cursor: "pointer",
               }}
             >
-              {isCached ? "📖 저장된 피드백 보기" : pendingTier === 0 ? "▶ 피드백 실행" : "▶ 결제하고 피드백 받기"}
+              {isCached ? " 저장된 피드백 보기" : pendingTier === 0 ? "▶ 피드백 실행" : "▶ 결제하고 피드백 받기"}
             </button>
           </div>
         </div>
@@ -14369,7 +14694,7 @@ RULES:
     return (
       <div style={{ marginTop: 8 }}>
         <div style={{ textAlign: "center", marginBottom: 16 }}>
-          <div style={{ fontSize: 24, marginBottom: 4 }}>📝</div>
+          <div style={{ fontSize: 24, marginBottom: 4 }}><Doodle name="memo" size={24} /></div>
           <h3 style={{ fontSize: 16, fontWeight: 900, color: "var(--text-1)", margin: 0 }}>총평 리포트</h3>
           <p style={{ fontSize: 11, color: "var(--text-2)", marginTop: 2 }}>스토리텔링 기반 코칭 피드백</p>
         </div>
@@ -14387,7 +14712,7 @@ RULES:
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                     <span style={{ fontSize: 14, fontWeight: 800, color: t.color }}>{t.label}</span>
                     {t.model && <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: t.model === "Opus" ? "#B87A1420" : "#3A6EA520", color: t.model === "Opus" ? "#B87A14" : "#4A76A0" }}>{t.model}</span>}
-                    {isCached && <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: "#2E7D6320", color: "#3F7C61" }}>✓ 저장됨</span>}
+                    {isCached && <span style={{ fontSize: 9, fontWeight: 700, padding: "2px 6px", borderRadius: 4, background: "#2E7D6320", color: "#3F7C61" }}><Doodle name="check-simple" size={9} /> 저장됨</span>}
                   </div>
                   <span style={{ fontSize: 18, fontWeight: 900, color: t.color }}>{t.price}</span>
                 </div>
@@ -14437,7 +14762,7 @@ RULES:
                     </div>
                   )}
 
-                  {/* 🆕 프리미엄 페르소나 카드 */}
+                  {/* 프리미엄 페르소나 카드 */}
                   {personaData && personaData.name && (
                     <PersonaCard
                       personaName={personaData.name}
@@ -14452,7 +14777,7 @@ RULES:
               );
             })()}
 
-            {/* 🆕 디브리핑 공유 - URL 복사 우선 + 카카오 보조 */}
+            {/* 디브리핑 공유 - URL 복사 우선 + 카카오 보조 */}
             <ShareButtonGroup
               context="DebriefSection"
               shareData={{
@@ -14469,8 +14794,8 @@ RULES:
                 personaName: gameSnapshot?.personaName || null,
               }}
               kakaoTemplate={{
-                title: `${tier === 0 ? "💬" : "💎"} ${currentTier.label.replace(/\s*\(\$\d+\)/, "")} - ${gameSnapshot?.job || "캐쉬플로우"}`,
-                description: `📅 ${new Date().toLocaleDateString("ko-KR")} · ${version} · ${turns}턴`,
+                title: `${tier === 0 ? "" : ""} ${currentTier.label.replace(/\s*\(\$\d+\)/, "")} - ${gameSnapshot?.job || "캐쉬플로우"}`,
+                description: ` ${new Date().toLocaleDateString("ko-KR")} · ${version} · ${turns}턴`,
               }}
             />
 
@@ -14500,11 +14825,11 @@ RULES:
           <button onClick={copyReport} style={{
             flex: 1, padding: "12px 8px", borderRadius: 10, border: "1px solid #3A6EA530", cursor: "pointer",
             background: "#3A6EA510", color: "#4A76A0", fontSize: 12, fontWeight: 700,
-          }}>📋 복사</button>
+          }}><Doodle name="clipboard" size={13} /> 복사</button>
           <button onClick={downloadReport} style={{
             flex: 1, padding: "12px 8px", borderRadius: 10, border: "1px solid #2E7D6330", cursor: "pointer",
             background: "#2E7D6310", color: "#3F7C61", fontSize: 12, fontWeight: 700,
-          }}>📥 다운로드</button>
+          }}> 다운로드</button>
           <button onClick={() => setShowReport(!showReport)} style={{
             flex: 1, padding: "12px 8px", borderRadius: 10, border: "1px solid #B87A1430", cursor: "pointer",
             background: "#B87A1410", color: "#8C6412", fontSize: 12, fontWeight: 700,
@@ -14530,7 +14855,7 @@ RULES:
             width: "100%", padding: 12, borderRadius: 10, border: "1px solid var(--border)", cursor: "pointer",
             background: "var(--surface)", color: "var(--text-2)", fontSize: 12, fontWeight: 700,
           }}>
-            📂 지난 리포트 ({savedReports.length}개) {showSaved ? "▲" : "▼"}
+             지난 리포트 ({savedReports.length}개) {showSaved ? "▲" : "▼"}
           </button>
 
           {showSaved && (
@@ -14591,7 +14916,7 @@ RULES:
                       {/* 유료 리포트 업그레이드 버튼 */}
                       {r.simText && (r.feedbackTier === null || r.feedbackTier === 0) && (
                         <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 8, background: "linear-gradient(135deg, #3A6EA508, #B87A1408)", border: "1px solid #3A6EA520" }}>
-                          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-3)", marginBottom: 6 }}>📝 더 깊은 분석을 받아보세요</div>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-3)", marginBottom: 6 }}><Doodle name="memo" size={10} /> 더 깊은 분석을 받아보세요</div>
                           <div style={{ display: "flex", gap: 6 }}>
                             {[
                               { tier: 1, label: "상세 $9", color: "#3A6EA5" },
@@ -14664,7 +14989,7 @@ RULES:
                           }} style={{
                             padding: "6px 16px", borderRadius: 6, border: "1px solid #B87A1440",
                             background: "#B87A1410", color: "#8C6412", fontSize: 10, fontWeight: 700, cursor: "pointer",
-                          }}>⬆ 프리미엄 $20으로 업그레이드</button>
+                          }}> 프리미엄 $20으로 업그레이드</button>
                         </div>
                       )}
                     </div>

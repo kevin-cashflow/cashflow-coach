@@ -66,8 +66,8 @@ const summarizeTurn = (turn) => {
     }
     case "PAYDAY": return "월급 수령";
     case "CHARITY": return "기부 (주사위 2개)";
-    case "BABY": return "👶 베이비 추가";
-    case "DOWNSIZED": return "⚠️ 정리해고";
+    case "BABY": return " 베이비 추가";
+    case "DOWNSIZED": return " 정리해고";
     default: return `${cellType}${desc ? `: ${desc.substring(0, 25)}` : ""}`;
   }
 };
@@ -116,12 +116,12 @@ export function generateLifeStory(game) {
   });
 
   // 섹션 생성
-  let output = "# 📊 전 생애 자산 흐름 요약\n\n";
+  let output = "# 전 생애 자산 흐름 요약\n\n";
 
   const phaseOrder = ["youth", "build", "transition", "harvest"];
   for (const key of phaseOrder) {
     const p = phases[key];
-    output += `## 🏷️ ${p.name} (${p.range})\n`;
+    output += `## ${p.name} (${p.range})\n`;
     output += `${p.turnRange}\n\n`;
 
     if (p.turns.length === 0) {
@@ -158,7 +158,7 @@ export function generateLifeStory(game) {
   const finalCF = game.totalCF || 0;
   const finalExpenses = game.totalExpenses || 0;
 
-  output += `## 🎯 이 게임에서 당신의 위치\n\n`;
+  output += `## 이 게임에서 당신의 위치\n\n`;
   if (escaped) {
     output += `${turnLog[turnLog.length - 1]?.turn || 0}턴, 당신은 쥐 레이스를 탈출했습니다. `;
     output += `수동소득이 지출을 넘어섰고, 당신은 진짜 부자의 길에 들어섰습니다. `;
@@ -338,7 +338,7 @@ export function generateFiveLessons(game) {
   }
 
   // 출력
-  let output = "# 💡 이 게임이 가르쳐 준 5가지\n\n";
+  let output = "# 이 게임이 가르쳐 준 5가지\n\n";
   lessons.slice(0, 5).forEach((lesson, i) => {
     output += `## ${i + 1}. ${lesson.title}\n\n${lesson.text}\n\n`;
   });

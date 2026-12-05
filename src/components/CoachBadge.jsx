@@ -1,5 +1,7 @@
 "use client";
 
+import { Doodle } from "./Drawings";
+
 /**
  * 🎓 코칭딜러 자격 뱃지 (Phase B Day 2)
  *
@@ -17,7 +19,7 @@ export default function CoachBadge({ credential, size = "sm", showName = true })
 
   const configs = {
     master: {
-      icon: "🎓",
+      icon: "cap",
       name: "마스터 강사",
       color: "#FFD700",
       bgColor: "#B8860B20",
@@ -25,7 +27,7 @@ export default function CoachBadge({ credential, size = "sm", showName = true })
       glow: "0 0 10px #FFD70040",
     },
     dealer: {
-      icon: "🎯",
+      icon: "briefcase",
       name: "코칭딜러",
       color: "#4C7EB2",
       bgColor: "#2F5F8F30",
@@ -59,7 +61,7 @@ export default function CoachBadge({ credential, size = "sm", showName = true })
       lineHeight: 1,
       boxShadow: cfg.glow,
     }}>
-      <span style={{ lineHeight: 1 }}>{cfg.icon}</span>
+      <Doodle name={cfg.icon} size={13} tone={cfg.color} />
       {showName && <span style={{ fontSize: style.fontSize - 1 }}>{cfg.name}</span>}
     </span>
   );
@@ -67,14 +69,14 @@ export default function CoachBadge({ credential, size = "sm", showName = true })
 
 // 자격 이름 (외부에서 사용)
 export const CREDENTIAL_NAMES = {
-  master: "🎓 마스터 강사",
-  dealer: "🎯 코칭딜러",
+  master: " 마스터 강사",
+  dealer: " 코칭딜러",
 };
 
 export function getCredentialConfig(credential) {
   const configs = {
-    master: { icon: "🎓", name: "마스터 강사", color: "#FFD700" },
-    dealer: { icon: "🎯", name: "코칭딜러", color: "#4C7EB2" },
+    master: { icon: "cap", name: "마스터 강사", color: "#FFD700" },
+    dealer: { icon: "briefcase", name: "코칭딜러", color: "#4C7EB2" },
   };
   return configs[credential] || null;
 }

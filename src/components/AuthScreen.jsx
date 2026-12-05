@@ -201,7 +201,7 @@ export default function AuthScreen({ onGuestMode, onAuthSuccess }) {
 
               {resetSent && (
                 <div className={styles.note}>
-                  📮 메일의 링크를 누르면 새 비밀번호를 정할 수 있어요. 메일이 보이지 않으면 스팸함도
+                   메일의 링크를 누르면 새 비밀번호를 정할 수 있어요. 메일이 보이지 않으면 스팸함도
                   함께 확인해 주세요.
                 </div>
               )}
@@ -295,11 +295,11 @@ export default function AuthScreen({ onGuestMode, onAuthSuccess }) {
               </div>
 
               <button type="button" onClick={() => onGuestMode?.()} className={styles.guest}>
-                🎲 게스트로 체험하기 (시뮬레이션만)
+                 게스트로 체험하기 (시뮬레이션만)
               </button>
 
               <div className={styles.note}>
-                💡 게스트 모드는 시뮬레이션만 체험 가능하며 기록이 저장되지 않습니다. 플레이·대회
+                 게스트 모드는 시뮬레이션만 체험 가능하며 기록이 저장되지 않습니다. 플레이·대회
                 모드와 랭킹 참여를 위해서는 회원가입해주세요.
               </div>
             </>

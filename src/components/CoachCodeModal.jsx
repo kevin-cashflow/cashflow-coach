@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import { Doodle } from "./Drawings";
 
 /**
  * 🔑 코칭딜러 코드 입력 모달 (Phase B Day 3 - v2)
@@ -207,7 +208,7 @@ export default function CoachCodeModal({ authUser, onSuccess, onClose }) {
               padding: "2px 8px", borderRadius: 6,
               background: "#BC841B", color: "#000",
               fontSize: 10, fontWeight: 900,
-            }}>🔑 ACTIVATION CODE</span>
+            }}><Doodle name="key" size={13} /> ACTIVATION CODE</span>
             {step === 2 && (
               <span style={{ fontSize: 10, color: "var(--text-2)" }}>
                 Step 2 / 2
@@ -215,7 +216,7 @@ export default function CoachCodeModal({ authUser, onSuccess, onClose }) {
             )}
           </div>
           <h2 style={{ fontSize: 20, fontWeight: 900, color: "var(--text-1)", margin: "4px 0" }}>
-            🎓 코칭딜러 등록
+             코칭딜러 등록
           </h2>
           <p style={{ fontSize: 12, color: "var(--text-3)", margin: 0 }}>
             {step === 1 
@@ -260,7 +261,7 @@ export default function CoachCodeModal({ authUser, onSuccess, onClose }) {
                 border: "1px solid #AD342760",
                 fontSize: 12, color: "#B4574A",
               }}>
-                ❌ {error}
+                 {error}
               </div>
             )}
           </>
@@ -331,7 +332,7 @@ export default function CoachCodeModal({ authUser, onSuccess, onClose }) {
                   marginTop: 6,
                   padding: "4px 0",
                 }}>
-                  💡 {getUserTypeDesc(userType)}
+                   {getUserTypeDesc(userType)}
                 </div>
               )}
 
@@ -383,7 +384,7 @@ export default function CoachCodeModal({ authUser, onSuccess, onClose }) {
                 border: "1px solid #AD342760",
                 fontSize: 12, color: "#B4574A",
               }}>
-                ❌ {error}
+                 {error}
               </div>
             )}
           </div>
@@ -442,7 +443,7 @@ export default function CoachCodeModal({ authUser, onSuccess, onClose }) {
               cursor: loading ? "not-allowed" : "pointer",
             }}
           >
-            {loading ? "등록 중..." : (step === 1 ? "다음 →" : "🎓 등록하기")}
+            {loading ? "등록 중..." : (step === 1 ? "다음 →" : " 등록하기")}
           </button>
         </div>
 
@@ -456,13 +457,13 @@ export default function CoachCodeModal({ authUser, onSuccess, onClose }) {
         }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <div style={{ fontSize: 10, color: "var(--text-2)" }}>
-              💡 코드는 Admin이 회원님의 이메일로 발급합니다.
+               코드는 Admin이 회원님의 이메일로 발급합니다.
             </div>
             <div style={{ fontSize: 10, color: "var(--text-2)" }}>
-              📧 이메일이 일치하지 않으면 등록되지 않습니다.
+               이메일이 일치하지 않으면 등록되지 않습니다.
             </div>
             <div style={{ fontSize: 10, color: "var(--text-2)" }}>
-              ⏱️ 코드는 발급 후 30일간 유효합니다.
+               코드는 발급 후 30일간 유효합니다.
             </div>
           </div>
         </div>
