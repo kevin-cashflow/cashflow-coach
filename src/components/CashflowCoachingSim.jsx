@@ -9137,7 +9137,13 @@ RULES:
       if (!response.ok) {
         const errBody = await response.text().catch(() => "");
         console.error("API HTTP error:", response.status, errBody.substring(0, 300));
-        throw feedbackAuthError(response.status) || new Error(`API 오류 (${response.status}). 잠시 후 다시 시도해주세요.`);
+        // 서버가 알려준 실제 사유를 함께 보여 준다 ("API 오류 (404)"만으로는 원인을 알 수 없다)
+        let serverMsg = "";
+        try {
+          serverMsg = JSON.parse(errBody)?.error?.message || "";
+        } catch {}
+        throw feedbackAuthError(response.status)
+          || new Error(`API 오류 (${response.status})${serverMsg ? `: ${serverMsg}` : ""}. 잠시 후 다시 시도해주세요.`);
       }
 
       let data;
