@@ -3784,6 +3784,13 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     deleteGameSession(authUser?.id);
   };
 
+  // 알림 배너가 "지금 플레이 화면이 살아 있는지" 판단할 수 있게 표시
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.__cf_play_job__ = job || null;
+    return () => { window.__cf_play_job__ = null; };
+  }, [job]);
+
   // 게임 상태 변경 시 자동 저장 (turnLog 변경을 트리거로)
   useEffect(() => {
     // 직업을 고른 순간부터 저장한다 (턴 0 포함).
@@ -7711,10 +7718,17 @@ export default function CoachingSimulator() {
       {/* ═══ 디브리핑 분석 완료 알림 (다른 화면에 있어도 보임) ═══ */}
       <DebriefJobBanner
         onOpen={() => {
-          setAppMode("play");
-          setTimeout(() => {
-            try { document.getElementById("cf-debrief")?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch {}
-          }, 120);
+          // 플레이 화면이 살아 있으면 그 자리에서 결과로 이동,
+          // 아니면(다른 탭에 다녀와 게임 화면이 닫힌 경우) 프로필의 저장된 게임에서 보게 한다
+          const livePlay = typeof window !== "undefined" && !!window.__cf_play_job__;
+          if (livePlay) {
+            setAppMode("play");
+            setTimeout(() => {
+              try { document.getElementById("cf-debrief")?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch {}
+            }, 120);
+          } else {
+            setAppMode("profile");
+          }
         }}
       />
 
