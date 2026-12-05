@@ -2695,7 +2695,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     const snap = undoStack[undoStack.length - 1];
     applySnapshot(snap);
     setUndoStack(prev => prev.slice(0, -1));
-    showUndoNotice(`${snap.label} 되돌림 · T${snap.currentTurn}(으)로 복귀`);
+    showUndoNotice(`${snap.label} 되돌렸습니다`);
   };
 
   const cardList = useMemo(() => 
@@ -3443,7 +3443,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     setCurrentTurn(prev => prev + 1);
     setSelectedCard(null); setAction(null); setShares("");
     setSellPriceInput(0); setRightsPrice(0);
-    setDebtCardPayment(null); // 부채발생 옵션 리셋 setDiceInput(""); setDiceConfirmed(false); setPassedPaydays(0); setCellType("");
+    setDebtCardPayment(null); // 부채발생 옵션 리셋
+    setDiceInput(""); setDiceConfirmed(false); setPassedPaydays(0); setCellType("");
     setDicePair([null, null]);
     setSelectedCardKey(null);
     setDealType("deal1"); setViewTab("input");
@@ -4629,11 +4630,11 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   {[
                     // 🆕 cardPrice가 있으면 착수금/대출도 항상 표시 ($0이어도)
                     // 카드의 전체 재무 구조를 한눈에 파악하기 위함
-                    cardPrice > 0 && { label: " 총 가격", value: `$${fmtNum(cardPrice)}`, color: "var(--text-1)", bg: "#ffffff08" },
-                    cardPrice > 0 && { label: " 착수금", value: `$${fmtNum(cardDown)}`, color: "#8C6412", bg: "#B87A1408" },
-                    cardPrice > 0 && { label: " 은행 대출", value: `$${fmtNum(cardLoan)}`, color: "#B4574A", bg: "#C0392B08" },
-                    cardCF !== 0 && { label: " 월 현금흐름", value: `${cardCF >= 0 ? "+" : ""}$${fmtNum(cardCF)}`, color: cardCF >= 0 ? "#3F7C61" : "#B4574A", bg: cardCF >= 0 ? "#2E7D6308" : "#C0392B08" },
-                    selectedCard.roi && { label: " ROI", value: selectedCard.roi, color: "#4A76A0", bg: "#3A6EA508" },
+                    cardPrice > 0 && { label: "총 가격", value: `$${fmtNum(cardPrice)}`, color: "var(--text-1)", bg: "#ffffff08" },
+                    cardPrice > 0 && { label: "착수금", value: `$${fmtNum(cardDown)}`, color: "#8C6412", bg: "#B87A1408" },
+                    cardPrice > 0 && { label: "은행 대출", value: `$${fmtNum(cardLoan)}`, color: "#B4574A", bg: "#C0392B08" },
+                    cardCF !== 0 && { label: "월 현금흐름", value: `${cardCF >= 0 ? "+" : "-"}$${fmtNum(Math.abs(cardCF))}`, color: cardCF >= 0 ? "#3F7C61" : "#B4574A", bg: cardCF >= 0 ? "#2E7D6308" : "#C0392B08" },
+                    selectedCard.roi && { label: "ROI", value: selectedCard.roi, color: "#4A76A0", bg: "#3A6EA508" },
                   ].filter(Boolean).map((row, i) => (
                     <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "6px 10px", background: row.bg, borderBottom: "1px solid var(--border-soft)" }}>
                       <span style={{ fontSize: 11, color: "var(--text-2)" }}>{row.label}</span>
@@ -8074,8 +8075,8 @@ export default function CoachingSimulator() {
                         <span style={{ fontSize: isOther ? 12 : 14, fontWeight: 700, color: isOther ? "#7361A8" : cc.text }}>{isOther ? "타인 마켓카드" : r.cell.label}</span>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                        {!isOther && <span style={{ fontSize: 12, color: "var(--text-2)" }}>
-                           {r.dice.join("+")}={r.total} → 칸{r.pos}
+                        {!isOther && <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: 12, color: "var(--text-2)" }}>
+                          <Doodle name="dice" size={13} tone="#8b95a0" /> {r.dice.join("+")}={r.total} → 칸{r.pos}
                         </span>}
                         {r.dealType && (
                           <span style={{
