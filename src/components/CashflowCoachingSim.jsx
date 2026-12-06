@@ -9957,12 +9957,35 @@ function isDebriefOnScreen(key) {
   return r.bottom > 0 && r.top < vh;
 }
 
+// 지금 사용자가 이 화면을 보고 있는가?
+//  visibilityState 하나에 기대지 않는다 — 일부 환경(백그라운드 탭을 직접 제어하는 브라우저 등)은
+//  탭이 뒤에 있어도 visible로 보고하기 때문이다. 마지막 터치/스크롤 시각을 함께 본다.
+function isUserOnPage() {
+  if (typeof window === "undefined" || typeof document === "undefined") return false;
+  if (document.visibilityState === "hidden") return false;
+  try { if (typeof document.hasFocus === "function" && !document.hasFocus()) return false; } catch { /* ignore */ }
+  const last = Number(window.__cf_last_activity__ || 0);
+  if (!last) return false;                 // 아직 상호작용 기록이 없으면 모달을 띄우는 쪽으로
+  return Date.now() - last < 60 * 1000;    // 1분 안에 만진 적이 있어야 '보고 있는 중'
+}
+
 function DebriefReadyModal({ onOpen }) {
   const [, tick] = useState(0);
   const [dismissed, setDismissed] = useState({});
   const notifiedRef = useRef({});
+  const decisionRef = useRef({}); // key -> "show" | "quiet" (완료 순간에 한 번만 결정)
 
   useEffect(() => subscribeDebriefJobs(() => tick(v => v + 1)), []);
+
+  // 마지막 상호작용 시각 기록 (모달을 띄울지 판단하는 데 쓴다)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const mark = () => { window.__cf_last_activity__ = Date.now(); };
+    if (!window.__cf_last_activity__) mark();
+    const events = ["pointerdown", "keydown", "touchstart", "wheel", "scroll"];
+    events.forEach((e) => window.addEventListener(e, mark, { passive: true }));
+    return () => events.forEach((e) => window.removeEventListener(e, mark));
+  }, []);
 
   // ── 탭 복귀 시: 설문 창에 다녀오는 사이 끊긴 작업을 한 번만 다시 돌린다 ──
   useEffect(() => {
@@ -9996,16 +10019,19 @@ function DebriefReadyModal({ onOpen }) {
   if (finished.length === 0) return null;
   const job = finished[finished.length - 1];
 
-  // 이미 그 디브리핑을 보고 있으면 알림을 띄우지 않고 완료 처리만 한다.
-  //  단, 완성되는 순간 화면이 뒤에 있었으면(설문·후기 창에 다녀오는 사이)
-  //  돌아왔을 때 "디브리핑이 나왔습니다" 창을 띄운다 — 케빈 님 지시.
-  if (!job.finishedHidden && isDebriefOnScreen(job.key)) {
-    if (!notifiedRef.current[job.key]) {
+  // 완료 순간에 "사용자가 그 디브리핑을 보고 있었는지"를 한 번만 판단한다.
+  //  - 화면 앞에 있으면서 그 디브리핑이 눈에 보이면 → 조용히 완료 처리(중복 알림 없음)
+  //  - 설문·후기 창에 다녀오는 사이(화면이 뒤에 있었거나 한동안 손을 안 댔음)
+  //    → 돌아왔을 때 "디브리핑이 나왔습니다" 창을 띄운다 — 케빈 님 지시.
+  if (!decisionRef.current[job.key]) {
+    const quietly = isDebriefOnScreen(job.key) && !job.finishedHidden && isUserOnPage();
+    decisionRef.current[job.key] = quietly ? "quiet" : "show";
+    if (quietly && !notifiedRef.current[job.key]) {
       notifiedRef.current[job.key] = true;
       markJobNotified(job.key);
     }
-    return null;
   }
+  if (decisionRef.current[job.key] === "quiet") return null;
 
   const dismiss = () => {
     markJobNotified(job.key);
