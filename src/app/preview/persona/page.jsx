@@ -100,7 +100,7 @@ export default function PersonaPreviewPage() {
           >
             <span>12종 캐릭터 삽화</span>
             <span style={{ fontSize: 9.5, fontWeight: 800, color: "#B5553F" }}>
-              경고 4종 = 아래 4번째 줄
+              경고 4종 = 마지막 줄
             </span>
           </div>
           <div
