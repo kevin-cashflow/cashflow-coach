@@ -12075,7 +12075,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
                 fontSize: 9, fontWeight: 800, color: m.color,
                 marginBottom: 6, letterSpacing: 1,
               }}><Doodle name="bulb" size={13} /> 핵심 진단</div>
-              {meaning}
+              {String(meaning).replace(/\*\*/g, "")}
             </div>
           )}
         </div>
