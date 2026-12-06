@@ -2,6 +2,10 @@
 // 디브리핑 프롬프트 — 세계관 바이블 기준 (2026-12-06 전면 개편)
 // 원본: reports/cashflow_coach_worldview.md · reports/kiyosaki_debrief_quotes.md
 //
+// 2026-12-06 2단 협업: 분석은 gpt-6.2-sol(1단계) → 집필은 Claude(2단계).
+//   1단계 프롬프트는 ANALYZER_SYSTEM_PROMPT / buildAnalyzerUserPrompt 아래쪽에 있다.
+//   무료 총평 JSON은 gpt-6-luna가 쓰고, 실패하면 Claude Sonnet으로 폴백한다.
+//
 // 3티어 누적 구조
 //   무료(tier 0)  거울      — 결정적 장면 하나 · 태도 하나 · 질문 하나
 //   상세(tier 1)  지도      — 거울 + 갈림길 2~3번 · 돈의 흐름 · 브레이크를 밟은 이유
@@ -186,6 +190,87 @@ export const FEEDBACK_DETAIL = {
 
 export const FEEDBACK_MAX_TOKENS = { 1: 3000, 2: 6000 };
 
+// ═══════════════════════════════════════════════════════════════════
+// 1단계 · GPT 분석가 (gpt-6.2-sol) — 상세·프리미엄의 '재료'를 뽑는다
+//
+//   2단계의 Claude(Sonnet/Opus)가 이 재료로 '부자 아빠' 목소리의 글을 쓴다.
+//   분석가는 글을 쓰지 않는다. 코칭하지 않는다. 판단은 집필자의 몫이다.
+//   → 같은 로그를 두 번 읽지 않도록, 사실(카드·턴·숫자)은 여기서 확정한다.
+// ═══════════════════════════════════════════════════════════════════
+export const ANALYZER_SYSTEM_PROMPT = `당신은 캐쉬플로우 게임 로그를 읽고, 뒤에서 글을 쓸 사람에게 넘길 재료만 뽑는 분석가다.
+글을 쓰지 않는다. 코칭하지 않는다. 위로하지 않는다. 판단은 집필자의 몫이다.
+
+[읽는 규칙 — 반드시 지킬 것]
+- [이벤트] 태그는 무상증자·감자 카드다. 카드가 나온 것 자체는 자산 보유가 아니다.
+- [미보유→해당없음]은 보유하지 않아 적용되지 않은 카드다. [보유중→적용됨]만 실제 수량 변동이다.
+- 자산 보유는 기회 카드(SMALL DEAL/BIG DEAL/Capital Gain/CashFlow Deal)의 [구매] 태그로만 판단한다.
+- 로그에 없는 숫자를 만들지 않는다. 계산이 필요하면 로그의 값으로만 계산하고, 어떤 값으로 계산했는지 함께 적는다.
+- 카드 이름·턴·나이는 로그에 있는 그대로 옮긴다.
+
+[뽑는 것]
+- 결정적 장면: 이 판 전체를 대표하는 한 장면. 그때 무엇이 눈앞에 있었고 무엇을 했는지.
+- 갈림길: 다른 선택이 가능했던 순간 2~3개. 실제 선택과 대안, 그때 현금·현금흐름·자산이 어떻게 달라졌는지 숫자로.
+- 돈의 흐름: 현금이 어디서 들어와 어디로 나갔는지, 대출을 무엇에 썼는지. 넘긴 이유와 산 이유가 어긋난 지점.
+- 놓친 기회: 넘긴 기회 카드와 그때의 현금·필요 자금. '자금이 없어서'와 '자금이 있는데 넘김'을 구분한다.
+- 브레이크의 이유: 계산기가 멈춘 순간들의 공통점. 감당이 안 돼서인지, 익숙한 쪽을 골랐는지, 확인하지 않은 두려움인지 — 로그로 뒷받침되는 근거만 적는다.
+- 성향 궤적: 초반·중반·후반에 무엇을 사고 무엇을 미뤘는지, 태도가 어디서 바뀌었는지.
+
+[출력]
+오직 JSON 하나만 출력한다. 마크다운 코드블록·설명·인사말을 붙이지 않는다. 첫 글자는 {, 마지막 글자는 }. 모든 문자열은 한국어다. 문장은 재료이므로 짧게 끊는다. 전체 1,200단어를 넘기지 않는다.`;
+
+export function buildAnalyzerUserPrompt({ version, turns, simText, tier, startAge }) {
+  const isPremium = Number(tier) === 2;
+  const start = Number.isFinite(Number(startAge)) ? Number(startAge) : 25;
+  const yearsPerTurn = Math.round((40 / Math.max(turns, 1)) * 10) / 10;
+  const skeleton = isPremium
+    ? `{
+  "decisiveScene": { "turn": 0, "age": ${start}, "card": "", "numbers": "", "attitude": "" },
+  "crossroads": [{ "moment": "", "turn": 0, "chosen": "", "alternative": "", "cfDelta": "", "assetDelta": "", "cashDelta": "" }],
+  "cashFlow": { "inflow": [""], "outflow": [""], "loanUse": "", "pattern": "" },
+  "missedOpportunities": [{ "turn": 0, "card": "", "reason": "자금없음 | 판단 | 기타", "cashAtTurn": "", "needed": "" }],
+  "brakeReason": { "summary": "", "evidence": [""] },
+  "tendencyTrail": [{ "phase": "", "bought": "", "passed": "", "shift": "" }],
+  "numbers": { "startCash": "", "finalCash": "", "finalCF": "", "finalAssets": "", "finalDebt": "", "dealsSeen": 0, "dealsBought": 0, "sells": 0 },
+  "levelMaterials": { "levelEvidence": "", "nextStepEvidence": "" },
+  "realWorldMaterials": { "incomeToExpense": "", "assetIncomeRatio": "", "leverageRatio": "", "firstThreeSteps": ["", "", ""] },
+  "practiceTaskMaterial": ""
+}`
+    : `{
+  "decisiveScene": { "turn": 0, "age": ${start}, "card": "", "numbers": "", "attitude": "" },
+  "crossroads": [{ "moment": "", "turn": 0, "chosen": "", "alternative": "", "cfDelta": "", "assetDelta": "", "cashDelta": "" }],
+  "cashFlow": { "inflow": [""], "outflow": [""], "loanUse": "", "pattern": "" },
+  "missedOpportunities": [{ "turn": 0, "card": "", "reason": "자금없음 | 판단 | 기타", "cashAtTurn": "", "needed": "" }],
+  "brakeReason": { "summary": "", "evidence": [""] },
+  "tendencyTrail": [{ "phase": "", "bought": "", "passed": "", "shift": "" }],
+  "numbers": { "startCash": "", "finalCash": "", "finalCF": "", "finalAssets": "", "finalDebt": "", "dealsSeen": 0, "dealsBought": 0, "sells": 0 }
+}`;
+
+  return `캐쉬플로우 ${version} · ${turns}턴 한 판. ${start}세에서 시작해 40년을 산 것으로 본다. 1턴은 ${yearsPerTurn}년이다.
+${isPremium ? "프리미엄(처방과 동행) 단계의 재료를 뽑는다. 계단 재료와 현실 적용 재료까지 포함한다." : "상세(지도) 단계의 재료를 뽑는다. 계단·처방 재료는 넣지 않는다."}
+
+게임 로그:
+${simText}
+
+아래 JSON 하나만 돌려줘. 키 이름과 구조를 바꾸지 마라. 값이 없는 항목은 빈 문자열로 두고, 지어내지 마라.
+${skeleton}`;
+}
+
+// 2단계 집필자에게 넘기는 1단계 분석 블록
+export function buildAnalysisContextBlock(analysisText) {
+  const t = String(analysisText || "").trim();
+  if (!t) return "";
+  return `
+═══════════════════════════════════════════════════
+ 1단계 분석 (게임 로그에서 뽑은 사실 재료)
+═══════════════════════════════════════════════════
+${t}
+
+ 위 재료의 사실(카드 이름·턴·숫자)은 바꾸지 않는다.
+ 그러나 이 JSON을 그대로 인용하거나 목록으로 옮겨 적지 않는다. 장면과 문장으로 다시 쓴다.
+ 재료에 없는 숫자·사건을 새로 만들지 않는다. 재료가 비어 있으면 게임 로그에서 직접 확인한다.
+═══════════════════════════════════════════════════`;
+}
+
 // 상세(tier 1) 전용 프레임워크 — 지도의 네 덩어리만
 export const DETAIL_FRAMEWORK = `
 ═══════════════════════════════════════════════════
@@ -220,16 +305,17 @@ ${WEALTH_LADDER_PROMPT}
 ═══════════════════════════════════════════════════
 `;
 
-export function buildPaidUserPrompt({ version, turns, simText, extraContext, personaContext, levelContext, tier, startAge }) {
+export function buildPaidUserPrompt({ version, turns, simText, extraContext, personaContext, levelContext, analysisContext, tier, startAge }) {
   const isPremium = Number(tier) === 2;
   const start = Number.isFinite(Number(startAge)) ? Number(startAge) : 25;
   const framework = isPremium ? PREMIUM_FRAMEWORK : DETAIL_FRAMEWORK;
   const detail = FEEDBACK_DETAIL[isPremium ? 2 : 1];
+  const analysisBlock = buildAnalysisContextBlock(analysisContext);
   return `캐쉬플로우 ${version} · ${turns}턴 한 판. ${start}세에서 시작해 40년을 산 것으로 본다. 1턴은 ${Math.round((40 / Math.max(turns, 1)) * 10) / 10}년이다.
 
 게임 로그:
 ${simText}
-${extraContext ? `\n총평 요약:\n${extraContext}` : ""}${isPremium && personaContext ? `\n${personaContext}` : ""}${isPremium && levelContext ? `\n${levelContext}` : ""}
+${extraContext ? `\n총평 요약:\n${extraContext}` : ""}${isPremium && personaContext ? `\n${personaContext}` : ""}${isPremium && levelContext ? `\n${levelContext}` : ""}${analysisBlock}
 
 ${framework}
 

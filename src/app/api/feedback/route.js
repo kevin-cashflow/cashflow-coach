@@ -1,10 +1,25 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import {
+  OPENAI_CHAT_URL,
+  allowedOpenAiModels,
+  buildOpenAiPayload,
+  normalizeOpenAiResponse,
+} from "@/lib/llmProviders";
 
 /**
  * POST /api/feedback
  *
- * Anthropic API 프록시. 로그인한 Supabase 사용자만 호출할 수 있습니다.
+ * LLM API 프록시. 로그인한 Supabase 사용자만 호출할 수 있습니다.
+ *
+ * 2026-12-06: 두 제공자를 함께 받는다.
+ *   provider: "anthropic"(기본) | "openai"
+ *   - 디브리핑은 GPT(분석) → Claude(집필) 2단으로 돈다. 이 라우트는 한 번에 한 단계만
+ *     호출하고, 순서·폴백은 화면 코드(src/lib/feedbackPipeline.js)가 정한다.
+ *   - OpenAI 응답은 Anthropic 응답과 같은 모양({ content: [{ type: "text" }] })으로
+ *     정규화해 돌려준다. 그래서 부르는 쪽 파서는 제공자를 구분하지 않는다.
+ *   - OPENAI_API_KEY가 없으면 503 + code "OPENAI_KEY_MISSING"으로 알리고,
+ *     화면은 Claude 단독으로 계속한다(키 값은 읽지도, 남기지도 않는다).
  *
  * 보안 (2026-11):
  * - Authorization: Bearer <supabase access_token> 필수 검증 → 무인증 크레딧 소진 차단
@@ -41,6 +56,8 @@ function getAllowedModels() {
   }
   return set;
 }
+
+const ALLOWED_PROVIDERS = new Set(["anthropic", "openai"]);
 
 const MAX_TOKENS_LIMIT = 8192;      // 코드상 최대 사용치 (프런트엔드 8192)
 const DEFAULT_MAX_TOKENS = 2500;
@@ -167,15 +184,53 @@ function corsHeaders(request) {
   };
 }
 
+function jsonError(request, message, status, extra = {}) {
+  return NextResponse.json(
+    { error: { message, ...extra } },
+    { status, headers: corsHeaders(request) }
+  );
+}
+
+// ─── OpenAI 호출 ───
+async function callOpenAi({ model, maxTokens, system, messages }) {
+  const response = await fetch(OPENAI_CHAT_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+    },
+    body: JSON.stringify(buildOpenAiPayload({ model, maxTokens, system, messages })),
+  });
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch (_) {
+    data = null;
+  }
+
+  if (!response.ok) {
+    // 401은 제공자 쪽 키 오류다. 우리 서버의 로그인 401과 섞이지 않게 502로 올린다.
+    const status = response.status === 401 ? 502 : response.status;
+    console.error("[feedback] OpenAI API error:", response.status, data?.error?.message || "");
+    return {
+      ok: false,
+      status,
+      message: response.status === 401
+        ? "OpenAI 인증 오류 (서버 키 확인 필요)"
+        : (data?.error?.message || `OpenAI API 오류 (${response.status})`),
+    };
+  }
+
+  return { ok: true, data: normalizeOpenAiResponse(data, model) };
+}
+
 export async function POST(request) {
   try {
     // 1) 인증 (본문 파싱 전에 수행 → 무인증 요청은 항상 401)
     const auth = await authenticate(request);
     if (auth.error) {
-      return NextResponse.json(
-        { error: { message: auth.error } },
-        { status: auth.status, headers: corsHeaders(request) }
-      );
+      return jsonError(request, auth.error, auth.status);
     }
 
     // 2) 본문 파싱
@@ -183,30 +238,30 @@ export async function POST(request) {
     try {
       body = await request.json();
     } catch (_) {
-      return NextResponse.json(
-        { error: { message: "요청 본문이 올바른 JSON이 아닙니다." } },
-        { status: 400, headers: corsHeaders(request) }
-      );
+      return jsonError(request, "요청 본문이 올바른 JSON이 아닙니다.", 400);
     }
 
     const { model, max_tokens, system, messages } = body || {};
+    const provider = body?.provider === undefined || body?.provider === null
+      ? "anthropic"
+      : String(body.provider);
+
+    // 3-0) 제공자 확인
+    if (!ALLOWED_PROVIDERS.has(provider)) {
+      return jsonError(request, "허용되지 않은 provider입니다.", 400);
+    }
 
     // 3) 모델 화이트리스트 (기본 목록 + 환경변수 모델)
-    if (!model || typeof model !== "string" || !getAllowedModels().has(model)) {
-      return NextResponse.json(
-        { error: { message: "허용되지 않은 model입니다." } },
-        { status: 400, headers: corsHeaders(request) }
-      );
+    const allowed = provider === "openai" ? allowedOpenAiModels(process.env) : getAllowedModels();
+    if (!model || typeof model !== "string" || !allowed.has(model)) {
+      return jsonError(request, "허용되지 않은 model입니다.", 400);
     }
 
     // 4) max_tokens 상한
     let tokens = DEFAULT_MAX_TOKENS;
     if (max_tokens !== undefined && max_tokens !== null) {
       if (!Number.isInteger(max_tokens) || max_tokens < 1 || max_tokens > MAX_TOKENS_LIMIT) {
-        return NextResponse.json(
-          { error: { message: `max_tokens는 1~${MAX_TOKENS_LIMIT} 사이의 정수여야 합니다.` } },
-          { status: 400, headers: corsHeaders(request) }
-        );
+        return jsonError(request, `max_tokens는 1~${MAX_TOKENS_LIMIT} 사이의 정수여야 합니다.`, 400);
       }
       tokens = max_tokens;
     }
@@ -214,34 +269,43 @@ export async function POST(request) {
     // 5) system 검증
     if (system !== undefined && system !== null) {
       if (typeof system !== "string") {
-        return NextResponse.json(
-          { error: { message: "system은 문자열이어야 합니다." } },
-          { status: 400, headers: corsHeaders(request) }
-        );
+        return jsonError(request, "system은 문자열이어야 합니다.", 400);
       }
       if (system.length > MAX_SYSTEM_CHARS) {
-        return NextResponse.json(
-          { error: { message: "system 프롬프트가 허용 크기를 초과했습니다." } },
-          { status: 400, headers: corsHeaders(request) }
-        );
+        return jsonError(request, "system 프롬프트가 허용 크기를 초과했습니다.", 400);
       }
     }
 
     // 6) messages 검증
     const msgError = validateMessages(messages);
     if (msgError) {
-      return NextResponse.json(
-        { error: { message: msgError } },
-        { status: 400, headers: corsHeaders(request) }
-      );
+      return jsonError(request, msgError, 400);
     }
 
-    // 7) API 키 확인
+    // 7) 제공자별 API 키 확인 — OpenAI 키가 없으면 화면이 Claude 단독으로 이어 갈 수 있게 알린다
+    if (provider === "openai") {
+      if (!process.env.OPENAI_API_KEY) {
+        return jsonError(
+          request,
+          "OpenAI 키가 아직 설정되지 않았습니다. Claude 단독으로 계속합니다.",
+          503,
+          { code: "OPENAI_KEY_MISSING", provider: "openai" }
+        );
+      }
+      const result = await callOpenAi({ model, maxTokens: tokens, system, messages });
+      if (!result.ok) {
+        return jsonError(request, result.message, result.status, { provider: "openai" });
+      }
+      return NextResponse.json(result.data, { headers: corsHeaders(request) });
+    }
+
     if (!process.env.ANTHROPIC_API_KEY) {
       console.error("ANTHROPIC_API_KEY 환경변수가 설정되지 않았습니다.");
-      return NextResponse.json(
-        { error: { message: "서버 설정 오류: API 키 없음" } },
-        { status: 500, headers: corsHeaders(request) }
+      return jsonError(
+        request,
+        "서버 설정 오류: API 키 없음",
+        500,
+        { code: "ANTHROPIC_KEY_MISSING", provider: "anthropic" }
       );
     }
 

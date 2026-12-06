@@ -1994,7 +1994,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               points={trajectoryPoints}
               summary={trajectorySummary}
               title="내 성향 궤적"
-              subtitle={`${trajectoryPoints.length}판을 8대 성향 바운더리에 이어 그렸습니다 · X축 안정 → 도전 · Y축 저성취 → 고성취 · 점 크기 = 행동력`}
+              subtitle={`${trajectoryPoints.length}판을 8대 성향 바운더리에 이어 그렸습니다 · X축 지키는 형 → 움직이는 형 (안정 → 도전) · Y축 저성취 → 고성취 · 점 크기 = 행동력`}
               footer={
                 <div style={{ fontSize: 9, color: "var(--text-3b)", marginTop: 6, lineHeight: 1.5 }}>
                   과거 기록도 지금 기준으로 다시 진단합니다. 점이 8개 성향 바운더리 안에서 움직이며, 영역이 바뀌면 성향도 바뀐 것입니다.
@@ -3213,7 +3213,7 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [], feedbackMap
               points={trajectoryPoints}
               summary={summarizeTrajectory(trajectoryPoints)}
               title="성향 궤적"
-              subtitle="지난 판들과 이어서 그린 위치 · X축 안정 → 도전 · Y축 저성취 → 고성취"
+              subtitle="지난 판들과 이어서 그린 위치 · X축 지키는 형 → 움직이는 형 (안정 → 도전) · Y축 저성취 → 고성취"
               compact
               embedded
             />

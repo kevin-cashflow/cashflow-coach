@@ -29,6 +29,10 @@ import { estimateSalary, estimateTotalExpense } from "@/lib/jobFinance";
 //    PersonaQuadrant.jsx(웹 차트)·PDF가 이 좌표를 그대로 쓴다.
 //    → 진단 결과(성향)와 화면의 점 위치가 어긋나지 않는다.
 //
+// 🏷️ 배지 (2026-12-06 A안): classification의 가운데 값이 지도 X축과 같은 말을 쓴다.
+//    X축 왼쪽(안정, x<50) = '지키는 형' · 오른쪽(도전, x≥50) = '움직이는 형'
+//    → 카드 배지와 지도 위치가 어긋날 수 없다. (카드 이미지 8장의 인쇄된 글자는 다음 단계)
+//
 //    ┌ 신중한 성취자 0~30 │ 완성형 설계자 30~50 ┐  (안정 · 고성취)
 //    ├ 전략적 레버리지 50~75 │ 열정적인 행동파 75~100 ┤ (도전 · 고성취)
 //    ├ 여유로운 탐험가 50~75 │ 성장이 필요한 도전가 75~100 ┤ (도전 · 저성취)
@@ -40,7 +44,7 @@ export const PERSONAS = {
     key: 'MASTER_ARCHITECT',
     name: '완성형 설계자',
     nameEn: 'Master Architect',
-    classification: '고성취 / 고안정 / 적극',
+    classification: '고성취 / 지키는 형 / 적극',
     icon: '👑',
     color: '#10b981', // emerald
     map: { x0: 30, x1: 50, y0: 50, y1: 100 },
@@ -50,7 +54,7 @@ export const PERSONAS = {
     key: 'OPTIMISTIC_EXPLORER',
     name: '여유로운 탐험가',
     nameEn: 'Optimistic Explorer',
-    classification: '저성취 / 고안정 / 적극',
+    classification: '저성취 / 움직이는 형 / 적극',
     icon: '🧭',
     color: '#3b82f6', // blue
     map: { x0: 50, x1: 75, y0: 0, y1: 50 },
@@ -60,7 +64,7 @@ export const PERSONAS = {
     key: 'ANXIOUS_ACHIEVER',
     name: '신중한 성취자',
     nameEn: 'Anxious Achiever',
-    classification: '고성취 / 저안정 / 적극',
+    classification: '고성취 / 지키는 형 / 적극',
     icon: '🛡️',
     color: '#f59e0b', // amber
     map: { x0: 0, x1: 30, y0: 50, y1: 100 },
@@ -70,7 +74,7 @@ export const PERSONAS = {
     key: 'SENSITIVE_CHALLENGER',
     name: '성장이 필요한 도전가',
     nameEn: 'Sensitive Challenger',
-    classification: '저성취 / 저안정 / 적극',
+    classification: '저성취 / 움직이는 형 / 적극',
     icon: '🌱',
     color: '#ef4444', // red
     map: { x0: 75, x1: 100, y0: 0, y1: 50 },
@@ -80,7 +84,7 @@ export const PERSONAS = {
     key: 'STRATEGIC_BUILDER',
     name: '전략적 레버리지 전문가',
     nameEn: 'Strategic Builder',
-    classification: '고성취 / 고안정 / 큰 한방',
+    classification: '고성취 / 움직이는 형 / 큰 한방',
     icon: '🚀',
     color: '#8b5cf6', // violet
     map: { x0: 50, x1: 75, y0: 50, y1: 100 },
@@ -90,7 +94,7 @@ export const PERSONAS = {
     key: 'ACTIVE_RISK_TAKER',
     name: '열정적인 행동파',
     nameEn: 'Active Risk-Taker',
-    classification: '고성취 / 저안정 / 매우 적극',
+    classification: '고성취 / 움직이는 형 / 매우 적극',
     icon: '🔥',
     color: '#ec4899', // pink
     map: { x0: 75, x1: 100, y0: 50, y1: 100 },
@@ -100,7 +104,7 @@ export const PERSONAS = {
     key: 'SAFE_HAVEN_KEEPER',
     name: '안정 중심 자산가',
     nameEn: 'Safe-Haven Keeper',
-    classification: '저성취 / 고안정 / 거의 안 함',
+    classification: '저성취 / 지키는 형 / 거의 안 함',
     icon: '🏦',
     color: '#06b6d4', // cyan
     map: { x0: 25, x1: 50, y0: 0, y1: 50 },
@@ -110,7 +114,7 @@ export const PERSONAS = {
     key: 'DILIGENT_SAVER',
     name: '성실한 저축가',
     nameEn: 'Diligent Saver',
-    classification: '저성취 / 저안정 / 거의 안 함',
+    classification: '저성취 / 지키는 형 / 거의 안 함',
     icon: '🐷',
     color: '#f97316', // orange
     map: { x0: 0, x1: 25, y0: 0, y1: 50 },

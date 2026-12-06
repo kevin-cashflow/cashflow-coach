@@ -24,7 +24,15 @@ import {
   buildPaidUserPrompt,
   buildLevelContext,
   FEEDBACK_MAX_TOKENS,
+  ANALYZER_SYSTEM_PROMPT,
+  buildAnalyzerUserPrompt,
 } from "@/lib/debriefPrompts";
+import {
+  buildPaidPipeline,
+  buildFreePipeline,
+  isOpenAiKeyMissing as pipelineKeyMissing,
+  canFallbackToClaude as pipelineCanFallback,
+} from "@/lib/feedbackPipeline";
 import { WealthLevelSection } from "./WealthLevelSection";
 import MyHistoryTab from "./MyHistoryTab";
 import RankingTab from "./RankingTab";
@@ -1284,6 +1292,20 @@ const rollDie = () => Math.floor(Math.random() * 6) + 1;
 //   ⚠️ NEXT_PUBLIC_* 은 빌드 시점에 값이 박히므로, 바꾸면 다시 배포해야 한다.
 const MODEL_SONNET = process.env.NEXT_PUBLIC_CLAUDE_SONNET_MODEL || "claude-sonnet-5-5";
 const MODEL_OPUS = process.env.NEXT_PUBLIC_CLAUDE_OPUS_MODEL || "claude-opus-5-5";
+
+// 🆕 2026-12-06 GPT + Claude 2단 협업 (케빈 님 확정)
+//   무료(거울)        gpt-6-luna  → 실패하면 Sonnet 폴백
+//   상세(지도)         gpt-6.2-sol → Sonnet 집필
+//   프리미엄(처방·동행) gpt-6.2-sol → Opus 집필
+//   바꾸려면 NEXT_PUBLIC_OPENAI_FREE_MODEL / NEXT_PUBLIC_OPENAI_ANALYSIS_MODEL
+const MODEL_GPT_FREE = process.env.NEXT_PUBLIC_OPENAI_FREE_MODEL || "gpt-6-luna";
+const MODEL_GPT_ANALYSIS = process.env.NEXT_PUBLIC_OPENAI_ANALYSIS_MODEL || "gpt-6.2-sol";
+
+const PIPELINE_MODELS = { free: MODEL_GPT_FREE, analysis: MODEL_GPT_ANALYSIS, sonnet: MODEL_SONNET, opus: MODEL_OPUS };
+
+// 서버에 OPENAI_API_KEY가 없는 것을 한 번 확인하면, 그 탭에서는 GPT 호출을 건너뛰고
+// 처음부터 Claude로 간다 (매번 503을 받아 오는 왕복을 줄인다).
+let openAiConfigured = true;
 
 // ── 캐싱된 정규식 (매 렌더마다 재컴파일 방지) ──
 const RE_STOCK = /주식|테슬라|디즈니|머크|모더나|애플|MRNA|AAPL/i;
@@ -9248,6 +9270,38 @@ export function feedbackAuthError(status) {
 }
 
 // ═══════════════════════════════════════════════════
+// 🧩 postFeedback — /api/feedback 한 번 호출 (제공자 무관)
+//   응답 본문을 미리 읽어 { ok, status, data } 로 돌려준다.
+//   호출부는 이 결과로 GPT → Claude 폴백과 401 안내를 판단한다.
+// ═══════════════════════════════════════════════════
+async function postFeedback({ provider, model, maxTokens, system, messages, timeoutMs = 60000 }) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch("/api/feedback", {
+      method: "POST",
+      headers: await getFeedbackAuthHeaders(),
+      signal: controller.signal,
+      body: JSON.stringify({ provider, model, max_tokens: maxTokens, system, messages }),
+    });
+    let data = null;
+    try { data = await response.json(); } catch { data = null; }
+    return { ok: response.ok, status: response.status, data };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function textFromFeedbackResponse(data) {
+  if (!data || !Array.isArray(data.content)) return "";
+  return data.content.filter(c => c && c.type === "text").map(c => c.text).join("");
+}
+
+function markOpenAiMissing(status, data) {
+  if (pipelineKeyMissing(status, data?.error?.code)) openAiConfigured = false;
+}
+
+// ═══════════════════════════════════════════════════
 // 🎯 runFullAnalysis: 디브리핑 풀 분석 (export, 컴포넌트 외부에서 호출 가능)
 // ═══════════════════════════════════════════════════
 // 입력: simText (buildPromptText 결과), version, turns, results (turnLog)
@@ -9267,55 +9321,69 @@ export async function runFullAnalysis({ simText, version, turns, results, startA
 
   // 🆕 120초 timeout (Opus 모델은 응답이 느릴 수 있음)
   const TIMEOUT_MS = 120000;
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  console.log(`[runFullAnalysis] API 호출 시작 — simText 길이=${(simText || "").length} (timeout ${TIMEOUT_MS/1000}초)`);
+  const freePlan = buildFreePipeline(PIPELINE_MODELS);
 
-  let response;
-  try {
-      response = await fetch("/api/feedback", {
-        method: "POST",
-        headers: await getFeedbackAuthHeaders(),
-        signal: controller.signal,
-        body: JSON.stringify({
-          model: MODEL_SONNET,
-          max_tokens: 8192,
-          system: ANALYSIS_SYSTEM_PROMPT,
-          messages: [{
-            role: "user",
-            content: buildAnalysisUserPrompt({ version, turns, simText, startAge }),
-          }],
-        })
-      });
-  } catch (fetchErr) {
-    clearTimeout(timeoutId);
-    if (fetchErr.name === "AbortError") {
-      throw new Error(`분석 응답 시간 초과 (${TIMEOUT_MS/1000}초). 네트워크를 확인하거나 다시 시도해주세요.`);
+  // ── 무료 총평: gpt-6-luna 먼저, 실패하면 Claude Sonnet ──
+  //    (Vercel에 OPENAI_API_KEY가 없으면 첫 응답이 503이고, 그 탭에서는 바로 Sonnet으로 간다)
+  const requestFree = async (provider, model) =>
+    postFeedback({
+      provider,
+      model,
+      maxTokens: 8192,
+      system: ANALYSIS_SYSTEM_PROMPT,
+      messages: [{ role: "user", content: buildAnalysisUserPrompt({ version, turns, simText, startAge }) }],
+      timeoutMs: TIMEOUT_MS,
+    });
+
+  let result = null;
+  if (openAiConfigured) {
+    console.log(`[runFullAnalysis] 총평 호출 — GPT(${freePlan.stage1.model}) 먼저`);
+    try {
+      const first = await requestFree(freePlan.stage1.provider, freePlan.stage1.model);
+      if (first.ok) {
+        result = first;
+      } else {
+        markOpenAiMissing(first.status, first.data);
+        if (!pipelineCanFallback(first.status)) {
+          throw feedbackAuthError(first.status) || new Error(`API 오류 (${first.status})`);
+        }
+        console.warn(`[runFullAnalysis] GPT 총평 실패(status=${first.status}) → Claude 폴백`);
+      }
+    } catch (e) {
+      if (e?.code === "AUTH_REQUIRED") throw e;
+      if (e?.name === "AbortError") {
+        throw new Error(`분석 응답 시간 초과 (${TIMEOUT_MS/1000}초). 네트워크를 확인하거나 다시 시도해주세요.`);
+      }
+      console.warn("[runFullAnalysis] GPT 총평 오류 → Claude 폴백:", e?.message);
     }
-    throw fetchErr;
   }
-  clearTimeout(timeoutId);
-  console.log(`[runFullAnalysis] API 응답 수신 — status=${response.status}`);
+
+  if (!result) {
+    console.log(`[runFullAnalysis] 총평 호출 — Claude(${freePlan.fallback.model})`);
+    try {
+      result = await requestFree(freePlan.fallback.provider, freePlan.fallback.model);
+    } catch (fetchErr) {
+      if (fetchErr.name === "AbortError") {
+        throw new Error(`분석 응답 시간 초과 (${TIMEOUT_MS/1000}초). 네트워크를 확인하거나 다시 시도해주세요.`);
+      }
+      throw fetchErr;
+    }
+  }
+
+  console.log(`[runFullAnalysis] API 응답 수신 — status=${result.status}`);
 
   try {
       // HTTP 에러 체크
-      if (!response.ok) {
-        const errBody = await response.text().catch(() => "");
-        console.error("API HTTP error:", response.status, errBody.substring(0, 300));
+      if (!result.ok) {
+        const serverMsg = result.data?.error?.message || "";
+        console.error("API HTTP error:", result.status, serverMsg.substring(0, 300));
         // 서버가 알려준 실제 사유를 함께 보여 준다 ("API 오류 (404)"만으로는 원인을 알 수 없다)
-        let serverMsg = "";
-        try {
-          serverMsg = JSON.parse(errBody)?.error?.message || "";
-        } catch {}
-        throw feedbackAuthError(response.status)
-          || new Error(`API 오류 (${response.status})${serverMsg ? `: ${serverMsg}` : ""}. 잠시 후 다시 시도해주세요.`);
+        throw feedbackAuthError(result.status)
+          || new Error(`API 오류 (${result.status})${serverMsg ? `: ${serverMsg}` : ""}. 잠시 후 다시 시도해주세요.`);
       }
 
-      let data;
-      try {
-        data = await response.json();
-      } catch (jsonErr) {
-        console.error("Response JSON parse failed:", jsonErr);
+      const data = result.data;
+      if (!data) {
         throw new Error("API 응답 형식 오류. 재시도해주세요.");
       }
 
@@ -10185,7 +10253,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
               points={debriefTrajectory}
               summary={debriefTrajectorySummary}
               title="성향 궤적"
-              subtitle="지난 판들과 이번 판을 8대 성향 바운더리에 이어 그렸습니다 · X축 안정 → 도전 · Y축 저성취 → 고성취"
+              subtitle="지난 판들과 이번 판을 8대 성향 바운더리에 이어 그렸습니다 · X축 지키는 형 → 움직이는 형 (안정 → 도전) · Y축 저성취 → 고성취"
             />
           </div>
         )}
@@ -11321,9 +11389,10 @@ ${persona.nextStep || "(권장 행동 미확보)"}
 
 export async function generatePaidFeedback({ tier, version, turns, simText, extraContext = "", gameSnapshot = null, turnLog = null, startAge = DEBRIEF_START_AGE }) {
   // 🆕 3티어: 1 = 상세(Sonnet·3,000토큰), 2 = 프리미엄(Opus·6,000토큰). 그 밖의 값은 프리미엄으로 처리.
-  const paidTier = Number(tier) === 1 ? 1 : 2;
+  const plan = buildPaidPipeline(tier, PIPELINE_MODELS);
+  const paidTier = plan.tier;
   const isPremium = paidTier === 2;
-  const model = isPremium ? MODEL_OPUS : MODEL_SONNET;
+  const model = plan.stage2.model;
   const maxTokens = FEEDBACK_MAX_TOKENS[paidTier];
 
   // 🆕 프리미엄(tier=2)일 때만 페르소나 진단 실행 → 프롬프트에 추가
@@ -11364,10 +11433,51 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
   // 🆕 모델별 timeout (Opus는 더 느림)
   const isOpus = (model || "").includes("opus");
   const TIMEOUT_MS = isOpus ? 120000 : 60000;
+
+  // ── 1단계: GPT 분석 (gpt-6.2-sol) ──
+  //    턴 로그·숫자·현금흐름·놓친 기회·성향 궤적을 구조화한다.
+  //    프리미엄은 계단·현실 적용 재료까지. 실패하면 2단계만으로 쓴다(Claude 단독).
+  let gptAnalysis = "";
+  if (openAiConfigured) {
+    console.log(`[generatePaidFeedback] 1단계 GPT 분석 시작 — model=${plan.stage1.model}`);
+    try {
+      const analyzed = await postFeedback({
+        provider: plan.stage1.provider,
+        model: plan.stage1.model,
+        maxTokens: plan.stage1.maxTokens,
+        system: ANALYZER_SYSTEM_PROMPT,
+        messages: [{
+          role: "user",
+          content: buildAnalyzerUserPrompt({ version, turns, simText, tier: paidTier, startAge }),
+        }],
+        timeoutMs: isPremium ? 90000 : 60000,
+      });
+      if (analyzed.ok) {
+        gptAnalysis = textFromFeedbackResponse(analyzed.data).trim();
+        console.log(`[generatePaidFeedback] ✅ 1단계 완료 (${gptAnalysis.length}자)`);
+      } else {
+        markOpenAiMissing(analyzed.status, analyzed.data);
+        if (!pipelineCanFallback(analyzed.status)) {
+          throw feedbackAuthError(analyzed.status) || new Error(`API 오류 (${analyzed.status})`);
+        }
+        console.warn(`[generatePaidFeedback] ⚠️ 1단계 실패(status=${analyzed.status}) → Claude 단독으로 계속`);
+      }
+    } catch (e) {
+      if (e?.code === "AUTH_REQUIRED") throw e;
+      if (e?.name === "AbortError") {
+        console.warn("[generatePaidFeedback] 1단계 시간 초과 → Claude 단독으로 계속");
+      } else {
+        console.warn("[generatePaidFeedback] 1단계 오류 → Claude 단독으로 계속:", e?.message);
+      }
+    }
+  } else {
+    console.log("[generatePaidFeedback] OpenAI 키 없음 — Claude 단독으로 집필");
+  }
+
+  console.log(`[generatePaidFeedback] 2단계 집필 시작 — tier=${paidTier}, model=${model}, simText 길이=${(simText || "").length} (timeout ${TIMEOUT_MS/1000}초)`);
+
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
-
-  console.log(`[generatePaidFeedback] API 호출 시작 — tier=${paidTier}, model=${model}, simText 길이=${(simText || "").length} (timeout ${TIMEOUT_MS/1000}초)`);
 
   let response;
   try {
@@ -11376,12 +11486,14 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
       headers: await getFeedbackAuthHeaders(),
       signal: controller.signal,
       body: JSON.stringify({
+        provider: plan.stage2.provider,
         model, max_tokens: maxTokens,
         system: PAID_SYSTEM_PROMPT,
         messages: [{
           role: "user",
           content: buildPaidUserPrompt({
             version, turns, simText, extraContext, personaContext, levelContext,
+            analysisContext: gptAnalysis,
             tier: paidTier, startAge,
           }),
         }],
