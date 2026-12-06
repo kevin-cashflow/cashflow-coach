@@ -812,6 +812,107 @@ const entDebt = personas.diagnosePersona([
 ], base({ startSalary: 2500, jobName: "비서", passiveIncome: 120, totalExpense: 2000, totalAssets: 60000, totalDebt: 50000, cash: 100, assets: [{ cf: 120, downPay: 500 }] }));
 check("기업가여도 빚 늪 임계치면 경고가 먼저", entDebt.persona === "DEBT_TRAP_DRIFTER", entDebt.persona);
 
+/* ────────────────────────────────────────────────
+   ⑬ 단일 스토리형 디브리핑 — 사실 계산기 · 프롬프트 · 파이프라인
+      (2026-12-06 케빈 님: "무료·상세·프리미엄으로 나누지 말고 하나로 통일,
+       시간 왜곡 · 가장 좋았던 선택 · 놓친 자산 · 현실에서는 기다리지 않아도 된다")
+   ──────────────────────────────────────────────── */
+console.log("\n[13] 단일 스토리형 디브리핑 (사실 계산 · 프롬프트 · 파이프라인)");
+
+await loadAsModule("src/lib/gameStateEngine.js", "gameStateEngine.mjs");
+await loadAsModule("src/lib/freeDebrief.js", "freeDebrief2.mjs");
+const story = await loadAsModule(
+  "src/lib/debriefStory.js",
+  "debriefStory.mjs",
+  (src) => src
+    .replace(/from "\.\/freeDebrief"/, 'from "./freeDebrief2.mjs"')
+    .replace(/from "\.\/gameStateEngine"/, 'from "./gameStateEngine.mjs"')
+    .replace(/from "\.\/jobFinance"/, 'from "./jobFinance.mjs"')
+);
+
+const jobStory = { name: "비서", salary: 2500, expense: 1700, savings: 700, cashflow: 800, childCost: 200 };
+const storyLog = [
+  { turn: 1, cellType: "OPPORTUNITY", dealType: "SMALL DEAL", action: "pass", time: 40,
+    card: { sub: "주택 3/2", down: "$5,000", price: "$50,000", cf: "+$220" } },
+  { turn: 2, cellType: "PAYDAY", dealType: "PAYDAY", action: null, time: 55, card: null },
+  { turn: 3, cellType: "OPPORTUNITY", dealType: "SMALL DEAL", action: "buy", time: 70,
+    _buyCost: 5000, _cf: 220, _assetType: "부동산", _assetName: "주택 3/2", _assetId: "a1", _loan: 45000,
+    card: { sub: "주택 3/2", down: "$5,000", price: "$50,000", cf: "+$220" } },
+  { turn: 4, cellType: "DOODAD", dealType: "DOODAD", action: null, time: 90, _amount: 1500,
+    card: { sub: "새 TV", amount: "$1,500" } },
+  { turn: 5, cellType: "OPPORTUNITY", dealType: "BIG DEAL", action: "pass", time: 110,
+    card: { sub: "8가구 주택", down: "$20,000", price: "$200,000", cf: "+$1,250" } },
+  { turn: 6, cellType: "MARKET", dealType: "MARKET", action: "sell", time: 300,
+    _sellAssetId: "a1", _sellPrice: 65000, _assetCF: 220, card: { sub: "주택 3/2", price: "$65,000" } },
+];
+const storyGame = {
+  job: "비서", jobData: jobStory, cash: 12000, totalCF: 0, totalExpense: 1700, bankLoan: 0,
+  assets: [], escaped: false,
+};
+const facts = story.analyzeGameStory({ turnLog: storyLog, turns: 6, gameSnapshot: storyGame });
+const factsText = story.buildStoryFactsText(facts);
+
+check("사실: 초시계가 있으면 시간 기준으로 읽는다", facts.hasTime === true);
+check("사실: 1분=1년 — 230초는 3.8년", facts.bestBuy && facts.bestBuy.heldSeconds === 230 && facts.bestBuy.heldYears === 3.8,
+  JSON.stringify(facts.bestBuy && { s: facts.bestBuy.heldSeconds, y: facts.bestBuy.heldYears }));
+check("사실: 가장 좋았던 선택은 현금흐름 $220 자산", facts.bestBuy && facts.bestBuy.cf === 220);
+check("사실: 현금이 없어 못 산 자산의 모자란 돈을 계산", facts.missedUnaffordable.some((m) => m.shortfall === 20000 || m.shortfall === 3500),
+  JSON.stringify(facts.missedUnaffordable.map((m) => m.shortfall)));
+check("사실: 기회 카드 수와 매수 수", facts.offersSeen === 3 && facts.boughtCount === 1, `${facts.offersSeen}/${facts.boughtCount}`);
+check("사실 문장에 초·년이 함께 나온다", factsText.includes("230초 = 3.8년"), factsText.slice(0, 80));
+check("사실 금액은 K 축약 없이 전체 숫자", !/\$\d+(\.\d+)?[KkMm]\b/.test(factsText), "축약 발견");
+check("사실 문장에 '과잉'이 없다", !factsText.includes("과잉"));
+check("카드 라벨은 부동산이면 착수금", story.storyDealLabel({ sub: "주택 3/2", down: "$5,000", price: "$50,000" }) === "착수금 $5,000짜리 주택 3/2");
+
+// 살 돈이 있었는데 넘긴 자산 — 샀다면 달라졌을 숫자
+const affordLog = [
+  { turn: 1, cellType: "PAYDAY", dealType: "PAYDAY", action: null, time: 30, _payAmount: 5000, card: null },
+  { turn: 2, cellType: "OPPORTUNITY", dealType: "SMALL DEAL", action: "pass", time: 60,
+    card: { sub: "콘도", down: "$4,000", price: "$40,000", cf: "+$160" } },
+];
+const affordGame = { job: "의사", jobData: { name: "의사", salary: 13200, expense: 8300, savings: 3500, cashflow: 0, childCost: 300 },
+  cash: 9000, totalCF: 0, totalExpense: 8300, bankLoan: 0, assets: [] };
+const afford = story.analyzeGameStory({ turnLog: affordLog, turns: 2, gameSnapshot: affordGame });
+check("살 돈이 있었는데 넘긴 자산을 따로 가른다", afford.missedAffordable.length === 1 && afford.missedAffordable[0].name === "콘도");
+check("샀다면 달라졌을 현금·현금흐름을 숫자로 준다",
+  afford.missedAffordable[0].cashAfter === afford.missedAffordable[0].cash - 4000 && afford.missedAffordable[0].cfAfter === 160,
+  JSON.stringify(afford.missedAffordable[0]));
+
+// 시간 기록이 없는 옛 저장본 — 턴 수로 환산하고 초를 지어내지 않는다
+const noTime = story.analyzeGameStory({ turnLog: storyLog.map((t) => ({ ...t, time: null })), turns: 6, gameSnapshot: storyGame });
+check("시간 기록이 없으면 턴 수로 환산", noTime.hasTime === false && noTime.bestBuy?.holdBasis === "turns" && noTime.bestBuy.heldYears > 0,
+  JSON.stringify(noTime.bestBuy && { basis: noTime.bestBuy.holdBasis, y: noTime.bestBuy.heldYears }));
+check("시간이 없으면 '초'를 만들지 않는다", !story.buildStoryFactsText(noTime).includes("초 = "), "");
+
+// 프롬프트 · 파이프라인
+check("스토리 프롬프트를 내보낸다", typeof prompts.STORY_SYSTEM_PROMPT === "string" && prompts.STORY_SYSTEM_PROMPT.length > 2000);
+check("스토리 프롬프트: 다섯 가지 뼈대", ["시간의 왜곡", "가장 좋았던 선택", "놓친 자산", "스쳐 간 기회", "현실에서는 기다리지 않아도 된다"]
+  .every((k) => prompts.STORY_SYSTEM_PROMPT.includes(k)), "뼈대 누락");
+check("스토리 프롬프트: 티어·가격 금지", prompts.STORY_SYSTEM_PROMPT.includes("가격·결제·무료·프리미엄 같은 말을 쓰지 않는다"));
+check("스토리 프롬프트: 일상어 지시", prompts.STORY_SYSTEM_PROMPT.includes("기회를 잡는 사람과 놓치는 사람") && prompts.STORY_SYSTEM_PROMPT.includes("무리하게 빚내는 도전자"));
+check("스토리 프롬프트: '과잉' 금지", prompts.STORY_SYSTEM_PROMPT.includes('"과잉"이라는 말은 쓰지 않는다'));
+check("스토리 프롬프트: 전체 금액 표기", prompts.STORY_SYSTEM_PROMPT.includes("$100,000처럼 쉼표를 넣은 전체 숫자"));
+const storyUser = prompts.buildStoryUserPrompt({ version: "2026", turns: 6, simText: "T1 ...", factsText, startAge: 25 });
+check("스토리 user 프롬프트에 계산된 사실이 들어간다", storyUser.includes(factsText) && storyUser.includes("230초 = 3.8년"));
+const storyPlan = pipeline.buildStoryPipeline({});
+check("스토리 파이프라인: 1단계 GPT → 2단계 Opus", storyPlan.stage1.provider === "openai" && storyPlan.stage2.model.includes("opus"));
+check("스토리 파이프라인: Opus 막히면 Sonnet", storyPlan.fallbackWriter.model.includes("sonnet"));
+
+const simStorySrc = fs.readFileSync(path.join(ROOT, "src/components/CashflowCoachingSim.jsx"), "utf8");
+check("sim: 단일 스토리 생성 함수를 내보낸다", simStorySrc.includes("export async function generateUnifiedDebrief"));
+check("sim: 사실 계산기를 쓴다", simStorySrc.includes("analyzeGameStory(") && simStorySrc.includes("buildStoryFactsText("));
+check("sim: 인라인 디브리핑은 하나의 컴포넌트를 쓴다", simStorySrc.includes("<UnifiedDebrief"));
+check("sim: 무료 요약·티어 카드 화면이 사라졌다", !simStorySrc.includes("DebriefUpgradeCards") && !simStorySrc.includes("FreeSummaryCard"));
+const mySrc = fs.readFileSync(path.join(ROOT, "src/components/MyHistoryTab.jsx"), "utf8");
+check("내 이력: 티어 3종 카드가 사라졌다", !mySrc.includes('label: "무료(자동)"') && !mySrc.includes('label: "프리미엄"'));
+check("내 이력: 단일 스토리 생성기를 쓴다", mySrc.includes("generateUnifiedDebrief("));
+const shareSrc = fs.readFileSync(path.join(ROOT, "src/app/share/[token]/page.jsx"), "utf8");
+check("공유 화면: 단일 스토리 본문", shareSrc.includes("StoryText") && !shareSrc.includes("이 게임이 가르쳐 준 5가지"));
+const adminSrc = fs.readFileSync(path.join(ROOT, "src/components/AdminPanel.jsx"), "utf8");
+check("관리자: 디브리핑 티어 버튼이 사라졌다", !adminSrc.includes('label: "상세"') && adminSrc.includes("generateUnifiedDebrief("));
+const unlockSrc = fs.readFileSync(path.join(ROOT, "src/components/UnifiedDebrief.jsx"), "utf8");
+check("비밀번호 모달을 거쳐 시작한다", unlockSrc.includes("<DebriefUnlockModal"));
+
 console.log(`\n결과: ${pass} 통과 · ${failures.length} 실패`);
 if (failures.length) {
   for (const f of failures) console.log(`  - ${f}`);

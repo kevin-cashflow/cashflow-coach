@@ -37,14 +37,9 @@ export async function generateMetadata({ params }) {
         .single();
 
       if (share) {
-        const tierIcon = share.feedback_tier === 0 ? "💬"
-          : share.feedback_tier === 1 ? "📝"
-          : share.feedback_tier === 2 ? "💎"
-          : "📋";
-        const tierName = share.feedback_tier === 0 ? "요약 피드백"
-          : share.feedback_tier === 1 ? "상세 피드백"
-          : share.feedback_tier === 2 ? "프리미엄 피드백"
-          : "디브리핑";
+        // 2026-12-06: 티어 없이 디브리핑 하나
+        const tierIcon = "📖";
+        const tierName = "디브리핑";
 
         title = `${tierIcon} ${share.nickname || "익명"}님의 ${tierName}`;
 

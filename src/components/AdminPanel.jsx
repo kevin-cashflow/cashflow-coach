@@ -4,13 +4,12 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { Doodle } from "./Drawings";
 import {
-  generateFreeFeedbackWithPersona,
-  generatePaidFeedback,
+  generateUnifiedDebrief,
   buildPromptText,
-  runFullAnalysis,
-  AnalysisReport,
   diagnoseFinancialLevel,
 } from "./CashflowCoachingSim";
+import { StoryText } from "./UnifiedDebrief";
+import DebriefUnlockModal from "./DebriefUnlockModal";
 
 /**
  * ⚙️ Admin 관리 패널 (Phase B Day 2)
@@ -1989,11 +1988,20 @@ async function saveDebriefToMemberGame(gameId, userId, tier, text, analysis, gen
     saveLog: adminSaveLog,
   };
 
-  // 전체 debrief JSON 조립
+  // 전체 debrief JSON 조립 (단일 스토리형이면 story를 함께 저장)
   const newDebrief = {
     ...currentDebrief,
-    analysis: analysis || currentDebrief.analysis,
-    analysisAt: analysis ? generatedAt : currentDebrief.analysisAt,
+    ...(tier === "story" && analysis?.text ? {
+      story: {
+        text: analysis.text,
+        generatedAt,
+        persona: analysis.persona || null,
+        level: analysis.level || null,
+        facts: analysis.facts || null,
+      },
+    } : {}),
+    analysis: tier === "story" ? null : (analysis || currentDebrief.analysis),
+    analysisAt: tier === "story" ? null : (analysis ? generatedAt : currentDebrief.analysisAt),
     feedback: updatedFeedback,
     editHistory: [
       ...(currentDebrief.editHistory || []),
@@ -2025,8 +2033,8 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
   // 🆕 디브리핑 진행 state
   const [debriefRunning, setDebriefRunning] = useState(null); // "free" | "detail" | "premium" | null
   const [debriefError, setDebriefError] = useState("");
-  const [debriefResult, setDebriefResult] = useState(null); // { tier, text, analysis, generatedAt }
-  const [confirmTier, setConfirmTier] = useState(null); // 유료 티어 확인 모달
+  const [debriefResult, setDebriefResult] = useState(null); // { tier, story, generatedAt }
+  const [debriefGate, setDebriefGate] = useState(false); // 4자리 역순 비밀번호 확인
 
   const CELL_LABELS = {
     SMALL_DEAL: " SMALL DEAL", BIG_DEAL: " BIG DEAL",
@@ -2042,108 +2050,61 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
     return map[a] || a;
   };
 
-  // 🆕 Admin이 대신 디브리핑 진행
-  const handleAdminDebrief = async (tier) => {
+  // 🆕 Admin이 대신 디브리핑 진행 — 단일 스토리형 (2026-12-06)
+  const handleAdminDebrief = async () => {
     if (!turnLog || turnLog.length === 0) {
       setDebriefError("턴 기록이 없어 디브리핑을 진행할 수 없습니다.");
       return;
     }
 
-    // 이미 저장된 디브리핑이 있으면 표시만
-    const existing = fb[tier];
-    if (existing?.text) {
-      setDebriefResult({
-        tier,
-        text: existing.text,
-        analysis: debriefData.analysis || null,
-        generatedAt: existing.generatedAt,
-        savedReplay: true,
-      });
+    // 이미 저장된 이야기가 있으면 표시만
+    const existingStory = debriefData.story || fb.story;
+    if (existingStory?.text) {
+      setDebriefResult({ tier: "story", story: existingStory, savedReplay: true });
       return;
     }
 
-    setDebriefRunning(tier);
+    setDebriefRunning("story");
     setDebriefError("");
     setDebriefResult(null);
 
     try {
-      // turnLog → results 구조 변환
       const results = (game.gameResults || turnLog.map(t => ({
         turn: t.turn,
         cell: { type: t.cellType, label: t.cellType },
         dealType: t.dealType,
         card: t.card ? { ...t.card, _action: t.action, _shares: t.shares } : null,
-        decisionSec: t.decisionSec,
         splitApplied: t.splitApplied,
+        time: t.time ?? null,
         dice: [0], total: 0, pos: 0,
       })));
-
       const turns = game.turnCount || turnLog.length;
       const simText = game.simText || buildPromptText(results, game.version, turns);
 
-      let text;
-      let analysis = null;
+      const story = await generateUnifiedDebrief({
+        version: game.version, turns, simText, results,
+        turnLog, gameSnapshot: game, startAge: 25,
+      });
+      const generatedAt = story.generatedAt || new Date().toISOString();
 
-      if (tier === "free") {
-        // 무료: 텍스트 즉시 + 풀 분석 API
-        // 2026-12-06: 12종 성향을 붙인 무료 4문단
-        text = await generateFreeFeedbackWithPersona(results, turns, game, turnLog);
+      setDebriefResult({ tier: "story", story, generatedAt, savedReplay: false });
 
-        // 캐시된 analysis 있으면 재사용
-        if (debriefData.analysis?.phases) {
-          analysis = debriefData.analysis;
-        } else {
-          try {
-            analysis = await runFullAnalysis({
-              simText, version: game.version, turns, results,
-            });
-          } catch (e) {
-            console.warn("[AdminDebrief] runFullAnalysis 실패 (텍스트만):", e.message);
-          }
-        }
-      } else {
-        // 상세/프리미엄: API 호출
-        text = await generatePaidFeedback({
-          tier: tier === "detail" ? 1 : 2,
-          version: game.version, turns, simText,
-        });
-
-        // 유료는 6 Levels 진단 추가
-        try {
-          const passiveIncome = (assets || []).filter(a => a.type !== "주식").reduce((s, a) => s + (a.cf || 0), 0);
-          const totalExpense = game.totalCF !== undefined && game.totalCF < 0
-            ? Math.abs(game.totalCF) + passiveIncome : 1000;
-          const financialLevel = diagnoseFinancialLevel({
-            passiveIncome, totalExpense,
-            cash: game.cash || 0,
-            assets, bankLoan: game.bankLoan || 0,
-            jobName: game.job || "",
-          });
-          analysis = debriefData.analysis ? { ...debriefData.analysis, financialLevel } : { financialLevel };
-        } catch (e) {
-          console.warn("[AdminDebrief] 6단계 진단 실패:", e.message);
-        }
-      }
-
-      // 결과 표시
-      const generatedAt = new Date().toISOString();
-      setDebriefResult({ tier, text, analysis, generatedAt, savedReplay: false });
-
-      // 해당 user의 game row에 저장
       try {
-        await saveDebriefToMemberGame(game.id, member.user_id, tier, text, analysis, generatedAt, adminUser);
-        // 부모에게 업데이트 알림 (목록 갱신)
+        await saveDebriefToMemberGame(
+          game.id, member.user_id, "story", story.text,
+          { text: story.text, persona: story.persona, level: story.level, facts: story.facts },
+          generatedAt, adminUser
+        );
         if (onGameUpdated) onGameUpdated();
       } catch (saveErr) {
         console.error("[AdminDebrief] 저장 실패:", saveErr);
         setDebriefError(`디브리핑은 생성되었지만 저장에 실패했습니다: ${saveErr.message}`);
       }
     } catch (e) {
-      console.error(`[AdminDebrief] ${tier} 실패:`, e);
+      console.error("[AdminDebrief] 실패:", e);
       setDebriefError(e.message || "디브리핑 진행 중 오류가 발생했습니다.");
     } finally {
       setDebriefRunning(null);
-      setConfirmTier(null);
     }
   };
 
@@ -2292,73 +2253,37 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
            디브리핑 (Admin이 대신 진행 가능)
         </div>
 
-        {/* 3개 티어 버튼 */}
-        <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
-          {[
-            { key: "free", icon: "", label: "요약", price: "무료", color: "#2E7D63" },
-            { key: "detail", icon: "", label: "상세", price: "4,900원", color: "#3A6EA5" },
-            { key: "premium", icon: "", label: "프리미엄", price: "9,900원", color: "#B87A14" },
-          ].map(t => {
-            const done = !!fb[t.key]?.text;
-            const loading = debriefRunning === t.key;
-            return (
-              <button
-                key={t.key}
-                disabled={!!debriefRunning || turnLog.length === 0}
-                onClick={() => {
-                  if (t.key === "free") {
-                    handleAdminDebrief(t.key);
-                  } else {
-                    // 유료는 확인 팝업
-                    setConfirmTier(t.key);
-                  }
-                }}
-                style={{
-                  flex: 1, padding: "10px 4px", borderRadius: 8,
-                  border: done ? `1px solid ${t.color}` : `1px solid ${t.color}40`,
-                  background: done ? `${t.color}20` : `${t.color}08`,
-                  color: done ? t.color : "var(--text-3)",
-                  cursor: debriefRunning || turnLog.length === 0 ? "not-allowed" : "pointer",
-                  fontSize: 11, fontWeight: 700,
-                  opacity: debriefRunning && !loading ? 0.4 : 1,
-                  display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
-                }}
-                title={turnLog.length === 0 ? "턴 기록이 없어 디브리핑 불가" : ""}
-              >
-                <span style={{ fontSize: 14 }}>{loading ? "" : t.icon}</span>
-                <span>{t.label}</span>
-                <span style={{ fontSize: 9, color: done ? t.color : "var(--text-3b)" }}>
-                  {loading ? "생성 중..." : (done ? " 다시 보기" : `▶ ${t.price}`)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* 유료 티어 확인 팝업 */}
-        {confirmTier && (
-          <div style={{ padding: 14, borderRadius: 8, background: "#BC841B10", border: "1px solid #BC841B40", marginBottom: 10 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#8C6412", marginBottom: 6 }}>
-               {confirmTier === "detail" ? "상세 (4,900원 · Sonnet)" : "프리미엄 (9,900원 · Opus)"} 디브리핑 진행 확인
-            </div>
-            <div style={{ fontSize: 10, color: "var(--text-3)", marginBottom: 10, lineHeight: 1.6 }}>
-              Admin이 <strong style={{ color: "var(--text-1)" }}>{member.name}</strong>님의 게임에 대해 디브리핑을 진행합니다.<br/>
-              생성된 결과는 해당 회원의 데이터에 저장되어 회원 본인도 조회할 수 있습니다.<br/>
-              <span style={{ color: "#BC841B" }}>유료 티어이므로 API 비용이 발생합니다.</span>
-            </div>
-            <div style={{ display: "flex", gap: 6 }}>
-              <button onClick={() => setConfirmTier(null)} style={{
-                flex: 1, padding: "6px 12px", borderRadius: 6, border: "1px solid var(--border)",
-                background: "transparent", color: "var(--text-3)", cursor: "pointer", fontSize: 11,
-              }}>취소</button>
-              <button onClick={() => handleAdminDebrief(confirmTier)} style={{
-                flex: 1, padding: "6px 12px", borderRadius: 6, border: "none",
-                background: confirmTier === "detail" ? "#3A6EA5" : "#B87A14",
-                color: "#fff", cursor: "pointer", fontSize: 11, fontWeight: 700,
-              }}>진행 (API 호출)</button>
-            </div>
-          </div>
+        {/* 디브리핑 잠금 해제 — 진행 비밀번호 (강의 게이트와 같은 규칙) */}
+        {debriefGate && (
+          <DebriefUnlockModal
+            tier={{ name: "디브리핑 (Admin 대행)", desc: "회원의 게임 기록으로 이야기 한 편을 씁니다. 생성된 결과는 회원 데이터에 저장됩니다." }}
+            onCancel={() => setDebriefGate(false)}
+            onConfirm={() => { setDebriefGate(false); handleAdminDebrief(); }}
+          />
         )}
+
+        {/* 디브리핑 — 단일 스토리형 (티어 구분 없음) */}
+        {(() => {
+          const done = !!(fb.story?.text || game.debriefData?.story?.text);
+          const loading = debriefRunning === "story";
+          return (
+            <button
+              disabled={!!debriefRunning || turnLog.length === 0}
+              onClick={() => setDebriefGate(true)}
+              style={{
+                width: "100%", padding: "11px 10px", borderRadius: 8, marginBottom: 10,
+                border: done ? "1px solid #8C6412" : "1px solid #8C641240",
+                background: done ? "#8C641220" : "#8C641208",
+                color: done ? "#8C6412" : "var(--text-3)",
+                cursor: debriefRunning || turnLog.length === 0 ? "not-allowed" : "pointer",
+                fontSize: 11.5, fontWeight: 800,
+              }}
+              title={turnLog.length === 0 ? "턴 기록이 없어 디브리핑 불가" : ""}
+            >
+              {loading ? "이야기를 쓰는 중..." : (done ? "📖 디브리핑 다시 보기" : "📖 디브리핑 쓰기 (Admin 대행)")}
+            </button>
+          );
+        })()}
 
         {/* 에러 표시 */}
         {debriefError && (
@@ -2368,56 +2293,39 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
         )}
 
         {/* 디브리핑 결과 (방금 생성 또는 다시 보기) */}
-        {debriefResult && (
-          <div style={{ padding: 12, borderRadius: 8, background: "var(--surface)", border: `2px solid ${
-            debriefResult.tier === "free" ? "#2E7D63" :
-            debriefResult.tier === "detail" ? "#3A6EA5" : "#B87A14"
-          }`, marginBottom: 10 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+        {debriefResult?.story?.text && (
+          <div style={{ padding: 12, borderRadius: 8, background: "var(--surface)", border: "2px solid #8C6412", marginBottom: 10 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-1)" }}>
-                {debriefResult.tier === "free" && " 요약 피드백"}
-                {debriefResult.tier === "detail" && " 상세 피드백 (4,900원)"}
-                {debriefResult.tier === "premium" && " 프리미엄 피드백 (9,900원)"}
+                📖 디브리핑
                 {debriefResult.savedReplay && <span style={{ fontSize: 9, marginLeft: 6, color: "var(--text-2)" }}>(저장본)</span>}
                 {!debriefResult.savedReplay && <span style={{ fontSize: 9, marginLeft: 6, color: "#3F7C61" }}><Doodle name="check" size={9} /> 방금 생성</span>}
               </div>
               <button onClick={() => setDebriefResult(null)} style={{
                 padding: "3px 8px", borderRadius: 4, border: "none",
                 background: "var(--border)", color: "var(--text-3)", cursor: "pointer", fontSize: 10,
-              }}></button>
+              }}>닫기</button>
             </div>
-
-            {/* 풀 분석 렌더링 */}
-            {debriefResult.analysis && (debriefResult.analysis.phases || debriefResult.analysis.lessons || debriefResult.analysis.financialLevel) && (
-              <div style={{ marginBottom: 16 }}>
-                <AnalysisReport
-                  analysis={debriefResult.analysis}
-                  turns={game.turnCount || turnLog.length}
-                />
-              </div>
-            )}
-
-            {/* 텍스트 피드백 */}
-            <div style={{
-              fontSize: 12, color: "var(--text-1b)", lineHeight: 1.7,
-              whiteSpace: "pre-wrap", wordBreak: "break-word",
-              paddingTop: debriefResult.analysis ? 12 : 0,
-              borderTop: debriefResult.analysis ? "1px solid var(--border)" : "none",
-              maxHeight: 400, overflowY: "auto",
-            }}>
-              {debriefResult.analysis && (
-                <div style={{ fontSize: 10, fontWeight: 700, color: "var(--text-2)", marginBottom: 8 }}>
-                   코칭 메시지
-                </div>
-              )}
-              {debriefResult.text}
+            <div style={{ maxHeight: 480, overflowY: "auto" }}>
+              <StoryText text={debriefResult.story.text} />
             </div>
           </div>
         )}
 
         {/* 저장된 디브리핑 기록 (간단 요약) */}
-        {(fb.free?.text || fb.detail?.text || fb.premium?.text) && (
+        {(fb.story?.text || fb.free?.text || fb.detail?.text || fb.premium?.text) && (
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            {fb.story?.text && (
+              <details style={{ padding: 10, borderRadius: 6, background: "var(--surface)", border: "1px solid var(--border)" }}>
+                <summary style={{ fontSize: 10, fontWeight: 600, color: "#8C6412", cursor: "pointer" }}>
+                  📖 디브리핑 · {fb.story.generatedAt ? new Date(fb.story.generatedAt).toLocaleDateString("ko-KR") : ""}
+                  {fb.story.adminGenerated && <span style={{ color: "#BC841B", marginLeft: 4 }}><Doodle name="crown" size={13} /> Admin 생성</span>}
+                </summary>
+                <div style={{ marginTop: 8 }}>
+                  <StoryText text={fb.story.text} />
+                </div>
+              </details>
+            )}
             {fb.free?.text && (
               <details style={{ padding: 10, borderRadius: 6, background: "var(--surface)", border: "1px solid var(--border)" }}>
                 <summary style={{ fontSize: 10, fontWeight: 600, color: "#2E7D63", cursor: "pointer" }}>

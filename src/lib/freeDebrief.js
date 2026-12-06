@@ -1,8 +1,8 @@
 /**
- * 무료 디브리핑 — '거울' (세계관 바이블 9-1)
+ * 무료 디브리핑 — '거울' (세계관 바이블 9-2)
  *
  * 판단하지 않고 비추기만 한다.
- *  ① 이번 판에서 가장 결정적이었던 장면 하나 (카드 이름 + 숫자)
+ *  ① 이번 판에서 가장 결정적이었던 장면 하나 (카드 이름 + 착수금/금액)
  *  ② 그 장면에서 드러난 태도 하나 — 2026-12-06부터 13종 성향(기본 8 + 경고 4 + 스페셜 기업가)의 이름과
  *     그 이름이 나온 실제 게임 로그 근거가 여기에 함께 붙는다
  *  ③ 넘긴 이유와 쓴 이유가 어긋난 지점 (모순)
@@ -12,19 +12,36 @@
  * 모임 권유·홍보 문구는 넣지 않는다 (세계관 12장 6항).
  * 처방·부의 6계단·다음 판 과제는 프리미엄의 몫이라 여기서는 쓰지 않는다.
  *
- * 2026-12-06 케빈 님 지시: "디브리핑 내용에도 이 성향이 중요하게 작용해야해"
- *   → 성향 진단(persona)이 넘어오면 태도·질문 문단의 중심이 성향이 된다.
- *     진단이 없으면(로그 부족·모듈 실패) 예전처럼 장면만 비춘다.
+ * 2026-12-06 케빈 님 지시(2차)
+ *   - 경고 성향이면 1·2·3문단이 "칭찬 → 경고"로 부딪히지 않게 처음부터 같은 어조로 잇는다.
+ *   - `$9K`·`$120K`·`$1.2M` 같은 예전 저장본의 축약 금액을 9·120·1로 읽지 않는다.
+ *   - 부동산 라벨은 매매가가 아니라 **착수금**을 붙인다 (`착수금 $9,000짜리 주택 3/2`).
+ *   - "사는 사람과 넘기는 사람", "손이 움직였습니다" 같은 번역투·소설체를 일상어로 바꾼다.
+ *   - `DEBT_TRAP_DRIFTER`의 이름은 **무리하게 빚내는 도전자**.
  *
  * 순수 함수만 둔다(React·JSX 없음). scripts/test-multillm-badges.mjs가 그대로 불러 쓴다.
+ * (다른 모듈을 import하지 않는다 — 테스트가 이 파일 하나를 .mjs로 복사해 쓰기 때문)
  */
 
 // ─── 유틸 ───
-const freeMoney = (v) => {
-  if (typeof v === "number") return v;
-  const m = String(v == null ? "" : v).replace(/,/g, "").match(/-?\d+(\.\d+)?/);
-  return m ? Number(m[0]) : 0;
+/**
+ * 금액 문자열 → 숫자. 예전 저장본의 `$9K`·`$120K`·`$1.2M`도 정확히 읽는다.
+ *   "$9K" → 9000 · "$120K" → 120000 · "$1.2M" → 1200000 · "-$100" → -100
+ * 앞에 붙은 마이너스만 부호로 본다(`지분×3` 같은 표기는 3).
+ */
+export const parseMoneyValue = (v) => {
+  if (typeof v === "number") return Number.isFinite(v) ? v : 0;
+  const text = String(v == null ? "" : v).replace(/,/g, "").trim();
+  if (!text) return 0;
+  const m = text.match(/(-\s*)?\$?\s*(\d+(?:\.\d+)?)\s*([KkMm])?/);
+  if (!m) return 0;
+  const sign = m[1] ? -1 : 1;
+  const unit = String(m[3] || "").toLowerCase();
+  const mult = unit === "m" ? 1000000 : unit === "k" ? 1000 : 1;
+  return sign * Number(m[2]) * mult;
 };
+
+const freeMoney = parseMoneyValue;
 
 const freeCardName = (r) => {
   const raw = String(r?.card?.sub || r?.card?.desc || "")
@@ -36,7 +53,7 @@ const freeCardName = (r) => {
 // 받침에 따라 조사를 고른다 — "주택가" 같은 어색한 문장을 막는다
 const freeJosa = (word, withFinal, withoutFinal) => {
   let w = String(word == null ? "" : word).trim();
-  while (/[)\]」』"'”’]$/.test(w)) w = w.slice(0, -1);
+  while (/[)\]}」』"'”’]$/.test(w)) w = w.slice(0, -1);
   const last = w.slice(-1);
   const code = last.charCodeAt(0);
   let hasFinal;
@@ -52,16 +69,26 @@ const freeJosa = (word, withFinal, withoutFinal) => {
   return hasFinal ? withFinal : withoutFinal;
 };
 
-const freeDealLabel = (r) => {
-  const name = freeCardName(r) || "그 물건";
-  const down = freeMoney(r?.card?.down);
-  const price = freeMoney(r?.card?.price || r?.card?.cost);
-  const amount = down > 0 ? down : price;
-  return amount > 0 ? `$${amount.toLocaleString("en-US")}짜리 ${name}` : name;
-};
-
 const money0 = (n) => `$${Math.round(Math.abs(Number(n) || 0)).toLocaleString("en-US")}`;
 const pct = (v) => Math.round((Number(v) || 0) * 100);
+
+/**
+ * 카드 → 장면에 붙일 이름.
+ *   부동산·사업처럼 `down`(착수금)이 있는 카드는 **착수금**을 붙인다.
+ *   (`$9,000짜리 주택`은 매매가로 읽혀서 틀린 말이 된다 → `착수금 $9,000짜리 주택`)
+ *   주식처럼 `down`이 없는 카드는 주당 가격을 쓴다.
+ */
+const freeDealLabel = (r) => {
+  const name = freeCardName(r) || "그 물건";
+  const hasDownField = r?.card?.down != null && String(r.card.down).trim() !== "";
+  const down = freeMoney(r?.card?.down);
+  const price = freeMoney(r?.card?.price || r?.card?.cost);
+  if (hasDownField && (down > 0 || price > 0)) {
+    return `착수금 ${money0(down)}짜리 ${name}`;
+  }
+  if (price > 0) return `주당 ${money0(price)}짜리 ${name}`;
+  return name;
+};
 
 // ─── 성향 목소리 (13종) ───────────────────────────────
 // 각 성향은 ① 이 판에서 이름이 나온 이유(로그 근거) ② 그 성향의 문에서 나온 질문 하나를 갖는다.
@@ -137,14 +164,14 @@ export const FREE_PERSONA_VOICE = {
       const n = m?.badDebtCount || 0;
       const order = m?.inefficientDebtOrderCount || 0;
       const debtLine = n > 0
-        ? `지출과 위기가 올 때마다 빚을 다시 열었습니다. 그렇게 늘어난 빚이 ${n}건입니다. `
+        ? `지출과 위기가 올 때마다 빚을 또 냈습니다. 그렇게 늘어난 빚이 ${n}건입니다. `
         : "";
       const orderLine = order > 0
         ? "저금리 빚을 갚은 뒤에 다시 고금리 빚을 연 순서도 있었습니다. "
         : "";
       const lead = debtLine || orderLine || "빚을 키운 쪽으로 기울었습니다. ";
       const tail = debtLine && orderLine ? orderLine : "";
-      return `${lead}${tail}이 판의 당신에게는 이름이 하나 붙습니다. 💸 빚에 쫓기는 과잉 도전자입니다. 빚은 나쁜 말이 아닙니다. 방향이 없는 빚이 나쁜 말입니다. ${warnTail}`;
+      return `${lead}${tail}이 판의 당신에게는 이름이 하나 붙습니다. 💸 무리하게 빚내는 도전자입니다. 빚은 나쁜 말이 아닙니다. 방향이 없는 빚이 나쁜 말입니다. ${warnTail}`;
     },
     question: "한 가지만 물어 두겠습니다. 지금 당신의 빚은, 매달 얼마를 데려다주고 있습니까?",
   },
@@ -170,7 +197,7 @@ export const FREE_PERSONA_VOICE = {
       if (others > 0) parts.push("남의 턴에 기회를 사들였습니다");
       if (flips > 0) parts.push("사서 되팔았습니다");
       const what = parts.length ? parts.join(", ") : "기회를 직접 만들었습니다";
-      return `기다리지 않았습니다. ${what}. 그렇게 카드 밖에서 만든 움직임이 ${moves}번입니다. 이 판의 당신에게는 이름이 하나 붙습니다. 💼 기업가입니다. 열두 갈래 밖에 있는 스페셜이고, 시드가 작아도 판이 넓어지는 쪽으로 움직인 사람입니다.`;
+      return `기다리지 않았습니다. ${what}. 그렇게 카드 밖에서 만든 움직임이 ${moves}번입니다. 이 판의 당신에게는 이름이 하나 붙습니다. 💼 기업가입니다. 열세 갈래 밖에 있는 스페셜이고, 시드가 작아도 판이 넓어지는 쪽으로 움직인 사람입니다.`;
     },
     question: "한 가지만 물어 두겠습니다. 지금 당신 손에서, 사서 기다릴 것과 먼저 팔아 현금으로 바꿀 것을 가른다면 어느 쪽입니까?",
   },
@@ -220,58 +247,79 @@ export function generateFreeFeedback(results, turns, persona = null) {
   const biggestDoodad = doodads
     .slice()
     .sort((a, b) => Math.abs(freeMoney(b?.card?.amount ?? b?.card?.cost ?? b?.card?.price)) - Math.abs(freeMoney(a?.card?.amount ?? a?.card?.cost ?? a?.card?.price)))[0];
+  const biggestDoodadGap = biggestDoodad
+    ? Math.abs(freeMoney(biggestDoodad?.card?.amount ?? biggestDoodad?.card?.cost ?? biggestDoodad?.card?.price))
+    : 0;
 
   // 성향 목소리 — 있으면 태도·질문 문단의 중심이 된다
   const voice = freePersonaVoice(persona);
+  // 경고 성향이면 1·2·3문단을 처음부터 같은 어조로 잇는다 (칭찬 → 경고 충돌 방지)
+  const warn = !!voice?.isWarning;
 
   // ① 가장 결정적인 장면 — 현금흐름이 붙은 문을 넘겼다면 그 문이 먼저다
   const passedGood = passed.filter((r) => cfOf(r) > 0).sort((a, b) => cfOf(b) - cfOf(a))[0];
   const boughtGood = bought.filter((r) => cfOf(r) > 0).sort((a, b) => cfOf(b) - cfOf(a))[0];
 
+  const askTail = warn ? " 습관은 기록이지, 운명이 아닙니다." : "";
+
   if (!passedGood && !boughtGood && !biggestDoodad) {
-    const second = voice
+    const scene = "이 판에는 손에 잡히는 장면이 남아 있지 않습니다. 카드를 받고도 계산기 앞에서 오래 머물렀다면, 그것도 하나의 장면입니다.";
+    const attitude = voice
       ? `사람은 결론이 없을 때 가장 오래 생각합니다. 그 시간이 아깝지는 않았습니다. 다만 그 시간이 어디로 갔는지는 남습니다. ${voice.attitude}`
       : "사람은 결론이 없을 때 가장 오래 생각합니다. 그 시간이 아깝지는 않았습니다. 다만 그 시간이 어디로 갔는지는 남습니다.";
-    const last = voice
+    const habit = warn
+      ? "기회는 왔고, 결정은 남지 않았습니다. 이 판에서 가장 비싼 것은 아무것도 사지 않은 시간이었습니다."
+      : "기회는 왔고, 결정은 남지 않았습니다. 다음 판에서 이 문 앞에 다시 서면 그때 무엇을 볼지가 달라질 수 있습니다.";
+    const question = voice
       ? voice.question
       : "한 가지만 물어 두겠습니다. 지금 당신 삶에서, 결정을 미루고 있는 일은 무엇입니까?";
-    return [
-      "이 판에는 손에 잡히는 장면이 남아 있지 않습니다. 카드를 받고도 계산기 앞에서 오래 머물렀다면, 그것도 하나의 장면입니다.",
-      second,
-      last,
-    ].join("\n\n");
+    return [scene, attitude, habit, question].join("\n\n");
   }
 
-  let scene, attitude, contradiction, question;
+  let scene, attitude, mirror, question;
 
   if (passedGood) {
-    const gap = biggestDoodad ? Math.abs(freeMoney(biggestDoodad?.card?.amount ?? biggestDoodad?.card?.cost ?? biggestDoodad?.card?.price)) : 0;
-    scene = `처음 ${freeDealLabel(passedGood)}${freeJosa(freeDealLabel(passedGood), "이", "가")} 눈앞에 왔을 때, 당신은 계산기를 두드리다 넘겼습니다. 그때 손이 멈춘 자리가 이 판의 답입니다.`;
-    attitude = "두려움은 그 물건에 대한 것이 아니었습니다. '내가 이걸 감당할 수 있는 사람인가'에 대한 것이었습니다. 사람은 자기 능력이 아니라 자기 이미지를 계산합니다.";
-    contradiction = gap > 0 && biggestDoodad
-      ? `그 사이 ${freeCardName(biggestDoodad) || "다른 지출"}로 ${money0(gap)}${freeJosa(String(Math.round(gap)), "이", "가")} 나갔습니다. 넘긴 이유와 쓴 이유가 서로 다릅니다. 돈이 없어서 못 산 것이 아니라는 뜻입니다.`
+    const label = freeDealLabel(passedGood);
+    scene = `처음 ${label}${freeJosa(label, "이", "가")} 눈앞에 왔을 때, 당신은 계산기를 두드리다 넘겼습니다. 그때 왜 멈췄는지가 이 판의 답입니다.`;
+    attitude = "그때 망설인 건 그 물건이 아니라, 내가 이걸 감당할 수 있는 사람인지에 대한 두려움이었을 겁니다. 사람은 자기 능력보다 자기 이미지를 먼저 계산합니다.";
+    mirror = biggestDoodad && biggestDoodadGap > 0
+      ? `그 사이 ${freeCardName(biggestDoodad) || "다른 지출"}로 ${money0(biggestDoodadGap)}${freeJosa(String(Math.round(biggestDoodadGap)), "이", "가")} 나갔습니다. 넘긴 이유와 쓴 이유가 서로 다릅니다. 돈이 없어서 못 산 게 아니라는 뜻입니다.`
       : "넘길 때 필요한 돈은 그 문 앞에 적혀 있었습니다. 그 돈이 없어서였는지, 아까워서였는지 — 그 둘은 다릅니다.";
     question = "한 가지만 물어 두겠습니다. 지금 당신 통장에서, 당신이 넘긴 그 문과 가장 비슷한 문은 무엇입니까?";
   } else if (boughtGood) {
-    scene = `${freeDealLabel(boughtGood)}${freeJosa(freeDealLabel(boughtGood), "이", "가")} 눈앞에 왔을 때, 당신은 계산기를 두드리고 샀습니다. 이 판에서 가장 값진 장면은 그 결정입니다.`;
-    attitude = "사는 사람과 넘기는 사람의 차이는 용기가 아니라, 그 순간 무엇을 보느냐입니다. 당신은 그 순간 물건을 봤고, 그래서 손이 움직였습니다.";
-    contradiction = passed.length > 0
-      ? `그 뒤로도 문은 여러 번 왔습니다. 그중 ${["", "한", "두", "세", "네"][passed.length] || passed.length} 번은 계산기만 두드리다 닫혔습니다. 산 사람도, 넘긴 사람도 같은 당신입니다.`
-      : "산 뒤에도 계산기는 계속 돌아갔습니다. 그 소리가 이 판에서 당신을 지켜 준 것입니다.";
-    question = "한 가지만 물어 두겠습니다. 지금 당신 삶에서, 그때처럼 계산기를 두드리게 만드는 문은 무엇입니까?";
+    const label = freeDealLabel(boughtGood);
+    scene = warn
+      ? `${label}${freeJosa(label, "이", "가")} 눈앞에 왔을 때, 당신은 계산하고 샀습니다. 그 뒤로 이 판의 흐름이 달라졌습니다.`
+      : `${label}${freeJosa(label, "이", "가")} 눈앞에 왔을 때, 당신은 계산하고 샀습니다. 이 판에서 돈이 된 장면은 그 결정 하나입니다.`;
+    attitude = warn
+      ? "산 것 자체는 판단이었습니다. 다만 사고 난 뒤에 무엇이 남았는지가 더 중요합니다. 자산이 데려다주는 돈보다, 그 돈을 데려가 버리는 것이 크면 사는 순간에도 통장은 줄어듭니다."
+      : "기회를 잡는 사람과 놓치는 사람의 차이는 용기가 아니라, 그 순간 무엇을 보느냐입니다. 당신은 그때 숫자보다 그 자산이 매달 데려다줄 돈을 먼저 봤습니다.";
+    mirror = warn
+      ? "그 선택 하나가 이 판의 방향을 정했습니다. 나머지 시간에 그 방향을 지킨 것인지, 흐트러뜨린 것인지가 다음 질문입니다."
+      : passed.length > 0
+        ? `그 뒤로도 문은 여러 번 왔습니다. 그중 ${["", "한", "두", "세", "네"][passed.length] || passed.length} 번은 계산만 하다 닫혔습니다. 산 사람도, 넘긴 사람도 같은 당신입니다.`
+        : "산 뒤에도 계산은 계속됐습니다. 그 계산이 이 판에서 당신을 지켜 준 것입니다.";
+    question = warn
+      ? "한 가지만 물어 두겠습니다. 그때 산 것 하나가, 지금도 매달 당신 통장에 돈을 넣고 있습니까?"
+      : "한 가지만 물어 두겠습니다. 지금 당신 삶에서, 그때처럼 계산기를 두드리게 만드는 문은 무엇입니까?";
   } else {
     const name = freeCardName(biggestDoodad) || "갖고 싶은 것";
-    scene = `이 판에서 가장 자주 손에 쥔 것은 ${name}${freeJosa(name, "이었습니다", "였습니다")}. ${money0(doodadTotal)}${freeJosa(String(Math.round(doodadTotal)), "이 그렇게 나갔습니다.", "가 그렇게 나갔습니다.")}`;
+    scene = `이 판에서 가장 큰 지출은 ${name}${freeJosa(name, "이었습니다", "였습니다")}. ${money0(doodadTotal)}${freeJosa(String(Math.round(doodadTotal)), "이 그렇게 나갔습니다.", "가 그렇게 나갔습니다.")}`;
     attitude = "돈이 나가는 방식은 두 가지입니다. 계산이 필요한 쪽과 계산이 필요 없는 쪽. 사람은 피곤하면 계산을 피합니다.";
-    contradiction = "기회는 판의 절반이었습니다. 그런데 손에 남은 것은 기회가 아니었습니다.";
+    mirror = warn
+      ? "기회는 판의 절반이었습니다. 그런데 손에 남은 것은 기회가 아니었습니다."
+      : "기회는 판의 절반이었습니다. 그런데 손에 남은 것은 기회가 아니었습니다. 다음 판에서 같은 카드가 오면, 그때는 계산기를 먼저 꺼내 보시면 됩니다.";
     question = "한 가지만 물어 두겠습니다. 지금 당신 통장에서, 계산 없이 나가고 있는 돈은 무엇입니까?";
   }
 
   // ② 태도 문단 뒤에 성향의 이름과 근거를 붙인다 (문단 수는 그대로 4개)
   if (voice) attitude = `${attitude} ${voice.attitude}`;
 
+  // ③ 경고 성향이면 모순 문단 끝에 "낙인이 아니다"라는 한 문장을 붙인다
+  if (warn) mirror = `${mirror}${askTail}`;
+
   // ④ 질문 문단은 그 성향의 문에서 나온 질문으로 바꾼다
   if (voice) question = voice.question;
 
-  return [scene, attitude, contradiction, question].join("\n\n");
+  return [scene, attitude, mirror, question].join("\n\n");
 }

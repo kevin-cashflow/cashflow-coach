@@ -169,7 +169,7 @@ export const PERSONAS = {
   DEBT_TRAP_DRIFTER: {
     id: 11,
     key: 'DEBT_TRAP_DRIFTER',
-    name: '빚에 쫓기는 과잉 도전자',
+    name: '무리하게 빚내는 도전자',
     nameEn: 'Debt-Trap Drifter',
     classification: '저성취 / 저안정 / 빚 함정',
     icon: '💸',
@@ -1482,7 +1482,7 @@ export function classifyWarningPersona({ isHighA, metrics, skipObserver = false 
     return 'PARALYZED_OBSERVER';
   }
 
-  // 💸 빚에 쫓기는 과잉 도전자 — 추가대출 반복 또는 나쁜 빚으로 적자
+  // 💸 무리하게 빚내는 도전자 — 추가대출 반복 또는 나쁜 빚으로 적자
   //    · 대출 뒤 월 여유(현금흐름)와 현금 버퍼를 함께 본다.
   //      여유를 남기고 쓴 레버리지는 경고가 아니고, 여유가 바닥났는데 또 빚을 냈을 때만 경고다.
   const doodadLoans = m.doodadLoanCount || 0;

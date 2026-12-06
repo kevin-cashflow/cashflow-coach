@@ -10,11 +10,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 // 🆕 메인 디브리핑과 동일한 카드형 시각화 적용
 import { Doodle } from "@/components/Drawings";
-import {
-  FeedbackSections,
-  PersonaCard,
-  extractPersonaFromText,
-} from "@/components/CashflowCoachingSim";
+import { StoryText } from "@/components/UnifiedDebrief";
 
 export default function SharePage() {
   // 🔧 Next.js 16 호환: useParams 훅 사용
@@ -209,10 +205,8 @@ export default function SharePage() {
   }
 
   // 정상 표시
-  const tierLabel = share.feedback_tier === 0 ? " 요약 피드백"
-    : share.feedback_tier === 1 ? " 상세 피드백"
-    : share.feedback_tier === 2 ? " 프리미엄 피드백"
-    : " 디브리핑";
+  // 2026-12-06: 티어 구분 없이 디브리핑 하나
+  const tierLabel = "디브리핑";
 
   // persona_key는 DB에 대문자("PARALYZED_OBSERVER")로 들어 있어, 파일명(소문자)으로 맞춰 준다.
   const personaImageUrl = share.persona_key
@@ -264,7 +258,7 @@ export default function SharePage() {
         </div>
 
         {/* 페르소나 미니 카드 - 프리미엄 아닐 때만 (프리미엄은 본문 안에 큰 PersonaCard) */}
-        {personaImageUrl && share.feedback_tier !== 2 && (
+        {personaImageUrl && (
           <div style={{
             padding: "20px 24px", borderRadius: 16, marginBottom: 20,
             background: "linear-gradient(135deg, #8C641208, #B87A1408)",
@@ -287,64 +281,14 @@ export default function SharePage() {
           </div>
         )}
 
-        {/* 피드백 본문 - 프리미엄(2)이면 카드형 시각화, 그 외는 plain text */}
-        {share.feedback_text && (() => {
-          const isPremium = share.feedback_tier === 2;
-          // 프리미엄: 페르소나 분리 + 카드 시각화
-          // 요약/상세: 기존 plain text
-          const { cleanedText, personaData } = isPremium
-            ? extractPersonaFromText(share.feedback_text)
-            : { cleanedText: share.feedback_text, personaData: null };
-
-          return (
-            <div style={{ marginBottom: 20 }}>
-              {isPremium ? (
-                // 프리미엄: 카드형 시각화
-                <FeedbackSections text={cleanedText} />
-              ) : (
-                // 요약/상세: plain text
-                <div style={{
-                  padding: "24px 24px", borderRadius: 16,
-                  background: "var(--surface)", border: "1px solid var(--border)",
-                }}>
-                  <div style={{
-                    fontSize: 13, lineHeight: 1.9, color: "var(--text-body)",
-                    whiteSpace: "pre-wrap", wordBreak: "break-word",
-                  }}>
-                    {cleanedText}
-                  </div>
-                </div>
-              )}
-
-              {/* 프리미엄 페르소나 카드 (있으면) */}
-              {personaData && personaData.name && (
-                <PersonaCard
-                  personaName={personaData.name}
-                  personaClass={personaData.class}
-                  evidence={personaData.evidence}
-                  meaning={personaData.meaning}
-                  nextStep={personaData.nextStep}
-                        traits={personaData.traits}
-                />
-              )}
-            </div>
-          );
-        })()}
-
-        {/* 분석 결과 (있으면) */}
-        {share.analysis?.lessons && Array.isArray(share.analysis.lessons) && share.analysis.lessons.length > 0 && (
+        {/* 디브리핑 본문 — 단일 스토리형 */}
+        {share.feedback_text && (
           <div style={{
-            padding: "20px 24px", borderRadius: 16, marginBottom: 20,
-            background: "var(--surface)", border: "1px solid var(--border)",
+            padding: "24px 22px", borderRadius: 16, marginBottom: 20,
+            background: "linear-gradient(168deg, #FFFDF7 0%, #F8F2E4 100%)",
+            border: "1px solid #E7DCC6",
           }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "var(--text-1)", marginBottom: 14 }}>
-               이 게임이 가르쳐 준 5가지
-            </div>
-            <ol style={{ margin: 0, paddingLeft: 20, color: "var(--text-body)", fontSize: 13, lineHeight: 1.8 }}>
-              {share.analysis.lessons.map((lesson, i) => (
-                <li key={i} style={{ marginBottom: 8 }}>{lesson}</li>
-              ))}
-            </ol>
+            <StoryText text={share.feedback_text} />
           </div>
         )}
 

@@ -56,6 +56,34 @@ export function buildPaidPipeline(tier, models = {}) {
 }
 
 /**
+ * 단일 스토리형 디브리핑 파이프라인 (2026-12-06).
+ *   무료·상세·프리미엄을 나누지 않고 긴 이야기 한 편을 쓴다.
+ *   1단계 gpt-6.2-sol(사실 정리) → 2단계 Claude Opus(집필).
+ *   1단계가 없거나 실패하면 Opus 단독, Opus가 막히면 Sonnet으로 한 번 더.
+ */
+export function buildStoryPipeline(models = {}) {
+  return {
+    tier: 2,
+    label: "디브리핑 스토리",
+    stage1: {
+      role: "analyze",
+      provider: "openai",
+      model: models.analysis || DEFAULT_GPT_ANALYSIS_MODEL,
+      maxTokens: 2800,
+    },
+    stage2: {
+      role: "write",
+      provider: "anthropic",
+      model: models.opus || DEFAULT_OPUS_MODEL,
+    },
+    fallbackWriter: {
+      provider: "anthropic",
+      model: models.sonnet || DEFAULT_SONNET_MODEL,
+    },
+  };
+}
+
+/**
  * 무료 총평 JSON 파이프라인 — GPT 먼저, 실패하면 Claude Sonnet.
  * @param {{free?:string, sonnet?:string}} models
  */
