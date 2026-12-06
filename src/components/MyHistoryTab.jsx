@@ -321,6 +321,29 @@ function SaveDiagnosticPanel({ authUser, onSync }) {
  * - authUser: 현재 로그인 사용자
  * - embedded: true면 자체 헤더/외곽 패딩 제거 (다른 탭/카드에 끼워 쓸 때)
  */
+// PDF의 6계단 — 저장된 이야기에 계산값이 있으면 그것을, 없으면 지금 게임 기록으로 계산한다.
+// (PDF만 계단을 비워 두거나 다른 계단을 고르면 3쪽·5쪽이 앱 화면과 어긋난다)
+const resolveFinancialLevel = (g, storyLevel = null) => {
+  if (storyLevel?.level) return storyLevel;
+  if (g?.financialLevel?.level) return g.financialLevel;
+  try {
+    const fin = computeFinancialSnapshot(g || {});
+    return {
+      ...diagnoseFinancialLevel({
+        passiveIncome: fin.passiveIncome,
+        totalExpense: fin.totalExpense,
+        cash: fin.cash,
+        assets: Array.isArray(fin.assets) ? fin.assets : [],
+        bankLoan: fin.bankLoan,
+        jobName: g?.job || "",
+      }),
+      snapshot: fin,
+    };
+  } catch {
+    return null;
+  }
+};
+
 export default function MyHistoryTab({ authUser, embedded = false }) {
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -2055,29 +2078,6 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
   ].join("_");
   const dateStr = game?.date || new Date(game?.dateTime || Date.now()).toLocaleDateString("ko-KR");
   const safeDate = String(dateStr).replace(/[\/.\s]/g, "-");
-
-  // PDF의 6계단 — 저장된 이야기에 계산값이 있으면 그것을, 없으면 지금 게임 기록으로 계산한다.
-  // (PDF만 계단을 비워 두거나 다른 계단을 고르면 3쪽·5쪽이 앱 화면과 어긋난다)
-  const resolveFinancialLevel = (g, storyLevel = null) => {
-    if (storyLevel?.level) return storyLevel;
-    if (g?.financialLevel?.level) return g.financialLevel;
-    try {
-      const fin = computeFinancialSnapshot(g || {});
-      return {
-        ...diagnoseFinancialLevel({
-          passiveIncome: fin.passiveIncome,
-          totalExpense: fin.totalExpense,
-          cash: fin.cash,
-          assets: Array.isArray(fin.assets) ? fin.assets : [],
-          bankLoan: fin.bankLoan,
-          jobName: g?.job || "",
-        }),
-        snapshot: fin,
-      };
-    } catch {
-      return null;
-    }
-  };
 
   const buildStorybookGame = () => ({
     playerName: game?.playerName || "플레이어",
