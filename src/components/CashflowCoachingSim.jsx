@@ -2657,7 +2657,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     setDebtCardPayment(snap.debtCardPayment ?? null);
     setInitialLoan(snap.initialLoan || 0);
     setGameEnded(!!snap.gameEnded);
-    setGameSaved(!!snap.gameSaved);
+    setGameSaved(!!snap.gameSaved || !!snap.savedGameKey);
     setSavedGameKey(snap.savedGameKey || null);
     setViewTab(snap.viewTab || "input");
     setCardCategory(snap.cardCategory || null);
@@ -3954,6 +3954,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       charityTurns,
       downsizeRestTurns,
       gameEnded,
+      // 2026-12-07: 저장(게임 저장 버튼·자동 저장) 여부와 그 키도 함께 남긴다.
+      //  새로고침·재방문으로 돌아왔을 때도 인라인 디브리핑이 그대로 보여야 한다.
+      gameSaved,
+      savedGameKey,
     };
     
     const sessionId = playSessionId || `play-${Date.now()}`;
@@ -3969,7 +3973,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       }
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [turnLog, job, isContestMode, authUser, currentTurn, boardPos, playSessionId, debriefDone]); // 턴·보드 위치 변경마다
+  }, [turnLog, job, isContestMode, authUser, currentTurn, boardPos, playSessionId, debriefDone, gameSaved, savedGameKey]); // 턴·보드 위치 변경마다
 
   // 🆕 (2025-05) 백그라운드 동기화 워커 시작 + 턴 변경 시 큐에 자동 추가
   // 사용자가 "저장" 버튼을 안 눌러도 매 턴마다 큐에 들어가서 자동 동기화됨
@@ -4047,6 +4051,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
         version, job, turnLog, currentTurn, boardPos, cash, totalCF,
         bankLoan, loanInterest, assets, babies, playSessionId,
         timerOn, startTime, charityTurns, downsizeRestTurns, gameEnded,
+        gameSaved, savedGameKey,
       };
       // 로컬은 동기 저장 → 새로고침·브라우저 종료에도 남는다
       try {
@@ -7964,7 +7969,11 @@ export default function CoachingSimulator() {
       <DebriefReadyModal
         onOpen={(key) => {
           // ① 지금 플레이 화면의 그 게임이면 → 그 자리에서 결과로 스크롤
-          if (typeof window !== "undefined" && window.__cf_play_saved_key__ && window.__cf_play_saved_key__ === key) {
+          const onPlayScreen = typeof window !== "undefined" && (
+            window.__cf_play_saved_key__ === key ||
+            (window.__cf_debrief_view_key__ === key && !!document.getElementById("cf-debrief"))
+          );
+          if (onPlayScreen) {
             setAppMode("play");
             setTimeout(scrollToDebrief, 160);
             return;
