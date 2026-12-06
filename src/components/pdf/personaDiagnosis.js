@@ -1470,7 +1470,7 @@ Kevin 강사님이 늘 강조하시는 말씀이 있어요. "**우리는 늘 최
       const consistency = Math.round(m.consistencyRate * 100);
       const realEstateBuys = Math.round(m.assetClassRatio.realEstate * m.buyCount);
       const inflationProofText = m.hasInflationProof
-        ? '\n\n특히 BIG DEAL #4 "대출 없는 완벽한 집"(올캐시 매입 $60K)을 보유하셨다는 점이 인상적이에요. 이 카드는 인플레이션 카드의 영향에서 면제되는 유일한 자산이거든요. 이런 안전 자산을 포트폴리오에 넣어두신 건 위기 대응까지 고려한 깊이 있는 전략이라는 신호예요.'
+        ? '\n\n특히 BIG DEAL #4 "대출 없는 완벽한 집"(올캐시 매입 $60,000)을 보유하셨다는 점이 인상적이에요. 이 카드는 인플레이션 카드의 영향에서 면제되는 유일한 자산이거든요. 이런 안전 자산을 포트폴리오에 넣어두신 건 위기 대응까지 고려한 깊이 있는 전략이라는 신호예요.'
         : '';
 
       return `${name}님은 이번 게임에서 **매수는 ${m.buyCount}건으로 신중하셨지만**, 한 번 한 번이 묵직했어요. 작은 카드들을 여러 번 사기보다 큰 카드 몇 장에 집중하셨어요. 그 결과, 사업체 **${m.businessCount}건**, 부동산 **${realEstateBuys}건**을 보유하면서 P/E Ratio **${peText}**로 쥐경주 탈출 또는 그에 가까운 성과를 이루셨어요.

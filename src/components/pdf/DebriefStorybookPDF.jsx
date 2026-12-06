@@ -17,6 +17,7 @@ import {
 import QRCode from 'qrcode';
 import { LOGO_ASSOCIATION, LOGO_CLUBS_KOREA, KIYOSAKI } from './assets';
 import { getPersonaCardImage } from './personaImages';
+import { expandMoneyAbbreviations } from '@/lib/moneyFormat';
 
 // ─────────────────────────────────────────────────────────────
 // 폰트
@@ -218,12 +219,11 @@ const diagnoseLevelIndex = (passive, expense, asset) => {
 // ─────────────────────────────────────────────────────────────
 // 유틸
 // ─────────────────────────────────────────────────────────────
+// 금액은 축약하지 않는다 — `$100K`·`$1.2M` 대신 `$100,000`·`$1,200,000` (2026-12-06 케빈 님 지시)
 const fmtMoney = (n) => {
   const v = Number(n) || 0;
   const abs = Math.abs(v);
   const sign = v < 0 ? '−' : '';
-  if (abs >= 1000000) return `${sign}$${(abs / 1000000).toFixed(abs >= 10000000 ? 0 : 2).replace(/\.00$/, '')}M`;
-  if (abs >= 100000) return `${sign}$${Math.round(abs / 1000)}K`;
   return `${sign}$${Math.round(abs).toLocaleString('en-US')}`;
 };
 
@@ -249,7 +249,7 @@ const generateQRDataUrl = async (text) => {
 // AI 코칭 텍스트 → 블록 배열 (제목/소제목/인용/불릿/문단)
 const toCoachingBlocks = (raw) => {
   if (!raw || typeof raw !== 'string') return [];
-  const clean = raw
+  const clean = expandMoneyAbbreviations(raw)
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')          // 이미지 문법 제거
     .replace(/<!--[\s\S]*?-->/g, '')                // 주석 제거
     .replace(/\*\*/g, '')                           // 굵게 표기 제거
@@ -1594,7 +1594,8 @@ const ScenarioPage = ({ playerName, comparison, sectionNum, pageNum, total }) =>
   const maxVal = Math.max(...best, ...actual, ...worst, 1);
   const W = 480;
   const H = 210;
-  const padX = 42;
+  // 좌측 금액 눈금이 `$1,200,000`처럼 길어지므로 축 여백을 넓게 둔다 (축약 표기 제거)
+  const padX = 62;
   const padY = 26;
   const len = Math.max(actual.length - 1, 1);
   const xStep = (W - padX * 2) / len;
@@ -2193,7 +2194,20 @@ const ClosingPage = ({ playerName, qrCoaching, qrNextGame, pageNum, total }) => 
 // ═════════════════════════════════════════════════════════════
 // 메인 Document
 // ═════════════════════════════════════════════════════════════
-export const StorybookDocument = ({ data, qrCoaching, qrNextGame }) => {
+// 예전에 저장된 로그·카드 문구에 `$5K` 같은 축약이 남아 있어도 PDF에는 전체 금액으로 나가게 한다
+const deepExpandMoney = (value) => {
+  if (typeof value === 'string') return expandMoneyAbbreviations(value);
+  if (Array.isArray(value)) return value.map(deepExpandMoney);
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = deepExpandMoney(v);
+    return out;
+  }
+  return value;
+};
+
+export const StorybookDocument = ({ data: rawData, qrCoaching, qrNextGame }) => {
+  const data = deepExpandMoney(rawData);
   const {
     playerName = '플레이어',
     job = '직업',

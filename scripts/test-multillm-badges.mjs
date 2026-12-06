@@ -639,6 +639,26 @@ check("buildPersonaContext는 tier를 받는다", simSource.includes("function b
 check("무료 디브리핑 본문은 lib/freeDebrief로 분리·재노출", simSource.includes("export { generateFreeFeedback }") && simSource.includes("from \"@/lib/freeDebrief\""));
 check("무료 디브리핑이 성향을 붙여 생성된다", simSource.includes("generateFreeFeedbackWithPersona"));
 
+/* ────────────────────────────────────────────────
+   ⑩ 금액은 축약하지 않는다 (2026-12-06 케빈 님 지시)
+   ──────────────────────────────────────────────── */
+console.log("\n[10] 금액 전체 표기 — K/M 축약 제거");
+const money = await loadAsModule("src/lib/moneyFormat.js", "moneyFormat.mjs");
+check("expand: $100K → $100,000", money.expandMoneyAbbreviations("$100K") === "$100,000", money.expandMoneyAbbreviations("$100K"));
+check("expand: $100k → $100,000", money.expandMoneyAbbreviations("$100k") === "$100,000", money.expandMoneyAbbreviations("$100k"));
+check("expand: $1.2M → $1,200,000", money.expandMoneyAbbreviations("$1.2M") === "$1,200,000", money.expandMoneyAbbreviations("$1.2M"));
+check("expand: 이미 전체 금액은 그대로", money.expandMoneyAbbreviations("$100,000") === "$100,000", money.expandMoneyAbbreviations("$100,000"));
+check("expand: 문장 속 금액도 펼친다", money.expandMoneyAbbreviations("착수금 $5K짜리 주택") === "착수금 $5,000짜리 주택", money.expandMoneyAbbreviations("착수금 $5K짜리 주택"));
+check("expand: 주식 수량 같은 맨숫자 K는 건드리지 않는다", money.expandMoneyAbbreviations("1,000K 메모리") === "1,000K 메모리");
+check("fmtMoneyFull: −$100,000", money.fmtMoneyFull(-100000) === "−$100,000", money.fmtMoneyFull(-100000));
+
+const pdfSource = fs.readFileSync(path.join(ROOT, "src/components/pdf/DebriefStorybookPDF.jsx"), "utf8");
+check("PDF fmtMoney에 K 축약 분기가 없다", !pdfSource.includes("Math.round(abs / 1000)}K") && !pdfSource.includes("abs / 1000000).toFixed"));
+check("PDF AI 코칭 텍스트에 축약 펼침을 적용", pdfSource.includes("expandMoneyAbbreviations(raw)"));
+check("시뮬 화면 인라인 렌더에 축약 펼침을 적용", simSource.includes("text = expandMoneyAbbreviations(text)"));
+check("카드 데이터 down/sell에 K 축약이 남아 있지 않다", !/\b(down|sell|special|amount):"[^"]*\$[\d,]+(?:\.[\d]+)?[KkMm]\b/.test(simSource));
+check("프롬프트가 전체 금액 표기를 지시한다", prompts.WORLDVIEW_RULES.includes("$100K") && prompts.WORLDVIEW_RULES.includes("줄여 쓰지 않는다"));
+
 console.log(`\n결과: ${pass} 통과 · ${failures.length} 실패`);
 if (failures.length) {
   for (const f of failures) console.log(`  - ${f}`);
