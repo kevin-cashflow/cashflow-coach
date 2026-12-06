@@ -1323,6 +1323,9 @@ const RE_PLUMBING = /배관.*교체|노후 배관/;  // 배관 전용 (다가구
 const RE_NUM = /[^0-9]/g;
 const RE_NUM_NEG = /[^0-9-]/g;
 
+// 주식 매수 수량 퀵 선택 (1·10·100·1,000) — 한 번 탭으로 바로 선택
+const STOCK_QUICK_QTYS = [1, 10, 100, 1000];
+
 // 🆕 부채발생 카드 (선택 옵션 제공) — 세탁 건조기 / 카라반 2장만 우선 지원
 // 자녀 조건부 부채발생(중고차/대학) 및 부동산형(수영장/통나무집)은 제외
 const RE_DEBT_OPTION_CARD = /일체형 세탁 건조기|새 캠핑 카라반/;
@@ -2691,8 +2694,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       const cf = parseNumNeg(card.cf);
       if (price > 0) fields.push({ label: "가 격", value: `$${fmtNum(price)}` });
       if (price > 0 || down > 0) {
-        fields.push({ label: "착수금", value: `$${fmtNum(down)}` });
+        // 실물 캐쉬플로우 카드와 같은 순서 — 가격 다음에 은행융자, 그다음 착수금
         fields.push({ label: "은행융자", value: `$${fmtNum(Math.max(0, price - down))}` });
+        fields.push({ label: "착수금", value: `$${fmtNum(down)}` });
       }
       if (cf !== 0) fields.push({ label: "현금흐름", value: `${cf > 0 ? "+" : "-"}$${fmtNum(Math.abs(cf))}`, tone: cf >= 0 ? "#2C5540" : "#8A3A4E" });
       else if (card.cf) fields.push({ label: "현금흐름", value: String(card.cf) });
@@ -4799,8 +4803,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     // 🆕 cardPrice가 있으면 착수금/대출도 항상 표시 ($0이어도)
                     // 카드의 전체 재무 구조를 한눈에 파악하기 위함
                     cardPrice > 0 && { label: "총 가격", value: `$${fmtNum(cardPrice)}`, color: "var(--text-1)", bg: "#ffffff08" },
-                    cardPrice > 0 && { label: "착수금", value: `$${fmtNum(cardDown)}`, color: "#8C6412", bg: "#B87A1408" },
+                    // 실물 카드 표기 순서 — 총 가격 → 은행 대출 → 착수금
                     cardPrice > 0 && { label: "은행 대출", value: `$${fmtNum(cardLoan)}`, color: "#B4574A", bg: "#C0392B08" },
+                    cardPrice > 0 && { label: "착수금", value: `$${fmtNum(cardDown)}`, color: "#8C6412", bg: "#B87A1408" },
                     cardCF !== 0 && { label: "월 현금흐름", value: `${cardCF >= 0 ? "+" : "-"}$${fmtNum(Math.abs(cardCF))}`, color: cardCF >= 0 ? "#3F7C61" : "#B4574A", bg: cardCF >= 0 ? "#2E7D6308" : "#C0392B08" },
                     selectedCard.roi && { label: "ROI", value: selectedCard.roi, color: "#4A76A0", bg: "#3A6EA508" },
                   ].filter(Boolean).map((row, i) => (
@@ -4902,35 +4907,104 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             );
           })()}
 
-          {/* 주식 수량 입력 (무상증자/감자 카드는 자동 적용이므로 입력칸 숨김) */}
-          {selectedCard && isStock(selectedCard) && cellType === "OPPORTUNITY" && !isSplitCard(selectedCard) && (
-            <div style={{ marginBottom: 12 }}>
-              <label style={{ fontSize: 11, color: "var(--text-2)", display: "block", marginBottom: 4 }}>주식 수량 (주)</label>
-              <div style={{ display: "flex", gap: 6 }}>
-                <input type="number" min={1} max={1000} value={shares}
-                  onChange={e => { const v = e.target.value; setShares(v === "" ? "" : Math.max(1, Math.min(1000, parseInt(v) || 0))); }}
-                  style={{ flex: 1, padding: "10px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface-2)", color: "var(--text-1)", fontSize: 16, fontWeight: 800, textAlign: "center", boxSizing: "border-box", outline: "none" }}
-                />
-                {action === "sell" && (() => {
-                  const owned = getOwnedShares(selectedCard);
-                  return owned > 0 ? (
-                    <button onClick={() => setShares(owned)} style={{
-                      padding: "10px 14px", borderRadius: 10, border: "1px solid #B87A1440", cursor: "pointer",
-                      background: "#B87A1415", color: "#8C6412", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap",
-                    }}>전부 ({owned})</button>
-                  ) : null;
-                })()}
+          {/* 주식 수량 선택 (무상증자/감자 카드는 자동 적용이므로 입력칸 숨김) */}
+          {selectedCard && isStock(selectedCard) && cellType === "OPPORTUNITY" && !isSplitCard(selectedCard) && (() => {
+            const isSellMode = action === "sell";
+            const stockPriceNum = parseNum(selectedCard.price);
+            const ownedShares = getOwnedShares(selectedCard);
+            const qty = parseInt(shares) || 0;
+            const qtyTotal = stockPriceNum * qty;
+            const clampQty = (v) => Math.max(1, Math.min(1000, Math.floor(v)));
+            const setQty = (v) => setShares(v === "" ? "" : clampQty(v));
+            const numInputStyle = {
+              flex: 1, padding: "10px 12px", borderRadius: 10, border: "1px solid var(--border)",
+              background: "var(--surface-2)", color: "var(--text-1)", fontSize: 16, fontWeight: 800,
+              textAlign: "center", boxSizing: "border-box", outline: "none",
+            };
+            const stepBtnStyle = {
+              width: 46, height: 44, borderRadius: 10, border: "1px solid var(--border)", cursor: "pointer",
+              background: "var(--surface-2)", color: "var(--text-2)", fontSize: 18, fontWeight: 900,
+              lineHeight: 1, WebkitTapHighlightColor: "transparent", touchAction: "manipulation",
+            };
+            return (
+              <div style={{ marginBottom: 12 }}>
+                {isSellMode ? (
+                  <>
+                    <label style={{ fontSize: 11, color: "var(--text-2)", display: "block", marginBottom: 4 }}>매각 수량 (주)</label>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <input type="number" min={1} max={1000} value={shares}
+                        onChange={e => { const v = e.target.value; setShares(v === "" ? "" : Math.max(1, Math.min(1000, parseInt(v) || 0))); }}
+                        style={numInputStyle}
+                      />
+                      {ownedShares > 0 && (
+                        <button onClick={() => setShares(ownedShares)} style={{
+                          padding: "10px 14px", borderRadius: 10, border: "1px solid #B87A1440", cursor: "pointer",
+                          background: "#B87A1415", color: "#8C6412", fontSize: 12, fontWeight: 800, whiteSpace: "nowrap",
+                        }}>전부 ({ownedShares})</button>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 4, textAlign: "center" }}>
+                      보유 {fmtNum(ownedShares)}주
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 6, gap: 6 }}>
+                      <span style={{ fontSize: 11, color: "var(--text-2)" }}>매수 수량 (주)</span>
+                      <span style={{ fontSize: 9.5, color: "var(--text-3b)" }}>한 번 탭으로 선택 · 최대 1,000주</span>
+                    </div>
+                    {/* 1 · 10 · 100 · 1,000 퀵 선택 — 버튼 아래에 예상 매수 금액 */}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 6, marginBottom: 8 }}>
+                      {STOCK_QUICK_QTYS.map(n => {
+                        const on = qty === n;
+                        return (
+                          <button key={n} onClick={() => setQty(n)} style={{
+                            padding: "10px 2px 8px", borderRadius: 12, cursor: "pointer",
+                            border: on ? "2px solid #2E7D63" : "1px solid var(--border)",
+                            background: on ? "#2E7D6320" : "var(--surface-2)",
+                            display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
+                            WebkitTapHighlightColor: "transparent", touchAction: "manipulation",
+                          }}>
+                            <span style={{ fontSize: 18, fontWeight: 900, lineHeight: 1.1, color: on ? "#2C5540" : "var(--text-1)" }}>{fmtNum(n)}</span>
+                            <span style={{ fontSize: 9, fontWeight: 700, color: on ? "#3F7C61" : "var(--text-3b)", fontVariantNumeric: "tabular-nums" }}>
+                              {stockPriceNum > 0 ? `$${fmtNum(stockPriceNum * n)}` : "주"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {/* 보조 조절 — 500주처럼 중간 수량은 직접 입력하거나 ± 로 맞춘다 */}
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <button onClick={() => setQty((qty || 0) - 1)} aria-label="1주 줄이기" style={stepBtnStyle}>−</button>
+                      <input type="number" min={1} max={1000} value={shares} placeholder="직접 입력"
+                        onChange={e => { const v = e.target.value; setShares(v === "" ? "" : Math.max(1, Math.min(1000, parseInt(v) || 0))); }}
+                        style={numInputStyle}
+                      />
+                      <button onClick={() => setQty((qty || 0) + 1)} aria-label="1주 늘리기" style={stepBtnStyle}>+</button>
+                    </div>
+                    {/* 현재 선택 요약 — 선택 수량 강조 + 예상 매수 금액 */}
+                    <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 10, background: qty > 0 ? "#2E7D6310" : "var(--bg)", border: `1px solid ${qty > 0 ? "#2E7D6330" : "var(--border)"}` }}>
+                      {qty > 0 && stockPriceNum > 0 ? (
+                        <>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+                            <span style={{ fontSize: 11, color: "var(--text-2)" }}><b style={{ color: "#2C5540" }}>{fmtNum(qty)}주</b> 매수 금액</span>
+                            <span style={{ fontSize: 14, fontWeight: 900, color: "#2C5540", fontVariantNumeric: "tabular-nums" }}>${fmtNum(qtyTotal)}</span>
+                          </div>
+                          <div style={{ fontSize: 9.5, color: cash - qtyTotal < 0 ? "#B4574A" : "var(--text-3b)", marginTop: 2, textAlign: "right" }}>
+                            {fmtNum(qty)}주 × {selectedCard.price} · 구매 후 현금 ${fmtNum(cash - qtyTotal)}
+                          </div>
+                        </>
+                      ) : (
+                        <p style={{ fontSize: 11, color: "var(--text-2)", margin: 0, textAlign: "center" }}>
+                          수량을 고르면 매수 금액이 바로 보입니다
+                        </p>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
-              <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 4, textAlign: "center" }}>
-                {action === "sell" ? `보유 ${fmtNum(getOwnedShares(selectedCard))}주` : "최대 1,000주"}
-              </div>
-              {selectedCard.price && action !== "sell" && (
-                <div style={{ fontSize: 11, color: "var(--text-2)", marginTop: 4, textAlign: "center" }}>
-                  {shares || 0}주 × {selectedCard.price} = ${fmtNum((parseInt(shares) || 0) * parseNum(selectedCard.price))}
-                </div>
-              )}
-            </div>
-          )}
+            );
+          })()}
 
           {/* 주식 매각가격 입력 (기회칸에서 매각 선택 시) */}
           {cellType === "OPPORTUNITY" && selectedCard && isStock(selectedCard) && action === "sell" && (() => {
@@ -5320,6 +5394,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             (cellType === "MARKET" && action === "sell" && !sellCheck.eligible) ||
             (!cashCheck.enough) ||
             (cellType === "OPPORTUNITY" && action === "sell" && isStock(selectedCard) && (getOwnedShares(selectedCard) < (parseInt(shares) || 0) || getOwnedShares(selectedCard) === 0)) ||
+            // 🆕 주식 매수는 수량(1주 이상)을 골라야 기록된다
+            (cellType === "OPPORTUNITY" && action === "buy" && isStock(selectedCard) && (parseInt(shares) || 0) < 1) ||
             // 🆕 부채발생 두대드 카드: 결제 옵션 미선택이거나, 현금 옵션인데 잔액 부족이면 비활성화
             (cellType === "DOODAD" && parseDebtOptionCard(selectedCard) && (
               !debtCardPayment ||
@@ -5330,7 +5406,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             width: "100%", padding: "14px", borderRadius: 12, border: "none", cursor: "pointer",
             background: "linear-gradient(135deg, #3A6EA5, #6B5AA6)", color: "#fff",
             fontSize: 14, fontWeight: 800,
-            opacity: !diceConfirmed || (["OPPORTUNITY","MARKET","DOODAD"].includes(cellType) && !selectedCard) || (cellType === "MARKET" && action === "sell" && !sellCheck.eligible) || !cashCheck.enough || (cellType === "OPPORTUNITY" && action === "sell" && isStock(selectedCard) && (getOwnedShares(selectedCard) < (parseInt(shares) || 0) || getOwnedShares(selectedCard) === 0)) || (cellType === "DOODAD" && parseDebtOptionCard(selectedCard) && (!debtCardPayment || (debtCardPayment === "cash" && cash < parseDebtOptionCard(selectedCard).fullCashAmount) || (debtCardPayment === "debt" && cash < parseDebtOptionCard(selectedCard).cashUpfront))) ? 0.4 : 1,
+            opacity: !diceConfirmed || (["OPPORTUNITY","MARKET","DOODAD"].includes(cellType) && !selectedCard) || (cellType === "MARKET" && action === "sell" && !sellCheck.eligible) || !cashCheck.enough || (cellType === "OPPORTUNITY" && action === "sell" && isStock(selectedCard) && (getOwnedShares(selectedCard) < (parseInt(shares) || 0) || getOwnedShares(selectedCard) === 0)) || (cellType === "OPPORTUNITY" && action === "buy" && isStock(selectedCard) && (parseInt(shares) || 0) < 1) || (cellType === "DOODAD" && parseDebtOptionCard(selectedCard) && (!debtCardPayment || (debtCardPayment === "cash" && cash < parseDebtOptionCard(selectedCard).fullCashAmount) || (debtCardPayment === "debt" && cash < parseDebtOptionCard(selectedCard).cashUpfront))) ? 0.4 : 1,
           }}>턴 {currentTurn} 기록 (칸 {boardPos})</button>
             </div>
             );
