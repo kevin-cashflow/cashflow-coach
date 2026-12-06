@@ -615,7 +615,7 @@ const CoverPage = ({ playerName, job, turnCount, date, level, reportNo }) => (
         ['이름', playerName],
         ['직업', job],
         ['플레이', `${turnCount}턴 · 40년 환산`],
-        ['진단', `L${level.idx + 1} ${level.ko} (${level.en})`],
+        ['부의 6계단', `${level.idx + 1}계단 · ${level.ko}`],
         ['발행일', date],
       ].map(([k, v], i, arr) => (
         <View
@@ -816,8 +816,8 @@ const SummaryPage = ({ playerName, metrics, level, turns, pageNum, total }) => {
   const kpis = [
     { icon: <DCoin size={20} />, label: '총자산', value: fmtMoney(totalAsset), unit: '자산 + 현금', color: C.emerald, bg: C.emeraldSoft },
     { icon: <DPiggy size={20} />, label: '월 캐쉬플로우', value: fmtCF(monthlyCF), unit: '매달 남는 돈', color: monthlyCF >= 0 ? C.emerald : C.danger, bg: monthlyCF >= 0 ? C.emeraldSoft : C.terracottaSoft },
-    { icon: <DSun size={20} />, label: '패시브 인컴', value: fmtMoney(passiveIncome), unit: '일하지 않아도 들어오는 돈', color: C.gold, bg: C.goldSoft },
-    { icon: <DArrow size={20} />, label: '지출 커버리지', value: fmtPct(coverage), unit: '패시브 인컴 ÷ 월 지출', color: C.terracotta, bg: C.terracottaSoft },
+    { icon: <DSun size={20} />, label: '자산이 버는 돈', value: fmtMoney(passiveIncome), unit: '일하지 않아도 들어오는 돈', color: C.gold, bg: C.goldSoft },
+    { icon: <DArrow size={20} />, label: '생활비 충당률', value: fmtPct(coverage), unit: '자산이 버는 돈 ÷ 나가는 돈', color: C.terracotta, bg: C.terracottaSoft },
   ];
 
   return (
@@ -888,7 +888,7 @@ const SummaryPage = ({ playerName, metrics, level, turns, pageNum, total }) => {
       {[
         {
           t: '어디서 출발했나',
-          b: `총 ${turns}턴, 40년을 압축한 시간 동안 ${passiveIncome > 0 ? '패시브 인컴이라는 첫 물줄기를 만들었습니다' : '아직 패시브 인컴의 물줄기는 만들지 못했습니다'}. 출발점의 선택이 뒤의 속도를 정합니다.`,
+          b: `총 ${turns}턴, 40년을 압축한 시간 동안 ${passiveIncome > 0 ? '자산이 버는 돈이라는 첫 물줄기를 만들었습니다' : '아직 자산이 버는 돈의 물줄기는 만들지 못했습니다'}. 출발점의 선택이 뒤의 속도를 정합니다.`,
         },
         {
           t: '무엇이 남았나',
@@ -898,7 +898,7 @@ const SummaryPage = ({ playerName, metrics, level, turns, pageNum, total }) => {
           t: '탈출했나',
           b: escaped
             ? '쥐경주 탈출에 성공해 패스트트랙으로 넘어갔습니다. 이제 질문은 "얼마나 벌까"가 아니라 "무엇을 남길까"입니다.'
-            : `패시브 인컴이 월 지출의 ${fmtPct(coverage)}를 덮고 있습니다. 100%에 닿는 순간이 이 게임의 결승선입니다.`,
+            : `자산이 버는 돈이 나가는 돈의 ${fmtPct(coverage)}를 덮고 있습니다. 100%에 닿는 순간이 이 게임의 결승선입니다.`,
         },
       ].map((x, i) => (
         <View
@@ -1990,7 +1990,7 @@ const WorkbookPage = ({ playerName, pageNum, total }) => {
 const ClosingPage = ({ playerName, qrCoaching, qrNextGame, pageNum, total }) => {
   const actions = [
     { n: '1', t: '다른 직업으로 한 판 더', b: '같은 사람이 다른 직업을 만나면 전혀 다른 선택을 합니다. 패턴이 보입니다.' },
-    { n: '2', t: '실제 비율 계산해 보기', b: '이번 달 패시브 인컴 ÷ 월 지출을 직접 계산해 6단계 중 어디인지 표시해 보세요.' },
+    { n: '2', t: '실제 비율 계산해 보기', b: '이번 달 자산이 버는 돈 ÷ 나가는 돈을 직접 계산해 부의 6계단 중 어디인지 표시해 보세요.' },
     { n: '3', t: '모임에서 함께 복기하기', b: '같은 판을 한 사람들과 나누면 혼자서는 보이지 않던 선택이 보입니다.' },
   ];
 
@@ -2166,6 +2166,7 @@ export const StorybookDocument = ({ data, qrCoaching, qrNextGame }) => {
     comparison = { best: [], actual: [], worst: [] },
     persona = null,
     coaching = null,
+    financialLevel = null,
   } = data || {};
 
   const levelIdx = data?.financialLevel?.level
@@ -2184,7 +2185,8 @@ export const StorybookDocument = ({ data, qrCoaching, qrNextGame }) => {
   const chapterCount = phases.length;
   const personaPages = persona && persona.personaInfo ? 2 : 1;
   const fixedAfter = personaPages + 4;         // 페르소나 + 시나리오 + 원칙 + 노트 + 마무리
-  const totalPages = fixedBefore + lifeFlow + chapterCount + coachingPages.length + fixedAfter;
+  const levelPages = 1;                        // 부의 6계단
+  const totalPages = fixedBefore + lifeFlow + levelPages + chapterCount + coachingPages.length + fixedAfter;
 
   let pn = 0;
   const next = () => ++pn;
@@ -2217,6 +2219,15 @@ export const StorybookDocument = ({ data, qrCoaching, qrNextGame }) => {
       />
 
       <LifeFlowPage playerName={playerName} phases={phases} pageNum={next()} total={totalPages} />
+
+      <SixLevelsPage
+        playerName={playerName}
+        level={level}
+        metrics={metrics}
+        financialLevel={financialLevel}
+        pageNum={next()}
+        total={totalPages}
+      />
 
       {phases.map((phase, i) => (
         <ChapterPage
