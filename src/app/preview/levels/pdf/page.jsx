@@ -87,7 +87,7 @@ export default function LevelsPdfPreviewPage() {
     setMsg("");
     try {
       const mod = await import("@/components/pdf/DebriefStorybookPDF");
-      await mod.downloadStorybookPDF(data, { filename: "부의6계단_미리보기_케빈.pdf" });
+      await mod.downloadStorybookPDF(data, { filename: `부의6계단_미리보기_${new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14)}.pdf` });
       setMsg("PDF를 만들었습니다. 브라우저 다운로드 폴더를 확인하세요.");
     } catch (e) {
       setMsg(`PDF 생성 실패: ${e?.message || e}`);
