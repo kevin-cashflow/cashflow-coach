@@ -50,7 +50,7 @@ export default function LevelsPreviewPage() {
         padding: "18px 14px 40px",
       }}
     >
-      <div style={{ maxWidth: 430, margin: "0 auto" }}>
+      <div style={{ maxWidth: 375, margin: "0 auto" }}>
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: "0.14em", color: "var(--text-3)" }}>
             CASHFLOW COACH · PREVIEW
@@ -60,7 +60,7 @@ export default function LevelsPreviewPage() {
           </h1>
           <p style={{ fontSize: 11.5, color: "var(--text-2)", lineHeight: 1.65, margin: 0 }}>
             실제 디브리핑에 나오는 그 화면입니다. 지금은 예시 게임(3계단)으로 그렸습니다.
-            모바일 375px에서도 글자 겹침 없이 보이도록 만든 버전입니다.
+            이 화면은 모바일 375px 폭 그대로입니다. 글자 겹침·잘림이 없는지 이 폭에서 확인합니다.
           </p>
         </div>
 
