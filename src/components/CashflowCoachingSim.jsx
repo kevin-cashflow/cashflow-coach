@@ -10832,7 +10832,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       english: "Financial Abundance",
       color: "#1F3A54",
       icon: "",
-      status: "자산이 벌어다 주는 돈이 생활비를 크게 넘습니다. 돈 걱정 없이 사는 단계입니다.",
+      status: "돈 걱정 없이 사는 단계입니다. 이제는 지키고 남기는 일이 남았습니다.",
       guidance: [
         "지키는 일이 먼저입니다. 크게 잃지 않는 것이 크게 버는 것보다 오래 갑니다.",
         "남기는 일로 넓히세요. 사회 환원, 유산, 다음 세대.",
@@ -10849,7 +10849,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       english: "Financial Freedom",
       color: "#2F4C6B",
       icon: "",
-      status: "일을 안 해도 생활비가 나옵니다. 이제 일은 생존이 아니라 선택입니다.",
+      status: "이제 일은 생존이 아니라 선택입니다.",
       guidance: [
         "한 곳에 기대지 않게 자산을 넓히세요. 시장이 흔들려도 생활은 흔들리지 않아야 합니다.",
         "버는 것보다 지키는 것이 이 계단의 일입니다. 세금과 물가를 함께 보세요.",
@@ -10867,7 +10867,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       english: "Financial Security",
       color: "#2E6F5E",
       icon: "",
-      status: "생활비의 절반을 자산이 벌어다 줍니다. 일이 전부가 아니게 된 단계입니다.",
+      status: "일이 전부가 아니게 되었습니다. 남은 절반을 채우면 다음 계단입니다.",
       guidance: [
         "자산을 한 곳에 몰지 말고 나눠 담으세요. 부동산·사업·주식 중 최소 두 곳.",
         "생활비를 덮는 자산을 먼저 늘리세요. 세금과 물가를 이기는 것은 결국 현금흐름입니다.",
@@ -10885,7 +10885,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       english: "Financial Stability",
       color: "#7C8F5B",
       icon: "",
-      status: "돈을 벌어다 주는 자산이 있습니다. 다만 아직 일해서 버는 돈에 기대고 있습니다.",
+      status: "아직 살아가는 힘의 대부분이 내 시간에서 나옵니다.",
       guidance: [
         "남는 돈으로 ‘나 대신 벌어다 주는 돈’을 만드는 구조를 짜세요. 사업이든, 월세가 나오는 집이든, 배당이든 방법은 하나가 아닙니다.",
         "수입의 10~15%로 보험 같은 안전장치를 먼저 세우세요. 큰 사고 한 번이 3계단을 되돌립니다.",
@@ -10903,7 +10903,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
       english: "Financial Survival",
       color: "#B98A2E",
       icon: "",
-      status: "몇 달은 버틸 수 있는 현금이 있습니다. 갑작스러운 일이 와도 바로 무너지지 않습니다.",
+      status: "갑작스러운 일이 와도 당장 무너지지는 않습니다. 다만 그 현금은 아직 일을 하지 않습니다.",
       guidance: [
         `비상금은 생활비 6~12개월치까지 채우세요. 지금은 약 ${savingMonths.toFixed(1)}개월치입니다.`,
         "비상금을 채우기 전에는 빚을 서둘러 갚기보다 현금을 지키는 편이 낫습니다.",
@@ -10920,7 +10920,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
     english: "Active Income Only",
     color: "#B5654A",
     icon: "",
-    status: "일해서 번 돈으로 살아갑니다. 일을 멈추면 생활도 바로 멈춥니다.",
+    status: "들어오는 돈과 나가는 돈이 거의 같습니다. 일이 멈추면 생활도 함께 멈춥니다.",
     guidance: [
       "지금은 무리한 투자보다 방어가 먼저입니다. 생활비를 한 달 치 적어 보는 것부터 시작하세요.",
       "들어오는 돈보다 나가는 돈을 먼저 줄이세요. 작은 지출 하나가 다음 달을 바꿉니다.",

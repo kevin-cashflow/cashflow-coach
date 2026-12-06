@@ -1059,7 +1059,7 @@ const SixLevelsPage = ({ playerName, level, metrics, financialLevel, pageNum, to
         생활비를 ‘자산이 벌어다 주는 돈’이 얼마나 덮는지로 나눈 여섯 칸입니다.
       </Text>
       <Text style={{ fontSize: 8, color: C.faint, marginBottom: 12 }}>
-        위로 갈수록 자산이 더 많이 벌어다 줍니다 · ✓ 지나온 칸 · ● 지금 · ○ 남은 칸
+        위로 갈수록 자산이 더 많이 벌어다 줍니다 · 채운 칸은 지나온 계단, 테두리로 강조된 칸은 지금
       </Text>
 
       {/* 계단 — 아래가 1계단, 위가 6계단. 오른쪽으로 한 칸씩 올라간다 */}
@@ -1078,19 +1078,19 @@ const SixLevelsPage = ({ playerName, level, metrics, financialLevel, pageNum, to
                 marginBottom: 4,
               }}
             >
-              <View
+              <Text
                 style={{
                   width: 18, height: 18, borderRadius: 9, marginRight: 6,
-                  alignItems: 'center', justifyContent: 'center',
+                  paddingTop: 4, textAlign: 'center', lineHeight: 1,
+                  fontSize: 7.5, fontWeight: 700,
+                  color: isPast || isCurrent ? '#FFFFFF' : lv.fill,
                   backgroundColor: isPast || isCurrent ? lv.fill : '#FFFFFF',
                   borderWidth: 1.3,
                   borderColor: isPast || isCurrent ? lv.fill : lv.fill + '66',
                 }}
               >
-                <Text style={{ fontSize: 8, fontWeight: 700, color: isPast || isCurrent ? '#FFFFFF' : lv.fill }}>
-                  {isPast ? '✓' : n}
-                </Text>
-              </View>
+                {String(n)}
+              </Text>
 
               <View
                 style={{
@@ -1110,7 +1110,7 @@ const SixLevelsPage = ({ playerName, level, metrics, financialLevel, pageNum, to
                     {lv.easy}
                   </Text>
                   {isCurrent ? (
-                    <Text style={{ marginLeft: 6, fontSize: 6.8, fontWeight: 700, color: '#FFFFFF', backgroundColor: lv.fill, paddingVertical: 1.5, paddingHorizontal: 5, borderRadius: 999 }}>
+                    <Text style={{ marginLeft: 6, fontSize: 6.8, fontWeight: 700, lineHeight: 1.15, color: '#FFFFFF', backgroundColor: lv.fill, paddingVertical: 1.6, paddingHorizontal: 5, borderRadius: 4 }}>
                       지금 내 위치
                     </Text>
                   ) : (
@@ -1119,7 +1119,7 @@ const SixLevelsPage = ({ playerName, level, metrics, financialLevel, pageNum, to
                     </Text>
                   )}
                   {!isCurrent && n === cur + 1 && (
-                    <Text style={{ marginLeft: 5, fontSize: 6.2, fontWeight: 700, color: '#8C6412', backgroundColor: '#FBF1DC', borderWidth: 0.8, borderColor: '#C9A24B', borderRadius: 999, paddingVertical: 1, paddingHorizontal: 4 }}>
+                    <Text style={{ marginLeft: 5, fontSize: 6.2, fontWeight: 700, lineHeight: 1.15, color: '#8C6412', backgroundColor: '#FBF1DC', borderWidth: 0.8, borderColor: '#C9A24B', borderRadius: 4, paddingVertical: 1.4, paddingHorizontal: 4 }}>
                       다음 목표
                     </Text>
                   )}

@@ -45,9 +45,9 @@ const SAMPLE_GAME = {
   date_time: Date.now(),
   turnLog: SAMPLE_TURNS,
   assets: {
-    부동산: [{ name: "3/2 주택", value: 96000 }],
-    사업: [{ name: "프랜차이즈 카페", value: 180000 }],
-    주식: [{ name: "테슬라", value: 3000 }],
+    부동산: [{ name: "3/2 주택", value: 96000, cf: 320 }],
+    사업: [{ name: "프랜차이즈 카페", value: 180000, cf: 760 }],
+    주식: [{ name: "테슬라", value: 3000, cf: 300 }],
   },
   cash: 12400,
   totalCF: 1380,
