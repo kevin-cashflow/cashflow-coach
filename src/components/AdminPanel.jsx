@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { Doodle } from "./Drawings";
 import {
-  generateFreeFeedback,
+  generateFreeFeedbackWithPersona,
   generatePaidFeedback,
   buildPromptText,
   runFullAnalysis,
@@ -2086,7 +2086,8 @@ function AdminGameDetail({ game, member, adminUser, onBack, onGameUpdated }) {
 
       if (tier === "free") {
         // 무료: 텍스트 즉시 + 풀 분석 API
-        text = generateFreeFeedback(results, turns);
+        // 2026-12-06: 12종 성향을 붙인 무료 4문단
+        text = await generateFreeFeedbackWithPersona(results, turns, game, turnLog);
 
         // 캐시된 analysis 있으면 재사용
         if (debriefData.analysis?.phases) {

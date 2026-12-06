@@ -17,6 +17,7 @@ import { calculateTier, checkTierUp, getTierByCount } from "@/lib/tier";
 import { stockMetaFromText, storyOnlyText } from "@/lib/cardMeta";
 import { startDebriefJob, useDebriefJob, subscribeDebriefJobs, listDebriefJobs } from "@/lib/debriefJobs";
 import { DEBRIEF_START_AGE } from "@/lib/debriefAge";
+import { generateFreeFeedback } from "@/lib/freeDebrief";
 import {
   ANALYSIS_SYSTEM_PROMPT,
   buildAnalysisUserPrompt,
@@ -9646,14 +9647,21 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
   const [startAge] = useState(DEBRIEF_START_AGE);
 
   // 다른 화면에 있다가 돌아온 경우: 이미 끝난 분석 결과를 그대로 표시
+  // (무료 4문단은 성향 진단을 붙여 만든다 — 2026-12-06 성향 중심화)
   useEffect(() => {
     if (!jobDone || analysis) return;
-    try {
-      setAnalysis(debriefJob.analysis);
-      setFeedbackCache(prev => ({ ...prev, free: generateFreeFeedback(results, turns) }));
-      setActiveTier(prev => (prev == null ? 0 : prev));
-    } catch (e) { /* ignore */ }
-  }, [jobDone, analysis, debriefJob, results, turns]);
+    let cancelled = false;
+    (async () => {
+      try {
+        setAnalysis(debriefJob.analysis);
+        const free = await generateFreeFeedbackWithPersona(results, turns, gameSnapshot, turnLog);
+        if (cancelled) return;
+        setFeedbackCache(prev => ({ ...prev, free }));
+        setActiveTier(prev => (prev == null ? 0 : prev));
+      } catch (e) { /* ignore */ }
+    })();
+    return () => { cancelled = true; };
+  }, [jobDone, analysis, debriefJob, results, turns, gameSnapshot, turnLog]);
 
   // 🆕 이전에 만들어 둔 상세·프리미엄 코칭이 있으면 불러온다 (다시 결제하지 않고 보기)
   useEffect(() => {
@@ -9776,7 +9784,8 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       console.log("[InlineDebrief] 6 Levels 진단:", fullAnalysis.financialLevel.level, fullAnalysis.financialLevel.levelName);
 
       // 🆕 무료(자동) 요약 — 디브리핑 진입과 동시에 생성·표시 (추가 클릭 없음)
-      const freeSummary = generateFreeFeedback(results, turns);
+      //    12종 성향이 태도·질문 문단의 중심이 된다 (2026-12-06 성향 중심화)
+      const freeSummary = await generateFreeFeedbackWithPersona(results, turns, gameSnapshot, turnLog);
       setFeedbackCache(prev => ({ ...prev, free: freeSummary }));
       setActiveTier(prev => (prev == null ? 0 : prev));
 
@@ -9925,8 +9934,8 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
     try {
       let feedbackText;
       if (tier === 0) {
-        // 무료 요약 — 즉시 생성 (텍스트 기반)
-        feedbackText = generateFreeFeedback(results, turns);
+        // 무료 요약 — 성향 진단을 붙여 4문단 (텍스트 기반)
+        feedbackText = await generateFreeFeedbackWithPersona(results, turns, gameSnapshot, gameSnapshot?.turnLog || null);
       } else {
         // 유료 — API 호출
         const simText = buildPromptText(results, version, turns);
@@ -10998,106 +11007,13 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
 // ═══════════════════════════════════════════════════
 // 무료 디브리핑 — '거울'
 // 세계관 바이블 9-1: 판단하지 않고 비추기만 한다.
-//  ① 이번 판에서 가장 결정적이었던 장면 하나 (카드 이름 + 숫자)
-//  ② 그 장면에서 드러난 태도 하나
-//  ③ 스스로 곱씹을 질문 하나
-// 전체를 풀지 않고, 채점하지 않고, 무엇을 하라고 지시하지 않는다.
-// 모임 권유·홍보 문구는 넣지 않는다 (세계관 12장 6항).
+//  2026-12-06 케빈 님 지시로 본문은 src/lib/freeDebrief.js로 옮겼다.
+//  (12종 성향이 태도·질문 문단의 중심이 되도록 확장 — 테스트가 직접 import한다)
+//  이 파일은 기존 import 경로 호환을 위해 그대로 re-export 한다.
 // ═══════════════════════════════════════════════════
-const freeMoney = (v) => {
-  if (typeof v === "number") return v;
-  const m = String(v == null ? "" : v).replace(/,/g, "").match(/-?\d+(\.\d+)?/);
-  return m ? Number(m[0]) : 0;
-};
-const freeCardName = (r) => {
-  const raw = String(r?.card?.sub || r?.card?.desc || "")
-    .split(/\s+[-–—]\s+|\s*[(\[]/)[0]
-    .trim();
-  return raw.length > 26 ? `${raw.slice(0, 26)}…` : raw;
-};
-// 받침에 따라 조사를 고른다 — "주택가" 같은 어색한 문장을 막는다
-const freeJosa = (word, withFinal, withoutFinal) => {
-  let w = String(word == null ? "" : word).trim();
-  while (/[)\]」』"'”’]$/.test(w)) w = w.slice(0, -1);
-  const last = w.slice(-1);
-  const code = last.charCodeAt(0);
-  let hasFinal;
-  if (code >= 0xac00 && code <= 0xd7a3) {
-    hasFinal = (code - 0xac00) % 28 !== 0;
-  } else if (/[0-9]/.test(last)) {
-    hasFinal = ["0", "1", "3", "6", "7", "8"].includes(last);
-  } else if (/[a-zA-Z]/.test(last)) {
-    hasFinal = ["l", "m", "n", "r", "b", "k", "g", "d", "p", "t", "x", "c", "s", "j", "h"].includes(last.toLowerCase());
-  } else {
-    hasFinal = false;
-  }
-  return hasFinal ? withFinal : withoutFinal;
-};
-const freeDealLabel = (r) => {
-  const name = freeCardName(r) || "그 물건";
-  const down = freeMoney(r?.card?.down);
-  const price = freeMoney(r?.card?.price || r?.card?.cost);
-  const amount = down > 0 ? down : price;
-  return amount > 0 ? `$${amount.toLocaleString("en-US")}짜리 ${name}` : name;
-};
+export { generateFreeFeedback };
 
-export function generateFreeFeedback(results, turns) {
-  const rows = Array.isArray(results) ? results : [];
-  const actionOf = (r) => String(r?.card?._action || r?.action || "").toLowerCase();
-  const isDeal = (r) => !!r?.card && /DEAL|Capital Gain|CashFlow/i.test(String(r?.dealType || ""));
-  const isDoodad = (r) => String(r?.dealType || "") === "DOODAD" || r?.cell?.type === "DOODAD";
-  const cfOf = (r) => freeMoney(r?.card?.cf);
-
-  const deals = rows.filter(isDeal);
-  const bought = deals.filter((r) => actionOf(r) === "buy" || r.bought === true);
-  const passed = deals.filter((r) => (actionOf(r) === "pass" || actionOf(r) === "na" || actionOf(r) === "") && r.bought !== true);
-  const doodads = rows.filter(isDoodad);
-  const doodadTotal = doodads.reduce((sum, r) => sum + Math.abs(freeMoney(r?.card?.amount ?? r?.card?.cost ?? r?.card?.price)), 0);
-  const biggestDoodad = doodads
-    .slice()
-    .sort((a, b) => Math.abs(freeMoney(b?.card?.amount ?? b?.card?.cost ?? b?.card?.price)) - Math.abs(freeMoney(a?.card?.amount ?? a?.card?.cost ?? a?.card?.price)))[0];
-
-  // ① 가장 결정적인 장면 — 현금흐름이 붙은 문을 넘겼다면 그 문이 먼저다
-  const passedGood = passed.filter((r) => cfOf(r) > 0).sort((a, b) => cfOf(b) - cfOf(a))[0];
-  const boughtGood = bought.filter((r) => cfOf(r) > 0).sort((a, b) => cfOf(b) - cfOf(a))[0];
-
-  if (!passedGood && !boughtGood && !biggestDoodad) {
-    return [
-      "이 판에는 손에 잡히는 장면이 남아 있지 않습니다. 카드를 받고도 계산기 앞에서 오래 머물렀다면, 그것도 하나의 장면입니다.",
-      "사람은 결론이 없을 때 가장 오래 생각합니다. 그 시간이 아깝지는 않았습니다. 다만 그 시간이 어디로 갔는지는 남습니다.",
-      "한 가지만 물어 두겠습니다. 지금 당신 삶에서, 결정을 미루고 있는 일은 무엇입니까?",
-    ].join("\n\n");
-  }
-
-  let scene, attitude, contradiction, question;
-
-  if (passedGood) {
-    const gap = biggestDoodad ? Math.abs(freeMoney(biggestDoodad?.card?.amount ?? biggestDoodad?.card?.cost ?? biggestDoodad?.card?.price)) : 0;
-    scene = `처음 ${freeDealLabel(passedGood)}${freeJosa(freeDealLabel(passedGood), "이", "가")} 눈앞에 왔을 때, 당신은 계산기를 두드리다 넘겼습니다. 그때 손이 멈춘 자리가 이 판의 답입니다.`;
-    attitude = "두려움은 그 물건에 대한 것이 아니었습니다. '내가 이걸 감당할 수 있는 사람인가'에 대한 것이었습니다. 사람은 자기 능력이 아니라 자기 이미지를 계산합니다.";
-    contradiction = gap > 0 && biggestDoodad
-      ? `그 사이 ${freeCardName(biggestDoodad) || "다른 지출"}로 $${Math.round(gap).toLocaleString("en-US")}${freeJosa(String(Math.round(gap)), "이", "가")} 나갔습니다. 넘긴 이유와 쓴 이유가 서로 다릅니다. 돈이 없어서 못 산 것이 아니라는 뜻입니다.`
-      : "넘길 때 필요한 돈은 그 문 앞에 적혀 있었습니다. 그 돈이 없어서였는지, 아까워서였는지 — 그 둘은 다릅니다.";
-    question = "한 가지만 물어 두겠습니다. 지금 당신 통장에서, 당신이 넘긴 그 문과 가장 비슷한 문은 무엇입니까?";
-  } else if (boughtGood) {
-    scene = `${freeDealLabel(boughtGood)}${freeJosa(freeDealLabel(boughtGood), "이", "가")} 눈앞에 왔을 때, 당신은 계산기를 두드리고 샀습니다. 이 판에서 가장 값진 장면은 그 결정입니다.`;
-    attitude = "사는 사람과 넘기는 사람의 차이는 용기가 아니라, 그 순간 무엇을 보느냐입니다. 당신은 그 순간 물건을 봤고, 그래서 손이 움직였습니다.";
-    contradiction = passed.length > 0
-      ? `그 뒤로도 문은 여러 번 왔습니다. 그중 ${["", "한", "두", "세", "네"][passed.length] || passed.length} 번은 계산기만 두드리다 닫혔습니다. 산 사람도, 넘긴 사람도 같은 당신입니다.`
-      : "산 뒤에도 계산기는 계속 돌아갔습니다. 그 소리가 이 판에서 당신을 지켜 준 것입니다.";
-    question = "한 가지만 물어 두겠습니다. 지금 당신 삶에서, 그때처럼 계산기를 두드리게 만드는 문은 무엇입니까?";
-  } else {
-    const name = freeCardName(biggestDoodad) || "갖고 싶은 것";
-    scene = `이 판에서 가장 자주 손에 쥔 것은 ${name}${freeJosa(name, "이었습니다", "였습니다")}. $${Math.round(doodadTotal).toLocaleString("en-US")}${freeJosa(String(Math.round(doodadTotal)), "이 그렇게 나갔습니다.", "가 그렇게 나갔습니다.")}`;
-    attitude = "돈이 나가는 방식은 두 가지입니다. 계산이 필요한 쪽과 계산이 필요 없는 쪽. 사람은 피곤하면 계산을 피합니다.";
-    contradiction = "기회는 판의 절반이었습니다. 그런데 손에 남은 것은 기회가 아니었습니다.";
-    question = "한 가지만 물어 두겠습니다. 지금 당신 통장에서, 계산 없이 나가고 있는 돈은 무엇입니까?";
-  }
-
-  return [scene, attitude, contradiction, question].join("\n\n");
-}
-
-// 🆕 페르소나 진단 import (프리미엄 피드백 전용)
+// 🆕 페르소나 진단 import (무료·상세·프리미엄 3티어 공용 — 2026-12-06 성향 중심화)
 // personaDiagnosis.js의 diagnoseAndGenerate를 직접 호출하기 위한 동적 import 헬퍼
 async function tryDiagnosePersona(gameSnapshot, turnLog) {
   try {
@@ -11125,9 +11041,21 @@ async function tryDiagnosePersona(gameSnapshot, turnLog) {
     const traits = computePersonaTraits(game);
     return { ...insight, traits };
   } catch (e) {
-    console.warn("[generatePaidFeedback] 페르소나 진단 실패 (무시):", e?.message);
+    console.warn("[페르소나 진단] 실패 (무시):", e?.message);
     return null;
   }
+}
+
+// 🆕 무료(거울) 디브리핑용 — 성향 진단을 붙여 4문단을 만든다.
+//    성향 진단이 실패해도 무료 요약은 예전처럼 장면만으로 나온다.
+export async function generateFreeFeedbackWithPersona(results, turns, gameSnapshot = null, turnLog = null) {
+  let persona = null;
+  try {
+    persona = await tryDiagnosePersona(gameSnapshot, turnLog);
+  } catch (e) {
+    persona = null;
+  }
+  return generateFreeFeedback(results, turns, persona);
 }
 
 // 🆕 4축 성향 점수 계산 (MBTI 스타일)
@@ -11256,8 +11184,12 @@ function getTraitComment(axis, score) {
 }
 
 // 🆕 페르소나 결과를 LLM 프롬프트용 텍스트로 정형화
-function buildPersonaContext(persona) {
+//    tier 1(상세·지도): 갈림길·돈의 흐름을 설명하는 중심축으로 쓰라고 지시한다 (처방 없음).
+//    tier 2(프리미엄·처방과 동행): 본문 + 별도 페르소나 카드 섹션 + 처방으로 잇는다.
+//    2026-12-06 케빈 님 지시: 상세에도 성향이 중심축이 되도록 3티어 공통으로 넣는다.
+function buildPersonaContext(persona, tier = 2) {
   if (!persona) return "";
+  const isPremium = Number(tier) === 2;
   const info = persona.personaInfo || {};
   const evidence = persona.evidence || [];
   const evidenceText = evidence.length > 0
@@ -11277,11 +11209,13 @@ function buildPersonaContext(persona) {
 
   return `
 ═══════════════════════════════════════════════════
- 12 페르소나 진단 결과 (기본 8종 + 경고 4종) — 반드시 명시적으로 인용
+ 12 페르소나 진단 결과 (기본 8종 + 경고 4종) — 이 리포트의 중심축
 ═══════════════════════════════════════════════════
 이 진단은 플레이어의 실제 의사결정 패턴을 10가지 지표 + 경고 8지표로 분석한 결과입니다.
-프리미엄 피드백에 다음 페르소나의 특성과 권장 사항을 자연스럽게 녹여주세요.
-${info.isWarning ? "\n⚠️ 이번 진단은 '경고 신호' 성향입니다. 사람을 평가하지 말고, 게임 로그에 드러난 결정 패턴만 직설적으로 짚어 주세요.\n" : ""}
+${isPremium
+    ? "프리미엄(처방과 동행) 리포트입니다. 이 성향을 본문의 중심축으로 삼아, 판의 장면 → 성향의 습관 → 현실 처방 → 다음 과제가 한 줄로 이어지게 쓰세요."
+    : "상세(지도) 리포트입니다. 이 성향을 장식이 아니라 중심축으로 삼아, 갈림길과 돈의 흐름을 설명할 때 이 습관이 결정 순간마다 어떻게 작동했는지 짚으세요. 처방·부의 6계단·다음 판 과제는 쓰지 않습니다."}
+${info.isWarning ? "\n⚠️ 이번 진단은 '경고 신호' 성향입니다. 사람을 평가하지 말고, 게임 로그에 드러난 결정 패턴만 직설적으로 짚어 주세요. 사람의 이름이 아니라 이번 판의 움직임에 붙은 표시라는 점도 한 번은 담담히 말해 주세요.\n" : ""}
  진단된 페르소나: ${info.icon || ""} ${info.name || "-"} (${info.nameEn || "-"})
  분류: ${info.classification || "-"}
 
@@ -11294,9 +11228,9 @@ ${persona.diagnosis || "(진단 내용 미확보)"}
  의미 (해석): 
 ${persona.meaning || "(해석 내용 미확보)"}
 
- 다음 시도 (확장 권장): 
+${isPremium ? ` 다음 시도 (확장 권장): 
 ${persona.nextStep || "(권장 행동 미확보)"}
-
+` : ""}
 ═══════════════════════════════════════════════════
  게임 지표 용어 사전 — 반드시 이 정의대로 풀어서 설명
 ═══════════════════════════════════════════════════
@@ -11349,7 +11283,7 @@ ${persona.nextStep || "(권장 행동 미확보)"}
    ③ "L1" 같은 단계 표기도 풀어쓰기. 예: "L1" → "L1 경제적 의존 단계" 또는 "노동 100% 의존" 
 
 ═══════════════════════════════════════════════════
- 출력 형식 — 반드시 지킬 것:
+${isPremium ? ` 출력 형식 — 반드시 지킬 것:
 
 본문 어디든 한 곳에서, 별도 섹션으로 페르소나를 명시 인용해야 합니다.
 다음 형식을 그대로 따르세요 (이 부분은 추상화하지 말고 명시):
@@ -11377,8 +11311,14 @@ ${persona.nextStep || "(권장 행동 미확보)"}
  페르소나 섹션은 본문 코칭 메시지 앞쪽 (인사말 직후) 또는 뒤쪽 (마무리 전) 중 자연스러운 위치에 배치하세요.
 
 추가로:
-- 본문 다른 부분에서도 페르소나 이름을 1~2회 더 자연스럽게 언급하면 좋습니다
-- 진단 근거의 숫자를 본문 코칭과 연결할 때 반드시 "용어 사전" 정의를 따르세요
+- 본문에서도 페르소나 이름을 1~2회 더 자연스럽게 언급하세요. 이 리포트의 중심축입니다.
+- 진단 근거의 숫자를 본문 코칭과 연결할 때 반드시 "용어 사전" 정의를 따르세요` : ` 출력 형식 — 반드시 지킬 것 (상세·지도):
+
+별도 페르소나 섹션을 만들지 않습니다. 마크다운 제목·이미지·카드 없이, 본문 문장 안에서만 성향 이름을 부릅니다.
+갈림길을 설명할 때마다 "그 순간 이 습관이 어떻게 작동했는지"를 한 문장으로 붙입니다.
+성향 이름은 본문 전체에서 2~3회, 진단 근거의 숫자와 함께 나옵니다.
+다음 시도·처방·부의 6계단·과제는 쓰지 않습니다.
+진단 근거의 숫자를 본문 코칭과 연결할 때 반드시 "용어 사전" 정의를 따르세요`}
 ═══════════════════════════════════════════════════
 `;
 }
@@ -11391,14 +11331,15 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
   const model = plan.stage2.model;
   const maxTokens = FEEDBACK_MAX_TOKENS[paidTier];
 
-  // 🆕 프리미엄(tier=2)일 때만 페르소나 진단 실행 → 프롬프트에 추가
+  // 🆕 2026-12-06: 상세(tier=1)·프리미엄(tier=2) 모두 페르소나 진단을 실행한다.
+  //     상세에서는 '왜 그 순간 멈췄는지'를 설명하는 중심축, 프리미엄에서는 처방으로 이어진다.
   let personaContext = "";
   let personaForCard = null; // buildHardcodedPersonaCard용 traits 보존
-  if (isPremium && turnLog && Array.isArray(turnLog) && turnLog.length > 0) {
-    console.log(`[generatePaidFeedback] 🎭 페르소나 진단 시작 (turnLog ${turnLog.length}개)`);
+  if (turnLog && Array.isArray(turnLog) && turnLog.length > 0) {
+    console.log(`[generatePaidFeedback] 🎭 페르소나 진단 시작 — tier=${paidTier} (turnLog ${turnLog.length}개)`);
     const persona = await tryDiagnosePersona(gameSnapshot, turnLog);
     if (persona) {
-      personaContext = buildPersonaContext(persona);
+      personaContext = buildPersonaContext(persona, paidTier);
       personaForCard = persona; // traits 포함된 persona 보존
       console.log(`[generatePaidFeedback] ✅ 페르소나 진단 완료: ${persona?.personaInfo?.name || "?"}, traits=${JSON.stringify(persona.traits)}`);
     } else {
@@ -14108,7 +14049,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
             // 🆕 무료 요약은 총평이 나오는 순간 자동 생성·표시 (추가 클릭 없음)
             let autoFree = "";
             try {
-              autoFree = generateFreeFeedback(results, turns);
+              autoFree = await generateFreeFeedbackWithPersona(results, turns, gameSnapshot, gameSnapshot?.turnLog || null);
               setFreeText(autoFree);
               setFeedbackCache(prev => ({ ...prev, 0: autoFree }));
               setTier(0);
@@ -14149,7 +14090,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
   // ─── 2단계: 총평 리포트 ───
   const startFeedback = () => setMode("select");
 
-  const runFree = () => {
+  const runFree = async () => {
     setTier(0);
     // 캐시 있으면 재사용
     if (feedbackCache[0]) {
@@ -14157,7 +14098,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
       setMode("feedback");
       return;
     }
-    const text = generateFreeFeedback(results, turns);
+    const text = await generateFreeFeedbackWithPersona(results, turns, gameSnapshot, gameSnapshot?.turnLog || null);
     setFreeText(text);
     setFeedbackCache(prev => ({ ...prev, 0: text }));
     setMode("feedback");

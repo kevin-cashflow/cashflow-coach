@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
-  generateFreeFeedback, generatePaidFeedback, buildPromptText, computeBestWorstPaths, runFullAnalysis,
+  generateFreeFeedbackWithPersona, generatePaidFeedback, buildPromptText, computeBestWorstPaths, runFullAnalysis,
   AnalysisReport, diagnoseFinancialLevel, createShareLink, ShareButtonGroup,
   // 🆕 페르소나 카드 + 마크다운 시각화 (DebriefSection과 동일한 처리)
   PersonaCard, FeedbackSections, extractPersonaFromText,
@@ -1206,7 +1206,8 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
       // 🆕 무료 요약은 디브리핑 진입 시 자동으로 붙여 준다(추가 클릭 없음).
       //     기존에 생성·저장된 무료 요약이 있으면 그것을 그대로 쓰고, 없으면 즉석 생성.
       const savedFree = currentGame.debriefData?.feedback?.free?.text;
-      const freeSummary = savedFree || (() => {
+      let freeSummary = savedFree;
+      if (!freeSummary) {
         try {
           const rs = currentGame.gameResults || (currentGame.turnLog || []).map(t => ({
             turn: t.turn,
@@ -1217,12 +1218,15 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
             splitApplied: t.splitApplied,
             dice: [0], total: 0, pos: 0,
           }));
-          return generateFreeFeedback(rs, currentGame.turnCount || 0);
+          // 2026-12-06: 12종 성향을 붙여 4문단을 만든다
+          freeSummary = await generateFreeFeedbackWithPersona(
+            rs, currentGame.turnCount || 0, currentGame, currentGame.turnLog || null
+          );
         } catch (e) {
           console.warn("[handleDebrief] 무료 자동 요약 생성 실패:", e?.message);
-          return "";
+          freeSummary = "";
         }
-      })();
+      }
       // 저장된 analysis가 있고 phases도 있으면 즉시 표시
       if (cachedAnalysis && cachedAnalysis.phases && cachedAnalysis.lessons) {
         console.log("[handleDebrief] 📋 총평 캐시된 analysis 재사용");
@@ -1462,8 +1466,10 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
           splitApplied: t.splitApplied,
           dice: [0], total: 0, pos: 0,
         }));
-        // 1) 텍스트 한 단락 (즉시, 무료)
-        result = generateFreeFeedback(results, currentGame.turnCount || 0);
+        // 1) 텍스트 한 단락 (즉시, 무료) — 12종 성향을 붙여 4문단
+        result = await generateFreeFeedbackWithPersona(
+          results, currentGame.turnCount || 0, currentGame, currentGame.turnLog || null
+        );
 
         // 2) 🆕 풀 분석도 같이 진행 (그래프 + 5단계 + 5가지 교훈)
         // 이미 저장된 analysis가 있으면 재호출하지 않음 (재호출 비용 방지)

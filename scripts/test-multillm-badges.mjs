@@ -536,6 +536,107 @@ check("PersonaCard가 경고 4종 이미지를 막지 않는다",
 check("공유 페이지가 소문자 파일명으로 찾는다",
   /String\(share\.persona_key\)\.toLowerCase\(\)/.test(fs.readFileSync(path.join(ROOT, "src/app/share/[token]/page.jsx"), "utf8")));
 
+/* ────────────────────────────────────────────────
+   ⑩ 12종 성향 중심화 — 무료(거울) 본문 · 상세(지도)/프리미엄(처방) 프롬프트
+      (2026-12-06 케빈 님: "디브리핑 내용에도 이 성향이 중요하게 작용해야해")
+     ① 무료 4문단이 일반/경고 성향별로 다른 태도·질문을 반영하는지
+     ② 상세·프리미엄 프롬프트 모두 persona 컨텍스트가 중심축으로 들어가는지
+   ──────────────────────────────────────────────── */
+console.log("\n[10] 12종 성향 중심화 (무료 본문 · 상세/프리미엄 프롬프트)");
+
+const freeDebrief = await loadAsModule("src/lib/freeDebrief.js", "freeDebrief.mjs");
+
+// 무료 디브리핑 테스트용 게임 로그 — 좋은 기회를 넘기고, 두댓으로 돈이 샌 판
+const freeRows = [
+  { turn: 2, cellType: "OPPORTUNITY", dealType: "SMALL DEAL", card: { sub: "주택 방3/욕실2", down: "$5,000", cf: "+$220", desc: "좋은 매물이다!! 꼭 사시오!", _action: "pass" } },
+  { turn: 3, cellType: "DOODAD", dealType: "DOODAD", card: { sub: "새 TV", amount: "$1,500" } },
+  { turn: 5, cellType: "OPPORTUNITY", dealType: "SMALL DEAL", card: { sub: "콘도", down: "$4,000", cf: "+$160", _action: "pass" } },
+  { turn: 6, cellType: "PAYDAY", dealType: "PAYDAY", card: null },
+  { turn: 8, cellType: "OPPORTUNITY", dealType: "BIG DEAL", card: { sub: "8가구 주택", down: "$20,000", cf: "+$1,250", _action: "pass" } },
+  { turn: 10, cellType: "DOODAD", dealType: "DOODAD", card: { sub: "보트", amount: "$2,400" } },
+];
+
+const personaOf = (key, over = {}) => ({
+  persona: key,
+  personaInfo: personas.PERSONAS[key],
+  metrics: {
+    buyCount: 0, passCount: 4, missedGoodDealCount: 2, impulsiveTradeCount: 0,
+    badDebtCount: 0, zeroCashflowRatio: 0, avgCashflowPerBuy: 0,
+    peRatio: 0, bigBetCount: 0, ...over,
+  },
+});
+
+const mirrorNone = freeDebrief.generateFreeFeedback(freeRows, 12, null);
+check("무료(거울): 성향 없이도 장면을 비춘다", typeof mirrorNone === "string" && mirrorNone.includes("계산기를 두드리다 넘겼습니다"));
+check("무료(거울): 성향 없으면 성향 이름이 없다", !/관망자|저축가|설계자/.test(mirrorNone));
+check("무료(거울): 4문단 유지", mirrorNone.split("\n\n").length === 4, String(mirrorNone.split("\n\n").length));
+
+const mirrorObserve = freeDebrief.generateFreeFeedback(freeRows, 12, personaOf("PARALYZED_OBSERVER"));
+check("무료(거울): 경고 성향이면 이름을 붙인다", mirrorObserve.includes("🧊") && mirrorObserve.includes("현금만 쥐고 망설이는 관망자"));
+check("무료(거울): 성향이 나온 로그 근거를 붙인다", mirrorObserve.includes("'꼭 사시오' 기회를 2번"));
+check("무료(거울): 경고는 사람이 아니라 이번 판의 움직임이라고 말한다", mirrorObserve.includes("이번 판의 움직임에 붙는 표시"));
+check("무료(거울): 경고 성향의 문에서 질문이 나온다", mirrorObserve.includes("이유를 한 줄로 적어 두었다면"));
+check("무료(거울): 그래도 4문단", mirrorObserve.split("\n\n").length === 4, String(mirrorObserve.split("\n\n").length));
+
+const mirrorSaver = freeDebrief.generateFreeFeedback(freeRows, 12, personaOf("DILIGENT_SAVER"));
+check("무료(거울): 다른 성향은 다른 이름·다른 질문", mirrorSaver.includes("🐷 성실한 저축가") && !mirrorSaver.includes("현금만 쥐고 망설이는 관망자"));
+check("무료(거울): 저축가 질문 ≠ 관망자 질문", !mirrorSaver.includes("이유를 한 줄로 적어 두었다면") && mirrorSaver.includes("마지막으로 언제 일을 했습니까"));
+
+const mirrorBuilder = freeDebrief.generateFreeFeedback(freeRows, 12, personaOf("STRATEGIC_BUILDER", { bigBetCount: 1, buyCount: 3, passCount: 1 }));
+check("무료(거울): 고성취 성향도 이름·근거로 들어간다", mirrorBuilder.includes("🚀 전략적 레버리지 전문가") && mirrorBuilder.includes("$40,000이 넘는 자산을 1건"));
+const mirrorBlind = freeDebrief.generateFreeFeedback(freeRows, 12, personaOf("CASHFLOW_BLIND_BUYER", { zeroCashflowRatio: 0.75, avgCashflowPerBuy: 0, buyCount: 3 }));
+check("무료(거울): 거품 성향은 무수익 비중을 숫자로 말한다", mirrorBlind.includes("🫧 현금흐름 없는 거품 투자자") && mirrorBlind.includes("75%"));
+
+// 12종 전부: 이름·태도·질문이 서로 다르고, 모두 4문단
+const allKeys = Object.keys(personas.PERSONAS);
+const freeTexts = {};
+for (const key of allKeys) {
+  const t = freeDebrief.generateFreeFeedback(freeRows, 12, personaOf(key));
+  freeTexts[key] = t;
+  const p = personas.PERSONAS[key];
+  check(`${p.name}: 무료 본문에 이름·아이콘`, t.includes(p.name) && t.includes(p.icon), t.slice(0, 40));
+  check(`${p.name}: 무료 본문 4문단`, t.split("\n\n").length === 4, String(t.split("\n\n").length));
+}
+const questionSet = new Set(allKeys.map((k) => freeTexts[k].split("\n\n").slice(-1)[0]));
+check("12종 질문이 모두 다르다", questionSet.size === 12, String(questionSet.size));
+const attitudeSet = new Set(allKeys.map((k) => freeTexts[k].split("\n\n")[1]));
+check("12종 태도 문단이 모두 다르다", attitudeSet.size === 12, String(attitudeSet.size));
+check("무료 본문에 처방·6계단·과제가 없다", allKeys.every((k) => {
+  const t = freeTexts[k];
+  return !/부의 6계단|계단입니다|다음 판에서 실험|모임에 오세요/.test(t);
+}), "처방 누출");
+
+// 무료 본문은 세계관의 담담한 ~다체를 지킨다(요체·감탄 최소화)
+check("무료 성향 문단은 ~다체(요체 '~어요' 없음)", allKeys.every((k) => !/(어요|에요|세요\.|하세요)/.test(freeTexts[k].split("\n\n")[1])));
+
+// ── ② 상세·프리미엄 프롬프트에 persona 컨텍스트가 중심으로 들어간다 ──
+const personaCtx = "[성향] 🧊 현금만 쥐고 망설이는 관망자 — 놓친 '꼭 사시오' 기회 2건";
+const detailWithPersona = prompts.buildPaidUserPrompt({ ...guess, tier: 1, analysisContext: analysisText, personaContext: personaCtx });
+check("상세(지도) 2단계 프롬프트에 persona 컨텍스트", detailWithPersona.includes(personaCtx));
+check("상세(지도) 프레임워크가 성향을 중심축으로 지시", prompts.DETAIL_FRAMEWORK.includes("성향 — 이 지도의 중심축"));
+check("상세(지도)는 성향 소개를 따로 쓰지 말라고 한다", prompts.DETAIL_FRAMEWORK.includes("성향 소개를 따로 쓰지 않는다"));
+check("상세(지도)도 처방·6계단은 금지", prompts.DETAIL_FRAMEWORK.includes("부의 6계단 진단·처방·모임 권유는 쓰지 않는다"));
+check("상세 본문 지침 ④가 성향 습관을 중심축으로", prompts.FEEDBACK_DETAIL[1].includes("성향(12종 중 하나)의 습관이 중심축"));
+
+const premiumWithPersona = prompts.buildPaidUserPrompt({ ...guess, tier: 2, analysisContext: analysisText, personaContext: personaCtx, levelContext: "\n[6계단] 3계단" });
+check("프리미엄 2단계 프롬프트에 persona 컨텍스트", premiumWithPersona.includes(personaCtx));
+check("프리미엄 프레임워크에 성향 처방 블록", prompts.PREMIUM_FRAMEWORK.includes("[성향 처방"));
+check("프리미엄: 경고 4종 → 치명 습관 하나를 끊는 처방", prompts.PREMIUM_FRAMEWORK.includes("경고 4종이면") && prompts.PREMIUM_FRAMEWORK.includes("90일"));
+check("프리미엄: 고성취 → 다음 단계 확장", prompts.PREMIUM_FRAMEWORK.includes("고성취 4종이면") && prompts.PREMIUM_FRAMEWORK.includes("다음 단계로 넓히는"));
+check("프리미엄: 저성취 → 첫 브레이크 해제", prompts.PREMIUM_FRAMEWORK.includes("저성취 4종(경고 아님)") && prompts.PREMIUM_FRAMEWORK.includes("첫 브레이크"));
+check("프리미엄 본문 지침 ③이 성향 처방을 세 갈래로 나눈다", prompts.FEEDBACK_DETAIL[2].includes("경고 4종이면") && prompts.FEEDBACK_DETAIL[2].includes("고성취 4종이면") && prompts.FEEDBACK_DETAIL[2].includes("저성취 4종"));
+check("프리미엄 90일 과제가 성향에서 나온다", prompts.FEEDBACK_DETAIL[2].includes("90일 과제") && prompts.FEEDBACK_DETAIL[2].includes("성향 ③에서 나온 것"));
+check("PAID_SYSTEM_PROMPT: 상세의 중심축이 성향이다", prompts.PAID_SYSTEM_PROMPT.includes("그 설명의 중심축은 이 사람의 12종 성향이다"));
+check("상세 본문 지침이 성향 소개 단락을 금지", prompts.FEEDBACK_DETAIL[1].includes("성향 소개 단락") && !prompts.FEEDBACK_DETAIL[1].includes("성향 진단, 처방"));
+
+// ── 소스: 상세에도 성향 진단이 실행되는지(프리미엄 전용 게이트 제거) ──
+const simSource = fs.readFileSync(path.join(ROOT, "src/components/CashflowCoachingSim.jsx"), "utf8");
+check("상세에도 성향 진단 실행 (프리미엄 전용 게이트 제거)", !simSource.includes("if (isPremium && turnLog && Array.isArray(turnLog)"));
+check("buildPersonaContext에 tier가 전달된다", simSource.includes("buildPersonaContext(persona, paidTier)"));
+check("buildPersonaContext는 tier를 받는다", simSource.includes("function buildPersonaContext(persona, tier = 2)"));
+check("무료 디브리핑 본문은 lib/freeDebrief로 분리·재노출", simSource.includes("export { generateFreeFeedback }") && simSource.includes("from \"@/lib/freeDebrief\""));
+check("무료 디브리핑이 성향을 붙여 생성된다", simSource.includes("generateFreeFeedbackWithPersona"));
+
 console.log(`\n결과: ${pass} 통과 · ${failures.length} 실패`);
 if (failures.length) {
   for (const f of failures) console.log(`  - ${f}`);
