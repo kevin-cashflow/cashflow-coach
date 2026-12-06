@@ -3,8 +3,9 @@
  * test-multillm-badges.mjs — 2026-12-06 배포 전 단위 테스트
  *
  *  ① 2단 파이프라인 분기(무료/상세/프리미엄)와 프롬프트 조립
- *  ② 8대 성향 배지 '고안정 / 저안정' ↔ 지도 X좌표 (2026-12-06 A안 복원 후 상태)
- *     — 배지↔위치가 반대인 4종은 '밸런스 조정 대상'으로 목록을 고정한다.
+ *  ② 8대 성향 배지 '고안정 / 저안정' ↔ 지도 X좌표 (2026-12-06 15시 배지 정정 후 상태)
+ *     — 2026-12-06 15시, 지도 좌표·축 라벨은 그대로 두고 어긋나 있던 4종의 배지만
+ *       지도 위치에 맞게 고쳤다. 이제 8종 전부 배지와 지도 X좌표가 일치해야 한다(반대 0건).
  *
  * Next.js/JSX 없이 돌도록, 프롬프트·순수 모듈만 .tmp/ 에 .mjs 사본을 만들어 가져온다.
  * 실행: node scripts/test-multillm-badges.mjs
@@ -154,57 +155,83 @@ check("1단계 분석이 없어도 프롬프트가 깨지지 않음", noAnalysis
 
 /* ────────────────────────────────────────────────
    ④ 8대 성향 배지(고안정 / 저안정) ↔ 지도 X좌표
-      — 2026-12-06 A안(지키는 형/움직이는 형)은 케빈 님 지시로 이전 표기로 복원했다.
-        복원 상태에서 배지와 지도 위치가 반대인 4종은 '밸런스 조정 대상'으로 목록을 고정한다.
+      — 2026-12-06 15시, 지도 좌표·축 라벨은 그대로 두고 어긋나 있던 배지 4종만 고쳤다.
+        판정 기준: 8종 전부 배지와 지도 X좌표가 일치(반대 0건).
    ──────────────────────────────────────────────── */
-console.log("\n[4] 배지 '고안정 / 저안정' ↔ 지도 X좌표 (복원 상태)");
+console.log("\n[4] 배지 '고안정 / 저안정' ↔ 지도 X좌표 (8종 전부 일치)");
 
 const BADGE_KEEP = "고안정";
 const BADGE_MOVE = "저안정";
+const badgeOf = (p) => String(p.classification || "").split("/").map((s) => s.trim())[1] || "";
+const achievementOf = (p) => String(p.classification || "").split("/").map((s) => s.trim())[0] || "";
+const isChallengeSide = (p) => (p.map.x0 + p.map.x1) / 2 >= 50;
 const rows = Object.values(personas.PERSONAS);
 check("성향 8종", rows.length === 8, String(rows.length));
 
 for (const p of rows) {
-  const parts = String(p.classification || "").split("/").map((s) => s.trim());
-  const badge = parts[1] || "";
+  const badge = badgeOf(p);
   check(`${p.name}: 배지 ${badge || "(없음)"} (X ${p.map.x0}~${p.map.x1})`, badge === BADGE_KEEP || badge === BADGE_MOVE);
 }
 
-const keepCount = rows.filter((p) => p.classification.includes(BADGE_KEEP)).length;
-const moveCount = rows.filter((p) => p.classification.includes(BADGE_MOVE)).length;
+const keepCount = rows.filter((p) => badgeOf(p) === BADGE_KEEP).length;
+const moveCount = rows.filter((p) => badgeOf(p) === BADGE_MOVE).length;
 check("고안정 4명 · 저안정 4명", keepCount === 4 && moveCount === 4, `${keepCount}/${moveCount}`);
 
 // 지도 좌표 자체가 8명을 겹치지 않게 덮는지
 const area = rows.reduce((sum, p) => sum + (p.map.x1 - p.map.x0) * (p.map.y1 - p.map.y0), 0);
 check("바운더리 면적 10000 (겹침·빈틈 없음)", Math.round(area) === 10000, String(Math.round(area)));
 
-// 복원 상태의 '배지 ↔ 지도 위치 반대' 목록 — 밸런스에서 하나씩 정할 대상
-const badgeMapMismatch = rows
-  .filter((p) => {
-    const badge = String(p.classification || "").split("/").map((s) => s.trim())[1] || "";
-    const midX = (p.map.x0 + p.map.x1) / 2;
-    return (badge === BADGE_MOVE) !== (midX >= 50);
-  })
-  .map((p) => p.key)
-  .sort();
-const KNOWN_MISMATCH = [
-  "ANXIOUS_ACHIEVER",
-  "DILIGENT_SAVER",
-  "OPTIMISTIC_EXPLORER",
-  "STRATEGIC_BUILDER",
-].sort();
+// ① 배지(가운데 값) ↔ 지도 X좌표 — 반대 0건
+const xMismatch = rows
+  .filter((p) => (badgeOf(p) === BADGE_MOVE) !== isChallengeSide(p))
+  .map((p) => `${p.name}(${p.key})`);
 check(
-  "배지↔위치 반대 4종이 그대로 (성실한 저축가·여유로운 탐험가·신중한 성취자·전략적 레버리지)",
-  JSON.stringify(badgeMapMismatch) === JSON.stringify(KNOWN_MISMATCH),
-  badgeMapMismatch.join(", ") || "없음"
+  "8종 전부 배지와 지도 X좌표가 일치 (반대 0건)",
+  xMismatch.length === 0,
+  xMismatch.length ? `반대 ${xMismatch.length}건: ${xMismatch.join(", ")}` : "반대 0건"
 );
+
+// ② 성취 배지(첫 값) ↔ 지도 Y좌표 — 반대 0건 (같이 검사해 둔다)
+const yMismatch = rows
+  .filter((p) => (achievementOf(p) === "고성취") !== (p.map.y0 >= 50))
+  .map((p) => `${p.name}(${p.key})`);
 check(
-  "나머지 4종은 배지와 위치가 일치",
-  rows.filter((p) => !KNOWN_MISMATCH.includes(p.key)).every((p) => {
-    const badge = String(p.classification || "").split("/").map((s) => s.trim())[1] || "";
-    return (badge === BADGE_MOVE) === ((p.map.x0 + p.map.x1) / 2 >= 50);
-  })
+  "8종 전부 성취 배지와 지도 Y좌표가 일치 (반대 0건)",
+  yMismatch.length === 0,
+  yMismatch.length ? `반대 ${yMismatch.length}건: ${yMismatch.join(", ")}` : "반대 0건"
 );
+
+// ③ 이번에 고친 4종의 값 고정 (케빈 님 확정안)
+const PINNED = {
+  DILIGENT_SAVER: "저성취 / 고안정 / 거의 안 함",
+  ANXIOUS_ACHIEVER: "고성취 / 고안정 / 적극",
+  OPTIMISTIC_EXPLORER: "저성취 / 저안정 / 적극",
+  STRATEGIC_BUILDER: "고성취 / 저안정 / 큰 한방",
+};
+for (const [key, want] of Object.entries(PINNED)) {
+  check(
+    `${personas.PERSONAS[key].name}: '${want}'`,
+    personas.PERSONAS[key].classification === want,
+    personas.PERSONAS[key].classification
+  );
+}
+
+// ④ 나머지 4종과 지도 좌표는 손대지 않았는지
+const UNTOUCHED = {
+  MASTER_ARCHITECT: ["고성취 / 고안정 / 적극", 30, 50],
+  SENSITIVE_CHALLENGER: ["저성취 / 저안정 / 적극", 75, 100],
+  ACTIVE_RISK_TAKER: ["고성취 / 저안정 / 매우 적극", 75, 100],
+  SAFE_HAVEN_KEEPER: ["저성취 / 고안정 / 거의 안 함", 25, 50],
+  OPTIMISTIC_EXPLORER: [PINNED.OPTIMISTIC_EXPLORER, 50, 75],
+  ANXIOUS_ACHIEVER: [PINNED.ANXIOUS_ACHIEVER, 0, 30],
+  STRATEGIC_BUILDER: [PINNED.STRATEGIC_BUILDER, 50, 75],
+  DILIGENT_SAVER: [PINNED.DILIGENT_SAVER, 0, 25],
+};
+for (const [key, [want, x0, x1]] of Object.entries(UNTOUCHED)) {
+  const p = personas.PERSONAS[key];
+  check(`${p.name}: 지도 X ${x0}~${x1} 그대로`, p.map.x0 === x0 && p.map.x1 === x1, `${p.map.x0}~${p.map.x1}`);
+  check(`${p.name}: classification '${want}'`, p.classification === want, p.classification);
+}
 
 // 라벨 복원 확인 — 화면·PDF·프롬프트 소스 전체
 const srcFiles = [
@@ -220,6 +247,11 @@ check("A안 배지 '지키는 형'이 소스에 남아 있지 않음", !srcAll.i
 check("지도 가로축 라벨이 '안정 → 도전'", fs.readFileSync(path.join(ROOT, "src/components/PersonaQuadrant.jsx"), "utf8").includes("안정 → 도전"));
 check("카드 부제가 'X축 안정 → 도전'", (srcAll.match(/X축 안정 → 도전/g) || []).length >= 3, String((srcAll.match(/X축 안정 → 도전/g) || []).length));
 check("PDF 칩은 classification을 그대로 씀", fs.readFileSync(path.join(ROOT, "src/components/pdf/DebriefStorybookPDF.jsx"), "utf8").includes("{classification}"));
+
+// 미리보기 화면도 '반대 0건' 기준으로 바뀌었는지
+const previewSrc = fs.readFileSync(path.join(ROOT, "src/app/preview/persona/page.jsx"), "utf8");
+check("미리보기에 '배지와 위치가 반대' 문구가 남아 있지 않음", !previewSrc.includes("배지와 위치가 반대"));
+check("미리보기는 배지↔지도 일치 개수를 보여줌", previewSrc.includes("badgeMatchesMapLedger") && previewSrc.includes("일치"));
 
 console.log(`\n결과: ${pass} 통과 · ${failures.length} 실패`);
 if (failures.length) {

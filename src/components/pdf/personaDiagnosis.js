@@ -30,8 +30,12 @@ import { estimateSalary, estimateTotalExpense } from "@/lib/jobFinance";
 //    → 진단 결과(성향)와 화면의 점 위치가 어긋나지 않는다.
 //
 // 🏷️ 배지: classification의 가운데 값은 고안정 / 저안정 (2026-12-06 A안 배지는
-//    케빈 님 지시로 이전 표기로 되돌림). 지도 X축과 배지가 어긋나는 4종은
-//    '그 안에서 밸런스 다시 맞추기' 과제로 남아 있다 — scripts/test-multillm-badges.mjs ④가 목록을 고정한다.
+//    케빈 님 지시로 이전 표기로 되돌림). 2026-12-06 15시, 지도는 그대로 두고
+//    지도 X축과 어긋나 있던 4종(성실한 저축가·신중한 성취자·여유로운 탐험가·전략적
+//    레버리지)의 배지만 지도 위치에 맞게 고쳤다 → 8종 모두 X축과 배지가 일치한다.
+//    scripts/test-multillm-badges.mjs ④가 '반대 0건'을 검사한다.
+//    (가운데 값 = X축: 안정 쪽이면 고안정, 도전 쪽이면 저안정
+//     · 첫 값 = Y축: y0 ≥ 50이면 고성취, 아니면 저성취)
 //
 //    ┌ 신중한 성취자 0~30 │ 완성형 설계자 30~50 ┐  (안정 · 고성취)
 //    ├ 전략적 레버리지 50~75 │ 열정적인 행동파 75~100 ┤ (도전 · 고성취)
@@ -54,7 +58,7 @@ export const PERSONAS = {
     key: 'OPTIMISTIC_EXPLORER',
     name: '여유로운 탐험가',
     nameEn: 'Optimistic Explorer',
-    classification: '저성취 / 고안정 / 적극',
+    classification: '저성취 / 저안정 / 적극',
     icon: '🧭',
     color: '#3b82f6', // blue
     map: { x0: 50, x1: 75, y0: 0, y1: 50 },
@@ -64,7 +68,7 @@ export const PERSONAS = {
     key: 'ANXIOUS_ACHIEVER',
     name: '신중한 성취자',
     nameEn: 'Anxious Achiever',
-    classification: '고성취 / 저안정 / 적극',
+    classification: '고성취 / 고안정 / 적극',
     icon: '🛡️',
     color: '#f59e0b', // amber
     map: { x0: 0, x1: 30, y0: 50, y1: 100 },
@@ -84,7 +88,7 @@ export const PERSONAS = {
     key: 'STRATEGIC_BUILDER',
     name: '전략적 레버리지 전문가',
     nameEn: 'Strategic Builder',
-    classification: '고성취 / 고안정 / 큰 한방',
+    classification: '고성취 / 저안정 / 큰 한방',
     icon: '🚀',
     color: '#8b5cf6', // violet
     map: { x0: 50, x1: 75, y0: 50, y1: 100 },
@@ -114,7 +118,7 @@ export const PERSONAS = {
     key: 'DILIGENT_SAVER',
     name: '성실한 저축가',
     nameEn: 'Diligent Saver',
-    classification: '저성취 / 저안정 / 거의 안 함',
+    classification: '저성취 / 고안정 / 거의 안 함',
     icon: '🐷',
     color: '#f97316', // orange
     map: { x0: 0, x1: 25, y0: 0, y1: 50 },
