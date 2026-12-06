@@ -259,9 +259,14 @@ export function WealthLevelSection({ financialLevel }) {
           </div>
         ) : null}
 
-        <p style={{ fontSize: 11.5, color: "var(--text-body)", margin: "9px 0 0", lineHeight: 1.7, wordBreak: "keep-all" }}>
-          {fl.status || meta.plain}
-        </p>
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--text-1)", marginTop: 9, lineHeight: 1.55, wordBreak: "keep-all" }}>
+          {meta.plain}
+        </div>
+        {fl.status && fl.status !== meta.plain && (
+          <p style={{ fontSize: 10.5, color: "var(--text-2)", margin: "4px 0 0", lineHeight: 1.65, wordBreak: "keep-all" }}>
+            {fl.status}
+          </p>
+        )}
       </div>
 
       {/* 다음 칸으로 가는 한 가지 기준 — 가장 크게 */}

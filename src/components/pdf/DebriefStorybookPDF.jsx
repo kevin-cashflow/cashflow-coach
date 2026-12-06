@@ -1170,9 +1170,14 @@ const SixLevelsPage = ({ playerName, level, metrics, financialLevel, pageNum, to
           ))}
         </View>
 
-        <Text style={{ fontSize: 8.5, color: C.inkSoft, lineHeight: 1.55, marginTop: 5 }}>
-          {financialLevel?.status || level.desc}
+        <Text style={{ fontSize: 9, fontWeight: 700, color: C.ink, lineHeight: 1.5, marginTop: 5 }}>
+          {level.plain}
         </Text>
+        {financialLevel?.status && financialLevel.status !== level.plain && (
+          <Text style={{ fontSize: 8, color: C.muted, lineHeight: 1.55, marginTop: 2 }}>
+            {financialLevel.status}
+          </Text>
+        )}
       </View>
 
       {/* 다음 칸으로 가는 한 가지 기준 */}

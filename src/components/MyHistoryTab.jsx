@@ -2834,7 +2834,7 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [], feedbackMap
               <span>나가는 돈 <b>$${fmtNumLocal(snap.totalExpense)}</b>/월</span>
               <span>생활비의 <b style="color:${tone};">${coverage.toFixed(2)}배</b></span>
             </div>` : ""}
-            <p class="wl-status">${escapeHtml(fl.status || metaCur.plain)}</p>
+            <p class="wl-status"><b>${escapeHtml(metaCur.plain)}</b>${fl.status && fl.status !== metaCur.plain ? `<br/>${escapeHtml(fl.status)}` : ""}</p>
           </div>
 
           <div class="wl-gate">

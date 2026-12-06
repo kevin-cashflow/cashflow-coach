@@ -10796,137 +10796,138 @@ export function computeFinancialSnapshot(gameSnapshot) {
 // 입력: { passiveIncome, totalExpense, cash, assets, bankLoan, savingMonths }
 // 출력: { level, levelName, color, status, guidance[], nextStep }
 export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, cash = 0, assets = [], bankLoan = 0, jobName = "" }) {
-  // 🆕 데이터 유효성 검증 - 지출이 0이거나 비정상일 때 안전 처리
-  // 지출 0 = 데이터 없음으로 간주 → Level 1으로 폴백 (Level 6 오판 방지)
+  // 데이터가 없으면 6계단으로 오판하지 않도록 1계단으로 안전하게 둔다
   if (!totalExpense || totalExpense <= 0) {
-    console.warn("[diagnoseFinancialLevel] ⚠️ 총 지출 데이터 없음 - Level 1로 안전 폴백");
     return {
       level: 1,
-      levelName: "데이터 부족",
-      english: "Insufficient Data",
-      color: "var(--text-2)",
+      levelName: "경제적 의존",
+      easy: "월급에 기대는 삶",
+      english: "자료 부족",
+      color: "#B5654A",
       icon: "",
-      status: "지출 데이터를 확인할 수 없어 정확한 단계 판정이 어렵습니다. 게임을 처음부터 진행해 주시면 정확한 진단이 가능합니다.",
+      status: "이번 판의 지출 기록을 찾지 못했습니다. 다음 판부터 정확히 진단할 수 있습니다.",
       guidance: [
-        "이 화면이 보인다면 게임 데이터 저장 시 지출 정보가 누락된 것입니다.",
-        "다음 게임에서는 정확한 단계 판정을 받아보실 수 있습니다.",
+        "생활비를 한 달 치 적어 보는 것부터 시작하세요.",
+        "다음 게임을 하면 이 자리에 정확한 계단이 표시됩니다.",
       ],
-      nextStep: "다음 게임을 진행하면 부의 6계단을 정확히 진단해 드립니다.",
-      kpi: { current: "데이터 없음", target: "다음 게임에서 진단" },
+      nextStep: "다음 게임을 마치면 부의 6계단을 정확히 짚어 드립니다.",
+      kpi: { current: "기록 없음", target: "다음 판에서 진단" },
     };
   }
 
-  const expense = totalExpense;  // 0 체크 위에서 했으니 그대로 사용
-  const cfRatio = passiveIncome / expense;          // 수동소득 / 지출
-  const savingMonths = cash / expense;              // 비상금 개월 수
-  const hasAssets = (assets || []).length > 0;
-  const hasCFAsset = (assets || []).some(a => (a.cf || 0) > 0);
+  const expense = totalExpense;
+  const cfRatio = passiveIncome / expense;
+  const savingMonths = cash / expense;
+  const assetList = Array.isArray(assets) ? assets : [];
+  const hasAssets = assetList.length > 0;
+  const hasCFAsset = assetList.some((a) => (a.cf || 0) > 0);
+  const cfAssetCount = assetList.filter((a) => (a.cf || 0) > 0).length;
 
-  // 단계 판정 로직 (보수적, 실제 재무 상태 우선)
-  // Level 6: 풍요 — 수동소득이 지출의 5배 이상 (게임 내에선 사실상 도달 어려움)
+  // 6계단: 자산이 벌어다 주는 돈이 나가는 돈을 얼마나 덮는지로 나눈다
   if (cfRatio >= 5) {
     return {
       level: 6,
       levelName: "재정적 풍요",
+      easy: "남기는 삶",
       english: "Financial Abundance",
-      color: "#7C5AA6",
+      color: "#1F3A54",
       icon: "",
-      status: "원하는 것보다 훨씬 많은 수입이 자동으로 들어오는 단계입니다. 돈에 대해 더 이상 걱정하거나 계산할 필요가 없습니다.",
+      status: "자산이 벌어다 주는 돈이 생활비를 크게 넘습니다. 돈 걱정 없이 사는 단계입니다.",
       guidance: [
-        "자신의 꿈을 온전히 실현하고, 사회적 기여나 유산(Legacy)을 남기는 삶을 사세요.",
-        "진정한 자유를 누리며 자아실현에 집중하십시오.",
+        "지키는 일이 먼저입니다. 크게 잃지 않는 것이 크게 버는 것보다 오래 갑니다.",
+        "남기는 일로 넓히세요. 사회 환원, 유산, 다음 세대.",
       ],
-      nextStep: "이미 최상위 단계입니다. 이제는 '받은 부'를 어떻게 의미있게 쓸 것인가가 중요합니다.",
-      kpi: { current: `수동소득 ${cfRatio.toFixed(1)}배 > 지출`, target: "유지 + 사회 환원" },
+      nextStep: "이미 맨 위 계단입니다. 이제는 받은 부를 어떻게 쓸지가 남았습니다.",
+      kpi: { current: `자산이 버는 돈 생활비의 ${cfRatio.toFixed(1)}배`, target: "지키기 + 남기기" },
     };
   }
-  // Level 5: 자유 — 수동소득 ≥ 지출의 2배 (게임 탈출 조건 + 충분한 여유)
   if (cfRatio >= 2) {
     return {
       level: 5,
       levelName: "경제적 자유",
+      easy: "일이 선택이 되는 삶",
       english: "Financial Freedom",
-      color: "#3A6EA5",
+      color: "#2F4C6B",
       icon: "",
-      status: "노동을 하지 않아도 현재의 생활 수준을 유지할 수 있는 단계입니다. 노동이 '생존'이 아닌 '선택'이 되었습니다.",
+      status: "일을 안 해도 생활비가 나옵니다. 이제 일은 생존이 아니라 선택입니다.",
       guidance: [
-        "수동적 소득이 지출의 2배를 지속적으로 상회하면 즉시 은퇴가 가능합니다.",
-        "이제 '하기 싫은 일을 하지 않을' 권리를 가지셨습니다.",
-        "다음 단계는 더 큰 부 + 사회 기여, 즉 '풍요(Abundance)'로 가는 것입니다.",
+        "한 곳에 기대지 않게 자산을 넓히세요. 시장이 흔들려도 생활은 흔들리지 않아야 합니다.",
+        "버는 것보다 지키는 것이 이 계단의 일입니다. 세금과 물가를 함께 보세요.",
+        "다음 세대와 남기는 일을 설계해 보세요. 6계단은 그때 열립니다.",
       ],
-      nextStep: "포트폴리오를 다각화하고, 자녀 교육·기부·새 사업 등 의미있는 영역에 자본을 배분하세요.",
-      kpi: { current: `수동소득 ${cfRatio.toFixed(1)}배 > 지출`, target: "5배 이상 → Level 6" },
+      nextStep: "자산이 버는 돈이 생활비의 5배에 닿으면 6계단, 남기는 단계입니다.",
+      kpi: { current: `생활비의 ${cfRatio.toFixed(1)}배`, target: "5배 → 6계단" },
     };
   }
-  // Level 4: 안정성 — 근로+수동 > 지출 2배, CF 자산 있음
   if (cfRatio >= 1 || (hasCFAsset && cfRatio >= 0.5)) {
     return {
       level: 4,
       levelName: "금융 안정성",
+      easy: "반은 자산이 버는 삶",
       english: "Financial Security",
-      color: "#2E7D63",
+      color: "#2E6F5E",
       icon: "",
-      status: "수동 소득 채널이 확보되어 심리적, 경제적 여유가 생긴 단계입니다. 쥐 레이스를 이미 탈출했거나 곧 탈출할 위치입니다.",
+      status: "생활비의 절반을 자산이 벌어다 줍니다. 일이 전부가 아니게 된 단계입니다.",
       guidance: [
-        "본격적인 자산 배분을 시작하세요 (사업, 주식, 펀드, 채권 등).",
-        "**현금 흐름(Cash Flow)**이 발생하는 자산에 투자하여 안정성을 극대화하세요.",
-        "단순히 통장 잔고를 늘리는 것보다, 어떤 상황에서도 나를 지켜줄 **재무적 시스템**(보험, 비상금, 자동 저축)을 구축하세요.",
+        "자산을 한 곳에 몰지 말고 나눠 담으세요. 부동산·사업·주식 중 최소 두 곳.",
+        "생활비를 덮는 자산을 먼저 늘리세요. 세금과 물가를 이기는 것은 결국 현금흐름입니다.",
+        "지출이 늘면 계단이 내려갑니다. 생활비를 지키는 것도 투자입니다.",
       ],
-      nextStep: "수동 소득을 지출의 2배로 끌어올리는 것이 다음 목표입니다. 이미 시스템은 작동하고 있으니, 자산을 추가로 매입해 CF를 키우세요.",
-      kpi: { current: `수동소득 ${cfRatio.toFixed(1)}배`, target: `2배 이상 → Level 5 (경제적 자유)` },
+      nextStep: "자산이 버는 돈이 생활비의 2배가 되면 5계단, 일이 선택이 됩니다.",
+      kpi: { current: `자산이 버는 돈 생활비의 ${cfRatio.toFixed(1)}배`, target: "2배 → 5계단" },
     };
   }
-  // Level 3: 안정 — CF 자산 있고 저축 있음, 그러나 아직 노동 의존
   if (hasCFAsset || (hasAssets && savingMonths >= 6)) {
     return {
       level: 3,
       levelName: "재정적 안정",
+      easy: "첫 자산이 있는 삶",
       english: "Financial Stability",
-      color: "#2E7D63",
+      color: "#7C8F5B",
       icon: "",
-      status: "먹고사는 데 충분하고 삶의 질이 좋아졌지만, 여전히 본인의 노동(근로 소득)에 의존하는 단계입니다. 첫 자산을 통해 시스템의 시작을 만들었습니다.",
+      status: "돈을 벌어다 주는 자산이 있습니다. 다만 아직 일해서 버는 돈에 기대고 있습니다.",
       guidance: [
-        "남는 돈으로 **수동적 소득(Passive Income)**을 만드는 시스템(사업, 투자 등)에 집중하세요.",
-        "수입의 10~15%를 활용해 생명·건강 보험 등 개인 리스크를 방어하세요.",
-        "성공의 기준을 '시장 지수'나 '친구의 수익률'이 아니라, **'어제의 나보다 얼마나 더 탄탄해졌는가'**에 두세요.",
+        "남는 돈으로 ‘나 대신 벌어다 주는 돈’을 만드는 구조를 짜세요. 사업이든, 월세가 나오는 집이든, 배당이든 방법은 하나가 아닙니다.",
+        "수입의 10~15%로 보험 같은 안전장치를 먼저 세우세요. 큰 사고 한 번이 3계단을 되돌립니다.",
+        "성공의 기준을 시장 지수나 친구의 수익률이 아니라 ‘어제의 나보다 얼마나 탄탄해졌는가’에 두세요.",
       ],
-      nextStep: "수동 소득이 지출에 가까워지면 Level 4. 사업체·다가구 부동산 같은 큰 CF 자산을 노리세요.",
-      kpi: { current: `CF 자산 ${(assets||[]).filter(a => a.cf > 0).length}개 보유`, target: `수동소득 = 지출 → Level 4` },
+      nextStep: "자산이 벌어다 주는 돈이 생활비의 절반에 닿으면 4계단입니다. 큰 현금흐름 자산 하나를 더 노리세요.",
+      kpi: { current: `벌어다 주는 자산 ${cfAssetCount || assetList.length}개`, target: "생활비의 절반 → 4계단" },
     };
   }
-  // Level 2: 생존 — 저축은 있으나 자산이 없음 (비상금 단계)
   if (savingMonths >= 3 || cash >= 3000) {
     return {
       level: 2,
       levelName: "경제적 생존",
+      easy: "비상금이 있는 삶",
       english: "Financial Survival",
-      color: "#B87A14",
+      color: "#B98A2E",
       icon: "",
-      status: "갑작스러운 위기에도 버틸 수 있는 최소한의 방어막을 구축한 단계입니다. 비상금이 마련되어 있어 충동적 결정에서 자유롭습니다.",
+      status: "몇 달은 버틸 수 있는 현금이 있습니다. 갑작스러운 일이 와도 바로 무너지지 않습니다.",
       guidance: [
-        "월 지출의 6~12배에 달하는 금액을 비상금으로 저축하세요. (현재 약 " + savingMonths.toFixed(1) + "개월 분)",
-        "비상금이 마련될 때까지는 부채 상환을 서두르기보다 현금 보유에 집중하세요.",
-        "1단계에서 2단계로 넘어온 것만으로도 엄청난 성취입니다. 이제 첫 자산을 매입할 준비가 되었습니다.",
+        `비상금은 생활비 6~12개월치까지 채우세요. 지금은 약 ${savingMonths.toFixed(1)}개월치입니다.`,
+        "비상금을 채우기 전에는 빚을 서둘러 갚기보다 현금을 지키는 편이 낫습니다.",
+        "1계단에서 2계단으로 올라온 것만으로 충분히 큰 걸음입니다. 이제 첫 자산을 살 준비가 됐습니다.",
       ],
-      nextStep: "첫 CF 자산(소액 부동산 또는 작은 사업체)을 매입해 Level 3로 올라가세요.",
-      kpi: { current: `비상금 약 ${savingMonths.toFixed(1)}개월분`, target: `첫 CF 자산 매입 → Level 3` },
+      nextStep: "돈을 벌어다 주는 첫 자산(작은 부동산이나 작은 사업)을 사면 3계단입니다.",
+      kpi: { current: `비상금 약 ${savingMonths.toFixed(1)}개월치`, target: "첫 자산 사기 → 3계단" },
     };
   }
-  // Level 1: 의존 — 저축도 자산도 없음, 노동 소득에 100% 의존
   return {
     level: 1,
     levelName: "경제적 의존",
+    easy: "월급에 기대는 삶",
     english: "Active Income Only",
-    color: "#C0392B",
+    color: "#B5654A",
     icon: "",
-    status: "수입이 지출과 비슷하거나 적어, 소득이 생기면 곧장 비용으로 나가는 구조입니다. 당장 일을 그만두면 생계가 위태로운 상태입니다.",
+    status: "일해서 번 돈으로 살아갑니다. 일을 멈추면 생활도 바로 멈춥니다.",
     guidance: [
-      "**절대로 무리한 투자를 하지 마세요.** 첫 단계는 방어막을 만드는 것입니다.",
-      "지출 관리와 소득 증대에 집중하세요. 들어오는 돈보다 나가는 돈을 줄이는 것이 우선입니다.",
-      "가장 중요한 것은 본인의 능력을 키우는 **'지식 투자'**입니다. 책·강의·코칭 모임 등에 시간을 쏟으세요.",
+      "지금은 무리한 투자보다 방어가 먼저입니다. 생활비를 한 달 치 적어 보는 것부터 시작하세요.",
+      "들어오는 돈보다 나가는 돈을 먼저 줄이세요. 작은 지출 하나가 다음 달을 바꿉니다.",
+      "책·강의·모임에 시간을 쓰세요. 이 계단에서 가장 남는 투자는 내가 아는 것을 늘리는 일입니다.",
     ],
-    nextStep: "월 지출의 3~6개월분 비상금을 모으는 것이 첫 목표. 그래야 Level 2로 올라가고, 충동적 결정에서 벗어날 수 있습니다.",
-    kpi: { current: `비상금 ${savingMonths.toFixed(1)}개월분`, target: `3개월분 이상 → Level 2` },
+    nextStep: "생활비 3개월치를 통장에 남기는 것이 첫 목표입니다. 그 돈이 생기면 2계단으로 올라갑니다.",
+    kpi: { current: `비상금 ${savingMonths.toFixed(1)}개월치`, target: "생활비 3개월치 → 2계단" },
   };
 }
 
