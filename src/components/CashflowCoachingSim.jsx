@@ -9335,20 +9335,69 @@ export async function runFullAnalysis({ simText, version, turns, results, startA
       timeoutMs: TIMEOUT_MS,
     });
 
-  let result = null;
+  // ── 응답 JSON 파싱 (GPT·Claude 공통) ──
+  const parseAnalysisPayload = (data) => {
+    if (!data) throw new Error("API 응답 형식 오류. 재시도해주세요.");
+    if (!(data.content && data.content.length > 0)) {
+      if (data.error) throw new Error(data.error.message || "API 오류가 발생했습니다.");
+      throw new Error("예상치 못한 응답 형식입니다. 재시도해주세요.");
+    }
+
+    const raw = data.content.filter(c => c.type === "text").map(c => c.text).join("");
+    let jsonStr = raw;
+    // 코드블록 제거
+    jsonStr = jsonStr.replace(/```json\s*/g, "").replace(/```\s*/g, "");
+    // JSON 시작/끝 위치 찾기
+    const firstBrace = jsonStr.indexOf("{");
+    const lastBrace = jsonStr.lastIndexOf("}");
+    if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+      jsonStr = jsonStr.substring(firstBrace, lastBrace + 1);
+    }
+    // trailing comma 제거
+    jsonStr = jsonStr.replace(/,\s*]/g, "]").replace(/,\s*}/g, "}");
+
+    // 잘린 JSON 보정
+    let openBrackets = 0, openBraces = 0;
+    for (const c of jsonStr) {
+      if (c === '{') openBraces++;
+      else if (c === '}') openBraces--;
+      else if (c === '[') openBrackets++;
+      else if (c === ']') openBrackets--;
+    }
+    if (openBrackets > 0 || openBraces > 0) {
+      const lastValid = Math.max(jsonStr.lastIndexOf('"'), jsonStr.lastIndexOf('}'), jsonStr.lastIndexOf(']'));
+      if (lastValid > 0) jsonStr = jsonStr.substring(0, lastValid + 1);
+      jsonStr = jsonStr.replace(/,\s*$/, "");
+      for (let b = 0; b < openBrackets; b++) jsonStr += "]";
+      for (let b = 0; b < openBraces; b++) jsonStr += "}";
+    }
+
+    let parsed;
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch (parseErr) {
+      console.error("JSON parse error:", parseErr);
+      console.error("Raw (first 300):", raw.substring(0, 300));
+      throw new Error(`AI 응답 파싱 실패 (${raw.length}자). 재시도해주세요.`);
+    }
+    if (!parsed.phases || !parsed.lessons) {
+      throw new Error("분석 구조가 올바르지 않습니다. 재시도해주세요.");
+    }
+
+    // 🎯 Best/Worst 경로를 코드 계산값으로 덮어쓰기 (외부 export 함수 사용)
+    const computed = computeBestWorstPaths(results, turns, startAge);
+    parsed.bestPath = computed.bestPath;
+    parsed.worstPath = computed.worstPath;
+    console.log("[runFullAnalysis] Best/Worst 경로 재계산 완료");
+    return parsed;
+  };
+
+  // ── 1) GPT 총평 시도 (빈 응답·깨진 JSON이면 2단계로 폴백) ──
   if (openAiConfigured) {
     console.log(`[runFullAnalysis] 총평 호출 — GPT(${freePlan.stage1.model}) 먼저`);
+    let gpt = null;
     try {
-      const first = await requestFree(freePlan.stage1.provider, freePlan.stage1.model);
-      if (first.ok) {
-        result = first;
-      } else {
-        markOpenAiMissing(first.status, first.data);
-        if (!pipelineCanFallback(first.status)) {
-          throw feedbackAuthError(first.status) || new Error(`API 오류 (${first.status})`);
-        }
-        console.warn(`[runFullAnalysis] GPT 총평 실패(status=${first.status}) → Claude 폴백`);
-      }
+      gpt = await requestFree(freePlan.stage1.provider, freePlan.stage1.model);
     } catch (e) {
       if (e?.code === "AUTH_REQUIRED") throw e;
       if (e?.name === "AbortError") {
@@ -9356,96 +9405,43 @@ export async function runFullAnalysis({ simText, version, turns, results, startA
       }
       console.warn("[runFullAnalysis] GPT 총평 오류 → Claude 폴백:", e?.message);
     }
-  }
 
-  if (!result) {
-    console.log(`[runFullAnalysis] 총평 호출 — Claude(${freePlan.fallback.model})`);
-    try {
-      result = await requestFree(freePlan.fallback.provider, freePlan.fallback.model);
-    } catch (fetchErr) {
-      if (fetchErr.name === "AbortError") {
-        throw new Error(`분석 응답 시간 초과 (${TIMEOUT_MS/1000}초). 네트워크를 확인하거나 다시 시도해주세요.`);
+    if (gpt?.ok) {
+      try {
+        return parseAnalysisPayload(gpt.data);
+      } catch (parseErr) {
+        console.warn(`[runFullAnalysis] GPT 총평 파싱 실패 → Claude 폴백: ${parseErr.message}`);
       }
-      throw fetchErr;
+    } else if (gpt) {
+      markOpenAiMissing(gpt.status, gpt.data);
+      if (!pipelineCanFallback(gpt.status)) {
+        throw feedbackAuthError(gpt.status) || new Error(`API 오류 (${gpt.status})`);
+      }
+      console.warn(`[runFullAnalysis] GPT 총평 실패(status=${gpt.status}) → Claude 폴백`);
     }
   }
 
-  console.log(`[runFullAnalysis] API 응답 수신 — status=${result.status}`);
-
+  // ── 2) Claude 폴백 (키가 없거나 GPT 응답을 못 쓰는 경우) ──
+  console.log(`[runFullAnalysis] 총평 호출 — Claude(${freePlan.fallback.model})`);
+  let result;
   try {
-      // HTTP 에러 체크
-      if (!result.ok) {
-        const serverMsg = result.data?.error?.message || "";
-        console.error("API HTTP error:", result.status, serverMsg.substring(0, 300));
-        // 서버가 알려준 실제 사유를 함께 보여 준다 ("API 오류 (404)"만으로는 원인을 알 수 없다)
-        throw feedbackAuthError(result.status)
-          || new Error(`API 오류 (${result.status})${serverMsg ? `: ${serverMsg}` : ""}. 잠시 후 다시 시도해주세요.`);
-      }
-
-      const data = result.data;
-      if (!data) {
-        throw new Error("API 응답 형식 오류. 재시도해주세요.");
-      }
-
-      if (data.content && data.content.length > 0) {
-        const raw = data.content.filter(c => c.type === "text").map(c => c.text).join("");
-        let jsonStr = raw;
-        // 코드블록 제거
-        jsonStr = jsonStr.replace(/```json\s*/g, "").replace(/```\s*/g, "");
-        // JSON 시작/끝 위치 찾기
-        const firstBrace = jsonStr.indexOf("{");
-        const lastBrace = jsonStr.lastIndexOf("}");
-        if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-          jsonStr = jsonStr.substring(firstBrace, lastBrace + 1);
-        }
-        // trailing comma 제거
-        jsonStr = jsonStr.replace(/,\s*]/g, "]").replace(/,\s*}/g, "}");
-
-        // 잘린 JSON 보정
-        let openBrackets = 0, openBraces = 0;
-        for (const c of jsonStr) {
-          if (c === '{') openBraces++;
-          else if (c === '}') openBraces--;
-          else if (c === '[') openBrackets++;
-          else if (c === ']') openBrackets--;
-        }
-        if (openBrackets > 0 || openBraces > 0) {
-          const lastValid = Math.max(jsonStr.lastIndexOf('"'), jsonStr.lastIndexOf('}'), jsonStr.lastIndexOf(']'));
-          if (lastValid > 0) jsonStr = jsonStr.substring(0, lastValid + 1);
-          jsonStr = jsonStr.replace(/,\s*$/, "");
-          for (let b = 0; b < openBrackets; b++) jsonStr += "]";
-          for (let b = 0; b < openBraces; b++) jsonStr += "}";
-        }
-
-        try {
-          const parsed = JSON.parse(jsonStr);
-          if (parsed.phases && parsed.lessons) {
-            // 🎯 Best/Worst 경로를 코드 계산값으로 덮어쓰기 (외부 export 함수 사용)
-            const computed = computeBestWorstPaths(results, turns, startAge);
-            parsed.bestPath = computed.bestPath;
-            parsed.worstPath = computed.worstPath;
-            console.log("[runFullAnalysis] Best/Worst 경로 재계산 완료");
-            return parsed; // 성공: analysis 객체 반환
-          } else {
-            throw new Error("분석 구조가 올바르지 않습니다. 재시도해주세요.");
-          }
-        } catch (parseErr) {
-          if (parseErr.message.includes("분석 구조")) throw parseErr;
-          console.error("JSON parse error:", parseErr);
-          console.error("Raw (first 300):", raw.substring(0, 300));
-          throw new Error(`AI 응답 파싱 실패 (${raw.length}자). 재시도해주세요.`);
-        }
-      } else if (data.error) {
-        console.error("API error:", data.error);
-        throw new Error(data.error.message || "API 오류가 발생했습니다.");
-      } else {
-        console.error("Unexpected response:", JSON.stringify(data).substring(0, 300));
-        throw new Error("예상치 못한 응답 형식입니다. 재시도해주세요.");
-      }
-  } catch (processErr) {
-    // fetch 성공 후 처리 단계 에러 재throw
-    throw processErr;
+    result = await requestFree(freePlan.fallback.provider, freePlan.fallback.model);
+  } catch (fetchErr) {
+    if (fetchErr.name === "AbortError") {
+      throw new Error(`분석 응답 시간 초과 (${TIMEOUT_MS/1000}초). 네트워크를 확인하거나 다시 시도해주세요.`);
+    }
+    throw fetchErr;
   }
+
+  console.log(`[runFullAnalysis] API 응답 수신 — status=${result.status}`);
+  if (!result.ok) {
+    const serverMsg = result.data?.error?.message || "";
+    console.error("API HTTP error:", result.status, serverMsg.substring(0, 300));
+    // 서버가 알려준 실제 사유를 함께 보여 준다 ("API 오류 (404)"만으로는 원인을 알 수 없다)
+    throw feedbackAuthError(result.status)
+      || new Error(`API 오류 (${result.status})${serverMsg ? `: ${serverMsg}` : ""}. 잠시 후 다시 시도해주세요.`);
+  }
+  return parseAnalysisPayload(result.data);
 }
 
 
