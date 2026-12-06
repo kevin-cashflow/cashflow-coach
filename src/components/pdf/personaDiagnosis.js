@@ -1,15 +1,23 @@
 /**
- * 📊 8 페르소나 진단 시스템 (personaDiagnosis.js)
+ * 📊 12 페르소나 진단 시스템 (personaDiagnosis.js)
  *
  * Kevin Jung (정윤후) 강사님의 12년·5,000+ 세션 코칭 경험을 기반으로 설계된
  * 캐쉬플로우 게임 디브리핑용 재무 페르소나 자동 진단 알고리즘.
+ *
+ * 2026-12-06 케빈 님 확정(B안): 기존 8종 + 부정적/직설적 경고 4종 = 12종.
+ *   · 기본 8종: 지도 위 8개 바운더리를 그대로 쓴다.
+ *   · 경고 4종: 자기와 가까운 기본 성향 바운더리 안에 점을 찍고,
+ *     화면·PDF에서 '경고 링/주의 신호'로 구분한다(지도 영역은 늘리지 않는다).
+ *
+ * 경고 4종은 '치명적 실수 임계치'에 닿았을 때만 나온다. 임계치에 닿지 않은
+ * 저성취 도전자는 🌱 성장이 필요한 도전가로 남는다(두 경계는 겹치지 않는다).
  *
  * 철학:
  * - 모든 선택에 옳고 그름은 없다.
  * - 정확한 진단이 경고보다 가치 있다.
  * - 학습자가 자기 위치를 알아야 다음 기회에 보완할 수 있다.
  *
- * 분류 결정 지표 10개 + 메시지 보강 지표 10개로 구성.
+ * 분류 결정 지표 10개 + 메시지 보강 지표 10개 + 경고 판정 지표 8개로 구성.
  *
  * 사용법:
  *   import { diagnosePersona, generatePersonaInsight } from './personaDiagnosis';
@@ -24,7 +32,8 @@ import { estimateSalary, estimateTotalExpense } from "@/lib/jobFinance";
 // ═══════════════════════════════════════════════════════════════
 
 //
-// 🗺️ map: 8대 성향 바운더리 맵 좌표 (0~100)
+// 🗺️ map: 성향 바운더리 맵 좌표 (0~100). 기본 8종이 지도 8칸을 채우고,
+//    경고 4종은 가까운 칸의 좌표를 그대로 쓴다(isWarning).
 //    X축 = 안정(0) → 도전(100) · Y축 = 저성취(0) → 고성취(100)
 //    PersonaQuadrant.jsx(웹 차트)·PDF가 이 좌표를 그대로 쓴다.
 //    → 진단 결과(성향)와 화면의 점 위치가 어긋나지 않는다.
@@ -123,7 +132,83 @@ export const PERSONAS = {
     color: '#f97316', // orange
     map: { x0: 0, x1: 25, y0: 0, y1: 50 },
   },
+
+  // ─────────────────────────────────────────────────────────
+  // ⚠️ 경고 4종 (B안 추가) — 케빈 님 확정
+  //    isWarning: true · zone: 점을 찍을 기본 성향 바운더리
+  //    (지도 영역(PERSONA_MAP_ZONES)에는 넣지 않는다 — 8칸을 그대로 쓴다)
+  // ─────────────────────────────────────────────────────────
+  PARALYZED_OBSERVER: {
+    id: 9,
+    key: 'PARALYZED_OBSERVER',
+    name: '현금만 쥐고 망설이는 관망자',
+    nameEn: 'Paralyzed Observer',
+    classification: '저성취 / 고안정 / 회피',
+    icon: '🧊',
+    color: '#0284c7', // ice blue
+    isWarning: true,
+    zone: 'DILIGENT_SAVER',
+    map: { x0: 0, x1: 25, y0: 0, y1: 50 },
+  },
+  IMPULSIVE_TRADER: {
+    id: 10,
+    key: 'IMPULSIVE_TRADER',
+    name: '기준 없이 흔들리는 단타 추격자',
+    nameEn: 'Impulsive Trader',
+    classification: '저성취 / 저안정 / 충동 회전',
+    icon: '🎰',
+    color: '#e11d48', // rose
+    isWarning: true,
+    zone: 'SENSITIVE_CHALLENGER',
+    map: { x0: 75, x1: 100, y0: 0, y1: 50 },
+  },
+  DEBT_TRAP_DRIFTER: {
+    id: 11,
+    key: 'DEBT_TRAP_DRIFTER',
+    name: '빚에 쫓기는 과잉 도전자',
+    nameEn: 'Debt-Trap Drifter',
+    classification: '저성취 / 저안정 / 빚 함정',
+    icon: '💸',
+    color: '#b45309', // deep amber
+    isWarning: true,
+    zone: 'SENSITIVE_CHALLENGER',
+    map: { x0: 75, x1: 100, y0: 0, y1: 50 },
+  },
+  CASHFLOW_BLIND_BUYER: {
+    id: 12,
+    key: 'CASHFLOW_BLIND_BUYER',
+    name: '현금흐름 없는 거품 투자자',
+    nameEn: 'Cashflow-Blind Buyer',
+    classification: '저성취 / 저안정 / 현금흐름 부재',
+    icon: '🫧',
+    color: '#a21caf', // fuchsia
+    isWarning: true,
+    zone: 'OPTIMISTIC_EXPLORER',
+    map: { x0: 50, x1: 75, y0: 0, y1: 50 },
+  },
 };
+
+/** 경고 성향인지 */
+export const isWarningPersona = (key) => !!PERSONAS[key]?.isWarning;
+
+/* ── 12종 표시 순서 (지도 8존 → 경고 4종) ──────────────── */
+export const PERSONA_LIST = [
+  PERSONAS.DILIGENT_SAVER,
+  PERSONAS.SAFE_HAVEN_KEEPER,
+  PERSONAS.OPTIMISTIC_EXPLORER,
+  PERSONAS.SENSITIVE_CHALLENGER,
+  PERSONAS.ANXIOUS_ACHIEVER,
+  PERSONAS.MASTER_ARCHITECT,
+  PERSONAS.STRATEGIC_BUILDER,
+  PERSONAS.ACTIVE_RISK_TAKER,
+  PERSONAS.PARALYZED_OBSERVER,
+  PERSONAS.IMPULSIVE_TRADER,
+  PERSONAS.DEBT_TRAP_DRIFTER,
+  PERSONAS.CASHFLOW_BLIND_BUYER,
+];
+
+/** 성향이 찍히는 바운더리 key (경고 성향은 zone, 기본 성향은 자기 key) */
+export const zoneKeyOf = (key) => PERSONAS[key]?.zone || key;
 
 /** 8개 바운더리 목록 (그리기 순서: 왼쪽 아래 → 오른쪽 위) */
 export const PERSONA_MAP_ZONES = [
@@ -148,9 +233,11 @@ export function calculateChallengeScore(m = {}) {
   const act = classifyActivity(m).score; // 0~100 (매수 밀도 + 기회 활용률)
   const lev = clamp01((m.leverageRatio || 0) / 0.7) * 100;
   const turn = clamp01((m.turnoverRate || 0) / 0.5) * 100;
-  const bold = { NONE: 0, TIMID: 20, CAUTIOUS: 45, BOLD: 75, AGGRESSIVE: 100 }[
+  const boldLevel = { NONE: 0, TIMID: 20, CAUTIOUS: 45, BOLD: 75, AGGRESSIVE: 100 }[
     m.stockBoldness?.level || 'NONE'
   ];
+  // 1,000주 기준 수량 비중도 '대담성'에 반영한다 (한 번에 1,000주를 채우면 만점)
+  const bold = Math.max(boldLevel, Math.round(clamp01(m.stockQuantityRatio || 0) * 100));
   const score = act * 0.45 + lev * 0.25 + turn * 0.2 + bold * 0.1;
   return Math.round(Math.max(0, Math.min(100, score)));
 }
@@ -308,6 +395,111 @@ export function calculateMetrics(turnLog, gameData = {}) {
   // M10. 사업체 보유 수
   const businessCount = countBusinesses(gameData.assets || []);
 
+  // ─────────────────────────────────────────────────────
+  // 2026-12-06 추가 — 게임 로그 기반 세밀 지표 + 경고 4지표
+  //   (케빈 님 기준: 건당 현금흐름·ROI·나쁜 빚·놓친 호기·충동매도·무수익 편중)
+  // ─────────────────────────────────────────────────────
+
+  // W1. 매수 1건당 평균 월 현금흐름 / 평균 ROI
+  const buyCashflows = buyTurns.map(cashflowOfTurn);
+  const buyDowns = buyTurns.map(downPaymentOfTurn);
+  const totalBuyCashflow = buyCashflows.reduce((a, b) => a + b, 0);
+  const avgCashflowPerBuy = buyTurns.length
+    ? totalBuyCashflow / buyTurns.length
+    : 0;
+  const roiSamples = buyTurns
+    .map((t, i) => (buyDowns[i] > 0 ? (buyCashflows[i] * 12) / buyDowns[i] : null))
+    .filter((v) => v != null && Number.isFinite(v));
+  const avgBuyRoi = roiSamples.length
+    ? roiSamples.reduce((a, b) => a + b, 0) / roiSamples.length
+    : 0;
+
+  // W2. 나쁜 빚 — 이자로 월 현금흐름이 깎인 매수 + 지출/위기 추가 대출
+  const negativeCashflowBuyCount = buyTurns.filter((t) => cashflowOfTurn(t) < 0).length;
+  const extraLoanBorrowCount = turnLog.filter(
+    (t) => t.cellType === 'EXTRA_LOAN' && t._loanAction !== 'repay'
+  ).length;
+  const extraLoanRepayCount = turnLog.filter(
+    (t) => t.cellType === 'EXTRA_LOAN' && t._loanAction === 'repay'
+  ).length;
+  const badDebtCount = negativeCashflowBuyCount + extraLoanBorrowCount;
+
+  // W3. 현금이 있었는데 놓친 '꼭 사시오' 기회 — 매 턴 현금을 끝에서 거슬러 복원
+  const cashAt = cashTimeline(turnLog, Number(gameData.cash) || 0);
+  const missedGoodDealCount = turnLog.filter((t, i) => {
+    if (t.action !== 'pass' || !isGoodDealCard(t.card)) return false;
+    const down = downPaymentOfTurn(t);
+    if (down <= 0) return false;
+    return cashAt(i) >= down; // 살 수 있는 현금이 있었는데도 패스
+  }).length;
+
+  // W4. 충동 매도 — 매수 후 0~1턴 안에 판 횟수
+  const impulsiveTradeCount = countImpulsiveTrades(turnLog);
+
+  // W5. 현금흐름 0 이하 자산 비중 · 한 자산 집중도
+  const holdingBasis = (Array.isArray(gameData.assets) ? gameData.assets.filter(Boolean) : [])
+    .map((a) => ({
+      cf: Number(a.cf ?? a._cf ?? 0) || 0,
+      down: Number(a.downPay ?? a.down ?? a.value ?? 0) || 0,
+    }))
+    .filter((a) => a.down > 0 || a.cf !== 0);
+  const basis = holdingBasis.length
+    ? holdingBasis
+    : buyTurns.map((t) => ({ cf: cashflowOfTurn(t), down: downPaymentOfTurn(t) }));
+  const zeroCashflowRatio = basis.length
+    ? basis.filter((a) => a.cf <= 0).length / basis.length
+    : 0;
+  const totalDownPayment = basis.reduce((s, a) => s + a.down, 0);
+  const maxAssetShare = totalDownPayment > 0
+    ? Math.max(...basis.map((a) => a.down)) / totalDownPayment
+    : 0;
+
+  // W6. 주식 매수 수량 비중 — 1회 최대 1,000주를 기준으로 본다
+  //     (shares → 없으면 매수금액 ÷ 주당가격)
+  const stockBuyTurns = buyTurns.filter((t) =>
+    t._assetType === '주식' || t.assetType === '주식' ||
+    (Number(t.shares ?? t._shares ?? 0) || 0) > 0 ||
+    /주식/.test(t.card?.sub || '')
+  );
+  const stockSharesOf = (t) => {
+    const shares = Number(t.shares ?? t._shares ?? 0) || 0;
+    if (shares > 0) return shares;
+    const price = Number(t._stockPrice) || parseMoney(t.card?.price);
+    const cost = Number(t._buyCost ?? 0) || 0;
+    return price > 0 ? cost / price : 0;
+  };
+  const stockShares = stockBuyTurns.map(stockSharesOf).filter((v) => v > 0);
+  const maxStockShares = stockShares.length ? Math.max(...stockShares) : 0;
+  const avgStockShares = stockShares.length
+    ? stockShares.reduce((a, b) => a + b, 0) / stockShares.length
+    : 0;
+  const stockQuantityRatio = clamp01(maxStockShares / 1000); // 1,000주 = 1.0
+  const stockInvestedCash = stockBuyTurns.reduce(
+    (s, t) => s + (Number(t._buyCost ?? 0) || 0), 0
+  );
+  const stockCashShare = totalDownPayment > 0
+    ? clamp01(stockInvestedCash / totalDownPayment)
+    : 0;
+
+  // W7. 대출 뒤 월 여유현금흐름 · 현금 여유율 (현금 ÷ 월 지출 = 몇 달치)
+  const monthlyExpense = Number(gameData.totalExpense) || 0;
+  const monthlySurplus = (Number(gameData.passiveIncome) || 0) - monthlyExpense;
+  const postDebtCashflowMargin = monthlyExpense > 0 ? monthlySurplus / monthlyExpense : 0;
+  const postDebtCashBuffer = monthlyExpense > 0
+    ? (Number(gameData.cash) || 0) / monthlyExpense
+    : 0;
+  const monthlyDebtService = Math.round((Number(gameData.totalDebt) || 0) * 0.1);
+
+  // W8. 저금리 기본 부채 상환 → 이후 고금리 추가대출 패턴
+  const firstDebtRepayIdx = turnLog.findIndex((t) => t.cellType === 'DEBT_REPAY');
+  const repayThenExtraLoanCount = firstDebtRepayIdx >= 0
+    ? turnLog.slice(firstDebtRepayIdx + 1).filter(
+        (t) => t.cellType === 'EXTRA_LOAN' && t._loanAction !== 'repay'
+      ).length
+    : 0;
+  const repayThenExtraLoan = repayThenExtraLoanCount > 0;
+  const inefficientDebtOrderCount = repayThenExtraLoanCount;
+
   return {
     // 분류 결정 지표
     utilizationRate,
@@ -333,6 +525,31 @@ export function calculateMetrics(turnLog, gameData = {}) {
     doodadLoanCount,
     buyDistribution,
     businessCount,
+
+    // 경고 판정 지표 (2026-12-06)
+    avgCashflowPerBuy,
+    avgBuyRoi,
+    negativeCashflowBuyCount,
+    extraLoanBorrowCount,
+    extraLoanRepayCount,
+    badDebtCount,
+    missedGoodDealCount,
+    impulsiveTradeCount,
+    zeroCashflowRatio,
+    maxAssetShare,
+    totalBuyCashflow,
+    stockQuantityRatio,
+    maxStockShares,
+    avgStockShares,
+    stockCashShare,
+    stockInvestedCash,
+    postDebtCashflowMargin,
+    postDebtCashBuffer,
+    monthlyDebtService,
+    monthlySurplus,
+    repayThenExtraLoan,
+    repayThenExtraLoanCount,
+    inefficientDebtOrderCount,
 
     // 기본 카운트
     buyCount: buyTurns.length,
@@ -367,9 +584,142 @@ function getEmptyMetrics() {
     doodadLoanCount: 0,
     buyDistribution: { early: 0, middle: 0, late: 0 },
     businessCount: 0,
+    avgCashflowPerBuy: 0, avgBuyRoi: 0, negativeCashflowBuyCount: 0,
+    extraLoanBorrowCount: 0, extraLoanRepayCount: 0, badDebtCount: 0,
+    missedGoodDealCount: 0, impulsiveTradeCount: 0,
+    zeroCashflowRatio: 0, maxAssetShare: 0, totalBuyCashflow: 0,
+    stockQuantityRatio: 0, maxStockShares: 0, avgStockShares: 0,
+    stockCashShare: 0, stockInvestedCash: 0,
+    postDebtCashflowMargin: 0, postDebtCashBuffer: 0, monthlyDebtService: 0, monthlySurplus: 0,
+    repayThenExtraLoan: false, repayThenExtraLoanCount: 0, inefficientDebtOrderCount: 0,
     buyCount: 0, sellCount: 0, passCount: 0, rightsCount: 0, totalTurns: 0,
     opportunityCount: 0, buyRate: 0, avgAssetPrice: 0, bigBetCount: 0,
   };
+}
+
+/**
+ * "$2K" "+$220" "- $150" "35,000" 같은 표기를 숫자로 바꾼다.
+ * 카드 원문(card.cf / card.down)은 문자열이라 이 변환이 필요하다.
+ */
+export function parseMoney(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+  const s = String(value ?? '').replace(/,/g, '').trim();
+  if (!s) return 0;
+  // "-$150"처럼 마이너스가 $ 앞에 오는 표기도 음수로 읽는다
+  const negative = /^-/.test(s) || /-\s*\$/.test(s);
+  const m = s.match(/(\d+(?:\.\d+)?)\s*([kKmM])?/);
+  if (!m) return 0;
+  const n = Number(m[1]);
+  const mult = /k/i.test(m[2] || '') ? 1000 : /m/i.test(m[2] || '') ? 1000000 : 1;
+  return Math.round(n * mult) * (negative ? -1 : 1);
+}
+
+/** 매수 턴의 월 현금흐름 (신 스키마 _cf → 카드 원문 cf 순) */
+function cashflowOfTurn(t) {
+  if (!t) return 0;
+  if (t._cf != null && Number.isFinite(Number(t._cf))) return Number(t._cf);
+  return parseMoney(t.card?.cf);
+}
+
+/** 매수 턴의 착수금 (신 스키마 _buyCost → 카드 원문 down 순) */
+function downPaymentOfTurn(t) {
+  if (!t) return 0;
+  if (t._buyCost != null && Number.isFinite(Number(t._buyCost))) return Number(t._buyCost);
+  return parseMoney(t.card?.down);
+}
+
+/** '꼭 사시오' 성격의 카드인가 — special·ROI 100%↑·문구 */
+export function isGoodDealCard(card) {
+  if (!card) return false;
+  if (card.special === '좋은 매물') return true;
+  const roi = parseMoney(card.roi); // "132%" → 132
+  if (roi >= 100) return true;
+  return /꼭\s*사시오/.test(card.desc || '');
+}
+
+/**
+ * 턴별 현금 증감액 — 끝 현금에서 거슬러 올라가 "그 턴 직전 현금"을 복원하는 데 쓴다.
+ * (게임 상태 엔진과 같은 규칙: 매수 -착수금-권리금, 매도 +회수액, 페이데이 +기록된 금액 …)
+ */
+function cashDeltaOfTurn(t) {
+  if (!t) return 0;
+  const buyCost = Number(t._buyCost ?? 0) || 0;
+  const deposit = Number(t._deposit ?? 0) || 0;
+  switch (t.cellType) {
+    case 'OPPORTUNITY':
+      if (t.action === 'buy') return -(buyCost + deposit);
+      if (t.action === 'sell') {
+        return (Number(t._sellPrice ?? 0) || 0) * (Number(t._sellQty ?? t.shares ?? 0) || 0);
+      }
+      if (t.action === 'rights') return Number(t._rightsPrice ?? 0) || 0;
+      return 0;
+    case 'EXTRA_BUY':
+      return -(buyCost + deposit);
+    case 'MARKET':
+    case 'EXT_SELL':
+      if (t.action === 'sell') {
+        return Math.max(0, (Number(t._sellPrice ?? 0) || 0) - (Number(t._assetLoan ?? 0) || 0));
+      }
+      if (t.action === 'damage') return -(Number(t._damageAmount ?? 0) || 0);
+      return 0;
+    case 'STOCK_SELL':
+      return (Number(t._sellQty ?? 0) || 0) * (Number(t._sellPrice ?? 0) || 0);
+    case 'DOODAD':
+      return -(Number(t._amount ?? 0) || 0);
+    case 'PAYDAY':
+    case 'PAYDAY_PASS':
+      return Number(t._payAmount ?? 0) || 0;
+    case 'CHARITY':
+      return t._donated ? -(Number(t._donationAmount ?? 0) || 0) : 0;
+    case 'DOWNSIZED':
+      return -(Number(t._expense ?? 0) || 0);
+    case 'EXTRA_LOAN':
+      return t._loanAction === 'repay'
+        ? -(Number(t._loanAmount ?? 0) || 0)
+        : (Number(t._loanAmount ?? 0) || 0);
+    case 'EXTRA_CASH':
+      return Number(t._cashDelta ?? 0) || 0;
+    case 'DEBT_REPAY':
+      return -(Number(t._principal ?? 0) || 0);
+    default:
+      return 0;
+  }
+}
+
+/**
+ * 각 턴 '직전'의 현금 잔액 배열.
+ * 마지막 현금에서 이후 턴의 증감을 빼면 그 시점 현금이 된다.
+ * 기록이 빠진 턴은 0으로 두므로 값은 근사치다(놓친 호기 판정에만 쓴다).
+ */
+export function cashTimeline(turnLog, finalCash = 0) {
+  const list = Array.isArray(turnLog) ? turnLog : [];
+  const len = list.length;
+  const suffix = new Array(len + 1).fill(0);
+  for (let i = len - 1; i >= 0; i--) {
+    suffix[i] = suffix[i + 1] + cashDeltaOfTurn(list[i]);
+  }
+  return (i) => {
+    const idx = Math.max(0, Math.min(len, Number(i) || 0));
+    return (Number(finalCash) || 0) - suffix[idx];
+  };
+}
+
+/** 매수 후 0~1턴 안에 매도한 횟수 (같은 카드 sub 기준) */
+function countImpulsiveTrades(turnLog) {
+  const buys = (turnLog || []).filter((t) => t.action === 'buy' && t.card);
+  const sells = (turnLog || []).filter((t) => t.action === 'sell' && t.card);
+  let count = 0;
+  const used = new Set();
+  sells.forEach((sellT) => {
+    const idx = buys.findIndex(
+      (b, bi) => !used.has(bi) && b.card?.sub === sellT.card?.sub && b.turn <= sellT.turn
+    );
+    if (idx < 0) return;
+    used.add(idx);
+    const holdTurns = (Number(sellT.turn) || 0) - (Number(buys[idx].turn) || 0);
+    if (holdTurns <= 1) count++;
+  });
+  return count;
 }
 
 function countAssetClasses(assets) {
@@ -448,19 +798,21 @@ function calculateStockBoldness(buyTurns) {
   );
 
   if (stockBuys.length === 0) {
-    return { level: 'NONE', avgShares: 0, maxShares: 0, count: 0 };
+    return { level: 'NONE', avgShares: 0, maxShares: 0, count: 0, quantityRatio: 0 };
   }
 
   const avgShares = stockBuys.reduce((s, t) => s + t.shares, 0) / stockBuys.length;
   const maxShares = Math.max(...stockBuys.map(t => t.shares));
+  // 1회 최대 1,000주를 기준으로 한 수량 비중 (0~1)
+  const quantityRatio = clamp01(maxShares / 1000);
 
   let level;
-  if (avgShares >= 201) level = 'AGGRESSIVE';   // 201주+ 적극형
+  if (maxShares >= 1000 || avgShares >= 201) level = 'AGGRESSIVE'; // 1,000주↑ 또는 평균 201주+
   else if (avgShares >= 101) level = 'BOLD';    // 101~200주 대담형
   else if (avgShares >= 11) level = 'CAUTIOUS'; // 11~100주 중간형
   else level = 'TIMID';                         // 1~10주 초보형
 
-  return { level, avgShares: Math.round(avgShares), maxShares, count: stockBuys.length };
+  return { level, avgShares: Math.round(avgShares), maxShares, count: stockBuys.length, quantityRatio };
 }
 
 function calculateGoodDealStats(turnLog) {
@@ -618,7 +970,7 @@ function countBusinesses(assets) {
 // ═══════════════════════════════════════════════════════════════
 
 /**
- * 게임 로그를 기반으로 8 페르소나 중 하나로 진단.
+ * 게임 로그를 기반으로 12 페르소나(기본 8 + 경고 4) 중 하나로 진단.
  * @param {Array} turnLog - 게임 턴 로그
  * @param {Object} gameData - 게임 메타데이터
  * @returns {Object} { persona: string, metrics: Object, scores: Object }
@@ -775,6 +1127,15 @@ function calculateStabilityScore(m) {
   else if (m.doodadLoanCount === 1) score += 8;
   else score += 0;
 
+  // ⚠️ 저금리 부채를 갚고 다시 고금리 대출을 받은 순서: 금융지식 감점
+  if (m.inefficientDebtOrderCount > 0) {
+    score -= Math.min(15, 8 * m.inefficientDebtOrderCount);
+  }
+  // 대출 뒤 월 여유가 바닥나는데 레버리지를 계속 키운 경우: 감점
+  if ((m.postDebtCashflowMargin || 0) < 0 && (m.leverageRatio || 0) >= 0.5) {
+    score -= 5;
+  }
+
   score = Math.min(100, Math.round(score));
 
   // 🔧 표본 보정: 결정 기회가 3~4번뿐이면 "안정적"이라고 단정하기 어렵다.
@@ -788,6 +1149,18 @@ function calculateStabilityScore(m) {
 
 function classifyPersona({ isHighA, isHighS, activity, metrics }) {
   const m = metrics;
+
+  // ─────────────────────────────────────────
+  // ⚠️ 경고 4종을 먼저 본다 (2026-12-06 B안)
+  //   치명적 실수 임계치에 닿았을 때만 나온다. 닿지 않으면 아래 8종으로 간다.
+  //   · 🧊 관망자   = 현금 여력이 있는데도 '좋은 기회'를 2회 이상 놓침 + 매수 0~1회
+  //   · 💸 빚 늪    = 지출/위기 추가대출 반복 또는 나쁜 빚으로 현금흐름 악화
+  //   · 🎰 단타     = 매수 후 0~1턴 내 매도 2회 이상
+  //   · 🫧 거품     = 현금흐름 0 이하 자산에 60%↑ 몰림 (매수 3건↑)
+  //   🌱 성장이 필요한 도전가는 이 네 임계치에 '안 걸린' 저성취 도전자만 남는다.
+  // ─────────────────────────────────────────
+  const warning = classifyWarningPersona({ isHighA, metrics: m });
+  if (warning) return warning;
 
   // ─────────────────────────────────────────
   // 활동성 LOW — "거의 안 함"
@@ -852,8 +1225,74 @@ function classifyPersona({ isHighA, isHighS, activity, metrics }) {
   return 'SENSITIVE_CHALLENGER';                          // ④
 }
 
+/**
+ * 경고 4종 판정 — 케빈 님 확정 경계 (2026-12-06)
+ *
+ * 반환값이 있으면 그 성향으로 확정하고, null이면 기본 8종 로직이 이어진다.
+ * 두 쌍의 경계를 절대 겹치지 않게 고정한다.
+ *
+ *  A) 🐷 성실한 저축가  vs  🧊 현금만 쥐고 망설이는 관망자
+ *     · 관망자: 살 수 있는 '좋은 기회'를 2회 이상 눈앞에서 패스(missedGoodDealCount>=2)
+ *               + 매수 0~1회 → 회피다.
+ *     · 저축가: 그런 반복 포기가 아니라 시드 부족·초기 저축 단계(현금만 쌓임).
+ *       → missedGoodDealCount 0~1이면 관망자로 보지 않는다.
+ *
+ *  B) 🌱 성장이 필요한 도전가  vs  🎰 단타 / 💸 빚 늪 / 🫧 거품
+ *     · 세 경고는 명확한 결함 임계치(충동매도 2회↑, 추가대출·나쁜 빚 적자,
+ *       현금흐름 0 이하 편중)로 먼저 판정한다.
+ *     · 도전가는 그 임계치에 안 걸린 채 과감하게 도전(challenge↑)하다
+ *       아직 저성취(A<60)에 머문 경우에만 남는다.
+ */
+export function classifyWarningPersona({ isHighA, metrics }) {
+  const m = metrics || {};
+
+  // 저성취에서만 경고가 나온다 — 잘 하고 있는 사람에게 경고를 붙이지 않는다.
+  if (isHighA) return null;
+
+  // 🧊 현금만 쥐고 망설이는 관망자 — '살 수 있었던 좋은 기회' 2회 이상 포기
+  if ((m.buyCount || 0) <= 1 && (m.missedGoodDealCount || 0) >= 2) {
+    return 'PARALYZED_OBSERVER';
+  }
+
+  // 💸 빚에 쫓기는 과잉 도전자 — 추가대출 반복 또는 나쁜 빚으로 적자
+  //    · 대출 뒤 월 여유(현금흐름)와 현금 버퍼를 함께 본다.
+  //      여유를 남기고 쓴 레버리지는 경고가 아니고, 여유가 바닥났는데 또 빚을 냈을 때만 경고다.
+  const doodadLoans = m.doodadLoanCount || 0;
+  const extraLoans = m.extraLoanBorrowCount || 0;
+  const badDebt = m.badDebtCount || 0;
+  const leverage = m.leverageRatio || 0;
+  const margin = m.postDebtCashflowMargin || 0;        // 월 여유 / 월 지출 (음수면 적자)
+  const buffer = m.postDebtCashBuffer || 0;            // 현금 ÷ 월 지출 (몇 달치)
+  const thinMargin = margin < 0.02;                    // 사실상 여유 없음
+  const thinBuffer = buffer < 0.25;                    // 현금이 한 달치도 안 됨
+  // '추가로 빚을 낸' 흔적 — 카드 자체 대출(모기지)만으로는 경고하지 않는다.
+  const borrowedExtra = extraLoans >= 1 || doodadLoans >= 1 || badDebt >= 1;
+  const debtTrap =
+    doodadLoans >= 2 ||
+    extraLoans >= 2 ||
+    (badDebt >= 2 && leverage >= 0.55) ||
+    ((m.negativeCashflowBuyCount || 0) >= 1 && leverage >= 0.75) ||
+    (borrowedExtra && thinMargin && thinBuffer) ||
+    ((m.inefficientDebtOrderCount || 0) >= 1 && thinMargin);
+  if (debtTrap) return 'DEBT_TRAP_DRIFTER';
+
+  // 🎰 기준 없이 흔들리는 단타 추격자 — 0~1턴 충동매도 2회 이상
+  if ((m.impulsiveTradeCount || 0) >= 2) return 'IMPULSIVE_TRADER';
+
+  // 🫧 현금흐름 없는 거품 투자자 — 무수익 자산 편중 + 건당 현금흐름 낮음
+  //    · 주식 풀매수(stockCashShare 높음)도 무수익 편중으로 본다.
+  const zeroShare = m.zeroCashflowRatio || 0;
+  const thinCashflow = (m.avgCashflowPerBuy || 0) < 120;
+  const concentrated = (m.maxAssetShare || 0) >= 0.5 || (m.stockCashShare || 0) >= 0.7;
+  if ((m.buyCount || 0) >= 2 && zeroShare >= 0.6 && (thinCashflow || concentrated)) {
+    return 'CASHFLOW_BLIND_BUYER';
+  }
+
+  return null;
+}
+
 // ═══════════════════════════════════════════════════════════════
-// 4. 페르소나별 메시지 템플릿 (8개)
+// 4. 페르소나별 메시지 템플릿 (12개 — 기본 8 + 경고 4)
 // ═══════════════════════════════════════════════════════════════
 // 메시지 보강 지표 10개를 동적으로 삽입하여 개인화된 디브리핑 생성.
 // 모든 메시지는 Kevin Jung 강사님의 코칭 철학을 반영함:
@@ -1194,6 +1633,141 @@ ${m.doodadLoanCount > 0
 마지막으로 한 가지 정말 중요한 말씀을 드리고 싶어요. **캐쉬플로우 게임은 한 번에 잘하는 게임이 아니에요.** Kevin 강사님이 12년간 5,000번 넘는 코칭을 하시면서 보신 바로는, 보통 **3~5번 정도 게임을 해보면** 카드의 의미와 의사결정의 흐름이 자연스럽게 익숙해진다고 해요. 그러면 매수가 두렵지 않게 되고, 자산이 늘어나는 흐름이 보이기 시작하거든요. 이번 게임의 신중함을 잃지 않으면서도, **다음 게임에서는 단 한 번만 다른 시도**를 해보세요. 그 한 번의 시도가 다음 게임의 자신감이 됩니다. **작은 한 발이 시작이에요.**`;
     },
   },
+
+  // ── ⚠️ 경고 4종 (2026-12-06 B안 · 직설적 경고 톤) ──
+  PARALYZED_OBSERVER: {
+    diagnosis: (m, name) => {
+      const cashRatio = Math.round(m.cashRatio * 100);
+      const missed = m.missedGoodDealCount || 0;
+      const pass = m.passCount || 0;
+
+      return `${name}님, 이번 판은 조금 불편하게 말씀드릴게요. **현금은 충분했는데, 살 수 있는 좋은 기회를 ${missed}번 그냥 지나쳤습니다.** "꼭 사시오"라고 적힌 카드였고, 착수금도 통장에 있었어요. 그런데 매수는 **${m.buyCount}건**뿐이고, 패스는 **${pass}번**이었습니다.
+
+게임이 끝난 지금 현금 비중은 **${cashRatio}%**. 통장은 두둑합니다. 그런데 자산은 거의 그대로예요. 이 현금은 일하지 않고 있습니다.
+
+이건 신중함이 아닙니다. **결정을 미루는 습관**입니다. 안 사면 잃을 일이 없다고 느끼지만, 그동안 인플레이션은 계속 깎고 있고, 그 카드는 다른 사람의 현금흐름이 됐어요.`;
+    },
+
+    meaning: (m, name) => {
+      return `이 성향의 핵심은 "**할 수 있었는데 안 했다**"는 점이에요. 돈이 없어서 못 산 게 아니에요. 현금은 있었고, 기회도 눈앞에 있었고, 결정만 하지 않았습니다.
+
+게임에서 기회는 같은 카드로 다시 오지 않습니다. 현실도 같아요. 좋은 매물은 한 번 지나가면 다음 사람이 사 갑니다. ${name}님이 패스한 그 순간, 그 자산의 월 현금흐름은 0이 아니라 **다른 사람의 몫**이 된 거예요.
+
+한 가지 분명히 해 둘게요. 이건 겁이 많아서가 아니에요. **판단을 미루는 쪽이 더 안전하다고 배워서** 그런 경우가 많아요. 하지만 재무에서는 "하지 않은 결정"도 결정입니다. 그리고 그 결정의 값은 조용히, 매달 청구됩니다.`;
+    },
+
+    nextStep: (m, name) => {
+      return `${name}님에게 필요한 건 더 많은 공부가 아니라 **결정 규칙 하나**입니다. 고민이 길어질수록 좋은 기회는 사라져요.
+
+**첫째, "꼭 사시오 카드는 무조건 매수" 규칙이에요.** SMALL DEAL의 132%·150% ROI 카드는 이름 그대로 "꼭 사시오"예요. 현금이 모자라면 대출을 받아서라도 사는 카드입니다. 이 카드가 보이면 3초 안에 "산다"를 먼저 말해보세요.
+
+**둘째, 한 판에 매수 1건은 꼭 하기예요.** 작은 카드 하나로 충분해요. 착수금 $3,000짜리 집 한 채도 자산이 일하는 첫 경험이 됩니다.
+
+**셋째, 패스할 때는 이유를 한 줄로 적기예요.** "현금 부족"이면 패스가 맞습니다. 이유가 안 떠오르면 그건 회피예요. 그때는 사세요.
+
+기회를 지나치는 습관은 한 판만 바꿔도 끊깁니다. 다음 판에서는 **매수 1건, 그리고 좋은 카드 1건** — 두 번만 해보세요.`;
+    },
+  },
+
+  IMPULSIVE_TRADER: {
+    diagnosis: (m, name) => {
+      const turnover = Math.round((m.turnoverRate || 0) * 100);
+
+      return `${name}님, 이번 판에서 **매수 ${m.buyCount}건 중 ${m.sellCount}건을 다시 팔았고, 그중 ${m.impulsiveTradeCount}건은 산 지 1턴 안에 팔았습니다.** 회전율은 **${turnover}%**. 사자마자 되파는 흐름이 반복됐어요.
+
+그런데 기록 어디에도 "왜 팔았는지"가 없습니다. 다른 사람이 팔아서, 시장 카드가 뜨고 값이 올라 보여서, 그냥 손이 먼저 움직여서 — 결정의 근거가 카드가 아니라 **분위기**였습니다.
+
+결과가 어땠든 이건 전략이 아니에요. **기준 없이 흔들린 기록**입니다.`;
+    },
+
+    meaning: (m, name) => {
+      return `단타 자체가 나쁜 건 아닙니다. 문제는 **내 기준이 아니라 남의 움직임을 따라 샀다 팔았다**는 점이에요. 그렇게 하면 잘 돼도 실력이 아니고, 잘못돼도 배우는 게 없어요.
+
+게임에서는 사고팔아도 비용이 없지만, 현실은 다릅니다. 부동산을 사고 1년 만에 팔면 취득세·양도세·중개수수료가 붙어요. 주식을 자주 사고팔면 수수료와 세금이 쌓입니다. **빠른 회전은 현실에서 조용한 누수**가 돼요.
+
+그리고 한 가지 더. 이 패턴이 반복되면 실력이 늘지 않아요. 매번 처음 보는 카드처럼 느껴지거든요. 기준을 세우려면 **한 번은 들고 있어야** 그 자산이 맞는지 틀린지 알 수 있습니다.`;
+    },
+
+    nextStep: (m, name) => {
+      return `${name}님에게는 속도를 줄이는 규칙 세 개가 필요합니다.
+
+**첫째, 매수 전 3가지 질문이에요.** (1) 이 자산이 매달 얼마를 주나? (2) 사고 나면 현금이 얼마 남나? (3) 3턴 뒤에도 들고 있을 이유가 있나? 세 답이 안 나오면 사지 마세요.
+
+**둘째, "매수 후 3턴 보유" 규칙이에요.** 산 자산은 3턴은 팔지 않습니다. 급한 일이 아니면요. 그동안 그 자산이 현금을 만들어주는 걸 직접 보세요.
+
+**셋째, 매도는 미리 정한 숫자에만 하기예요.** "-20%면 판다", "시장가가 두 배면 판다"처럼 시작 전에 정하고, 그 숫자에 닿을 때만 팝니다. 옆 사람이 팔아도 내 숫자가 아니면 안 파는 거예요.
+
+기준이 생기면 회전은 줄고, 남는 게 생깁니다. 다음 판에서는 **매도 2건 이하**를 목표로 해보세요.`;
+    },
+  },
+
+  DEBT_TRAP_DRIFTER: {
+    diagnosis: (m, name) => {
+      const leverage = Math.round((m.leverageRatio || 0) * 100);
+      const extra = m.extraLoanBorrowCount || 0;
+      const doodad = m.doodadLoanCount || 0;
+
+      return `${name}님, 이번 판은 **빚이 앞서간 판**이었습니다. 지출·위기 때문에 추가 대출을 **${extra}번** 받았고, 그중 두댓 카드 직후에 생긴 대출이 **${doodad}번**이에요. 레버리지 비율은 **${leverage}%**까지 올라갔습니다.
+
+빚을 내서 산 자산 중에는 **월 현금흐름이 마이너스**인 것도 ${m.negativeCashflowBuyCount}건 있었어요. 산 것이 빚을 갚아주기는커녕 매달 이자를 더 만드는 구조입니다.
+
+이자로 나가는 돈은 매달 똑같이 나갑니다. 그 돈은 자산을 사는 게 아니라, 이미 산 빚을 유지하는 데 쓰이고 있어요.`;
+    },
+
+    meaning: (m, name) => {
+      return `부자아빠는 빚을 나눠서 봅니다. **나에게 돈을 갖다주는 좋은 빚**과 **내 주머니에서 돈을 꺼내가는 나쁜 빚**. 판단 기준은 하나예요. "이 빚이 만든 자산의 월 현금흐름이 이자보다 큰가?"
+
+이번 판은 그 반대였습니다. 빚이 만든 것이 현금흐름이 아니라 **매달 나가는 이자**였어요. 이런 빚은 버티는 동안에도 계속 나를 깎습니다. 위기 카드가 한 번 더 오면 그때는 팔아서 막을 자산도 부족해져요.
+
+그리고 두댓 대출은 특히 조심해야 합니다. 예상하지 못한 지출을 빚으로 넘긴 거라, 다음 달에도 같은 일이 생기면 또 빚이 늘어요. **비상금이 없으면 빚이 비상금 역할을 대신하게 됩니다.** 그때는 이자라는 이자를 내고 있는 거예요.`;
+    },
+
+    nextStep: (m, name) => {
+      return `${name}님에게는 "더 많이 사는 법"보다 **빚을 끊는 순서**가 먼저입니다.
+
+**첫째, 비상금 $1,000을 먼저 만들고 시작하세요.** 매수 전에 현금 $1,000은 손대지 않는 돈으로 두는 거예요. 두댓·아이 카드가 와도 대출 없이 넘어갈 수 있습니다.
+
+**둘째, 대출은 "월 현금흐름이 이자보다 큰 자산"에만 쓰세요.** 매수 화면에서 월 CF와 이자를 나란히 놓고, CF가 더 클 때만 대출 버튼을 누르는 겁니다.
+
+**셋째, 두댓 직후 대출 0회를 목표로 하세요.** 두댓이 나오면 무조건 현금으로 내고, 모자라면 그달은 아무것도 사지 마세요. 한 판에 두댓 대출이 0번이면 이 성향은 바로 벗어납니다.
+
+빚은 줄이는 데 시간이 걸리지만, 끊는 데는 한 판이면 충분해요.`;
+    },
+  },
+
+  CASHFLOW_BLIND_BUYER: {
+    diagnosis: (m, name) => {
+      const zeroShare = Math.round((m.zeroCashflowRatio || 0) * 100);
+      const avgCf = Math.round(m.avgCashflowPerBuy || 0);
+      const count = Math.max(1, Math.round((m.zeroCashflowRatio || 0) * m.buyCount));
+
+      return `${name}님은 이번 판에서 자산을 **${m.buyCount}건** 샀습니다. 그런데 그중 **${count}건(${zeroShare}%)이 월 현금흐름 0원 이하**예요. 건당 평균 현금흐름은 **월 $${avgCf}**입니다.
+
+산 이유는 아마 "오를 것 같아서"였을 거예요. 시세차익을 노린 거죠. 그런데 그 자산은 오르기를 기다리는 동안 **${name}님에게 한 푼도 주지 않습니다.** 그동안 월급은 계속 나가고, 생활비도 그대로예요.
+
+자산은 늘었는데 통장은 그대로입니다. 이게 이 성향의 정확한 모습이에요.`;
+    },
+
+    meaning: (m, name) => {
+      return `가격이 오르는 걸 기다리는 투자와, 매달 돈을 주는 투자는 다릅니다. 전자는 **팔아야만** 돈이 되고, 후자는 **들고만 있어도** 돈이 됩니다. 캐쉬플로우가 가르치는 건 두 번째예요.
+
+무수익 자산만 모으면 쥐경주에서 나올 수 없습니다. 자산이 아무리 많아도 월 현금흐름이 0이면, 회사에 나가지 않는 순간 수입도 0이에요. 지금 가진 것이 "자산"처럼 보이지만, 사실은 **팔아야만 쓸 수 있는 물건**입니다.
+
+한 종목이나 한 매물에 몰아둔 것도 같은 문제예요. 그 하나가 흔들리면 전체가 흔들립니다.`;
+    },
+
+    nextStep: (m, name) => {
+      return `${name}님에게는 매수 직전 **한 줄 확인**이 필요합니다.
+
+**첫째, "이 자산이 매달 얼마를 주나?"를 먼저 물으세요.** 답이 0이면 시세차익용입니다. 그런 자산은 한 판에 1건까지만 사세요.
+
+**둘째, P/E 1% 룰을 쓰세요.** 월 현금흐름 × 12가 착수금의 12% 이상이면 좋은 자산이에요. 예를 들어 착수금 $3,000에 월 $120이면 48%로 아주 좋습니다.
+
+**셋째, 자산을 살 때는 "이자보다 현금흐름이 큰가"를 보세요.** 대출 이자를 CF가 못 넘으면, 그건 사는 게 아니라 빚을 떠안는 거예요.
+
+다음 판에서는 **현금흐름이 있는 자산 2건**을 먼저 만들어 보세요. 그것이 쥐경주 탈출의 시작입니다.`;
+    },
+  },
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -1225,7 +1799,7 @@ export function generatePersonaInsight(diagnosis, playerName = '당신') {
     nextStep: template.nextStep(metrics, playerName),
     persona,
     personaInfo: PERSONAS[persona],
-    evidence: extractEvidence(metrics),
+    evidence: extractEvidence(metrics, !!PERSONAS[persona]?.isWarning),
     metrics,
   };
 }
@@ -1233,8 +1807,39 @@ export function generatePersonaInsight(diagnosis, playerName = '당신') {
 /**
  * 페르소나 진단의 핵심 증거 데이터 추출 (PDF 진단 근거 박스용)
  */
-function extractEvidence(m) {
+function extractEvidence(m, isWarning = false) {
   const evidence = [];
+  const warningEvidence = [];
+
+  // ⚠️ 경고 성향은 근거를 앞에 둔다 (PDF는 앞 6개만 보여준다)
+  if (m.missedGoodDealCount > 0) {
+    warningEvidence.push(`현금이 있었는데 놓친 '꼭 사시오' 기회 ${m.missedGoodDealCount}건`);
+  }
+  if (m.impulsiveTradeCount > 0) {
+    warningEvidence.push(`매수 후 0~1턴 안에 매도 ${m.impulsiveTradeCount}건`);
+  }
+  if (m.badDebtCount > 0) {
+    warningEvidence.push(`나쁜 빚·추가 대출 ${m.badDebtCount}건 (두댓 대출 ${m.doodadLoanCount}회)`);
+  }
+  if (m.zeroCashflowRatio > 0) {
+    warningEvidence.push(`현금흐름 0 이하 자산 비중 ${Math.round(m.zeroCashflowRatio * 100)}%`);
+  }
+  if (m.buyCount > 0) {
+    warningEvidence.push(`매수 1건당 평균 월 현금흐름 $${Math.round(m.avgCashflowPerBuy)}`);
+  }
+  if (m.inefficientDebtOrderCount > 0) {
+    warningEvidence.push(`저금리 부채 상환 뒤 고금리 추가대출 ${m.inefficientDebtOrderCount}회`);
+  }
+  if (m.postDebtCashflowMargin < 0) {
+    warningEvidence.push(`대출 뒤 월 여유현금흐름 ${Math.round(m.postDebtCashflowMargin * 100)}% (적자)`);
+  }
+  if (m.maxStockShares >= 100) {
+    warningEvidence.push(`한 번에 산 최대 주식 ${m.maxStockShares}주 (1,000주 기준 ${Math.round(m.stockQuantityRatio * 100)}%)`);
+  }
+  if (isWarning) evidence.push(...warningEvidence);
+  if (!isWarning && m.inefficientDebtOrderCount > 0) {
+    evidence.push(`저금리 부채 상환 뒤 고금리 추가대출 ${m.inefficientDebtOrderCount}회`);
+  }
 
   if (m.escaped) evidence.push(`쥐경주 탈출 ${m.escapeTurn}턴`);
   evidence.push(`P/E Ratio ${m.peRatio.toFixed(1)} (탈출 기준: 1.0)`);

@@ -10249,7 +10249,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
               points={debriefTrajectory}
               summary={debriefTrajectorySummary}
               title="성향 궤적"
-              subtitle="지난 판들과 이번 판을 8대 성향 바운더리에 이어 그렸습니다 · X축 안정 → 도전 · Y축 저성취 → 고성취"
+              subtitle="지난 판들과 이번 판을 성향 지도(기본 8 + 경고 4)에 이어 그렸습니다 · X축 안정 → 도전 · Y축 저성취 → 고성취"
             />
           </div>
         )}
@@ -11277,11 +11277,11 @@ function buildPersonaContext(persona) {
 
   return `
 ═══════════════════════════════════════════════════
- 8 페르소나 진단 결과 (이번 게임 데이터 기반) — 반드시 명시적으로 인용
+ 12 페르소나 진단 결과 (기본 8종 + 경고 4종) — 반드시 명시적으로 인용
 ═══════════════════════════════════════════════════
-이 진단은 플레이어의 실제 의사결정 패턴을 10가지 지표로 분석한 결과입니다.
+이 진단은 플레이어의 실제 의사결정 패턴을 10가지 지표 + 경고 8지표로 분석한 결과입니다.
 프리미엄 피드백에 다음 페르소나의 특성과 권장 사항을 자연스럽게 녹여주세요.
-
+${info.isWarning ? "\n⚠️ 이번 진단은 '경고 신호' 성향입니다. 사람을 평가하지 말고, 게임 로그에 드러난 결정 패턴만 직설적으로 짚어 주세요.\n" : ""}
  진단된 페르소나: ${info.icon || ""} ${info.name || "-"} (${info.nameEn || "-"})
  분류: ${info.classification || "-"}
 
@@ -11639,6 +11639,7 @@ function getPersonaImageUrl(nameLine) {
 
   const key = getPersonaKey(nameLine);
   if (!key) return null;
+  if (PERSONA_META[key]?.isWarning) return null; // 경고 4종은 이미지 없음
   const PROD_DOMAIN = "https://cashflow-coach.vercel.app";
   return `${PROD_DOMAIN}/personas/${key}.png`;
 }
@@ -11667,6 +11668,19 @@ export function getPersonaKey(nameLine) {
     "Safe-Haven Keeper": "safe_haven_keeper",
     "성실한 저축가": "diligent_saver",
     "Diligent Saver": "diligent_saver",
+    // ⚠️ 경고 4종 (2026-12-06)
+    "현금만 쥐고 망설이는 관망자": "paralyzed_observer",
+    "망설이는 관망자": "paralyzed_observer",
+    "Paralyzed Observer": "paralyzed_observer",
+    "기준 없이 흔들리는 단타 추격자": "impulsive_trader",
+    "단타 추격자": "impulsive_trader",
+    "Impulsive Trader": "impulsive_trader",
+    "빚에 쫓기는 과잉 도전자": "debt_trap_drifter",
+    "과잉 도전자": "debt_trap_drifter",
+    "Debt-Trap Drifter": "debt_trap_drifter",
+    "현금흐름 없는 거품 투자자": "cashflow_blind_buyer",
+    "거품 투자자": "cashflow_blind_buyer",
+    "Cashflow-Blind Buyer": "cashflow_blind_buyer",
   };
   for (const [name, key] of Object.entries(PERSONA_KEY_MAP)) {
     if (nameLine.includes(name)) return key;
@@ -11674,7 +11688,7 @@ export function getPersonaKey(nameLine) {
   return null;
 }
 
-// 🆕 8 페르소나 메타데이터 (강점 / 약점 / 추천 행동 / 임팩트 키워드)
+// 🆕 12 페르소나 메타데이터 (기본 8 + 경고 4) (강점 / 약점 / 추천 행동 / 임팩트 키워드)
 //
 // 각 페르소나의 본질을 보여주는 고정 데이터.
 // PersonaCard에서 시각적으로 표시.
@@ -11854,6 +11868,96 @@ export const PERSONA_META = {
       "재무제표의 자산/부채 칸 채우기 시작",
     ],
   },
+
+  // ── ⚠️ 경고 4종 (2026-12-06 B안) ──
+  paralyzed_observer: {
+    icon: "🧊",
+    color: "#0284c7",
+    accentColor: "#0369a1",
+    gradient: "linear-gradient(135deg, #0284c720, #0369a115)",
+    isWarning: true,
+    keywords: ["관망", "회피", "결정 미루기", "현금 과다", "기회 상실"],
+    strengths: [
+      "위기 앞에서 현금으로 버티는 방어력",
+      "충동 매수 없이 신중하게 지켜보는 힘",
+    ],
+    weaknesses: [
+      "살 수 있는 좋은 기회를 2회 이상 눈앞에서 놓침",
+      "결정을 미루는 동안 인플레이션·기회비용이 쌓임",
+      "현금이 일하지 않아 자본 수입이 생기지 않음",
+    ],
+    nextActions: [
+      '"꼭 사시오" 카드는 무조건 매수',
+      "한 판에 매수 1건은 꼭 하기",
+      "패스할 때는 이유를 한 줄로 적기",
+    ],
+  },
+  impulsive_trader: {
+    icon: "🎰",
+    color: "#e11d48",
+    accentColor: "#be123c",
+    gradient: "linear-gradient(135deg, #e11d4820, #be123c15)",
+    isWarning: true,
+    keywords: ["충동 회전", "기준 없음", "잦은 매매", "단타", "분위기 추종"],
+    strengths: [
+      "기회가 보이면 바로 움직이는 실행력",
+      "변동성을 견디는 추진력",
+    ],
+    weaknesses: [
+      "매수 후 0~1턴 안에 되파는 결정이 2회 이상",
+      "결정 근거가 카드가 아니라 분위기·옆 사람",
+      "현실에서는 거래 비용·세금으로 조용히 새는 돈",
+    ],
+    nextActions: [
+      "매수 전 3가지 질문",
+      "매수 후 3턴 보유 규칙",
+      "매도는 미리 정한 숫자에만",
+    ],
+  },
+  debt_trap_drifter: {
+    icon: "💸",
+    color: "#b45309",
+    accentColor: "#92400e",
+    gradient: "linear-gradient(135deg, #b4530920, #92400e15)",
+    isWarning: true,
+    keywords: ["빚 함정", "추가 대출", "이자 누수", "과잉 도전", "현금흐름 악화"],
+    strengths: [
+      "큰 자산에 도전하는 추진력",
+      "빚을 활용해 규모를 키우려는 시도",
+    ],
+    weaknesses: [
+      "지출·위기로 추가 대출이 2회 이상 반복",
+      "월 현금흐름이 마이너스인 자산을 빚으로 매수",
+      "매달 이자만 늘고 자산은 늘지 않음",
+    ],
+    nextActions: [
+      "비상금 $1,000을 먼저 만들고 시작",
+      "대출은 '월 CF > 이자'인 자산에만",
+      "두댓 직후 대출 0회 목표",
+    ],
+  },
+  cashflow_blind_buyer: {
+    icon: "🫧",
+    color: "#a21caf",
+    accentColor: "#86198f",
+    gradient: "linear-gradient(135deg, #a21caf20, #86198f15)",
+    isWarning: true,
+    keywords: ["무수익 자산", "시세차익", "현금흐름 부재", "편중", "쥐경주 잔류"],
+    strengths: [
+      "자산을 사 모으는 실행력",
+      "가격 상승 가능성을 보는 눈",
+    ],
+    weaknesses: [
+      "현금흐름 0 이하 자산이 전체의 60% 이상",
+      "시세차익만 쫓아 팔아야만 현금이 됨",
+      "한 종목·한 매물에 몰려 위험이 큼",
+    ],
+    nextActions: [
+      "매수 전 '이 자산이 매달 얼마를 주나' 확인",
+      "P/E 1% 룰 적용",
+      "무수익 자산은 한 판에 1건까지만",
+    ],
+  },
 };
 
 // 🆕 PersonaCard 컴포넌트 - 프리미엄 페르소나 카드
@@ -11871,7 +11975,8 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
 
   const key = getPersonaKey(personaName);
   const meta = key ? PERSONA_META[key] : null;
-  const imageUrl = key ? `https://cashflow-coach.vercel.app/personas/${key}.png` : null;
+  // 경고 4종은 전용 캐릭터 이미지가 없다 — 이모지로 보여준다
+  const imageUrl = key && !meta?.isWarning ? `https://cashflow-coach.vercel.app/personas/${key}.png` : null;
 
   // 🆕 디버깅: 페르소나 매핑 결과 콘솔 로그
   if (typeof window !== "undefined") {

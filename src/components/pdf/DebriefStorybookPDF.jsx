@@ -365,6 +365,15 @@ const DCrown = ({ size = 28, color = C.gold, accent = C.terracotta }) => (
   </Svg>
 );
 
+const DWarning = ({ size = 28, color = C.danger, accent = C.terracotta }) => (
+  <Svg {...doodleProps(size)}>
+    <Polygon points="32,12 55,51 9,51" stroke={color} strokeWidth={2.2} fill={C.terracottaSoft} strokeLinejoin="round" />
+    <Line x1="32" y1="26" x2="32" y2="39" stroke={color} strokeWidth="2.6" strokeLinecap="round" />
+    <Circle cx="32" cy="45.2" r="1.9" fill={color} />
+    <Circle cx="52" cy="16" r="5.4" stroke={accent} strokeWidth="1.6" fill={C.goldSoft} />
+  </Svg>
+);
+
 const DDice = ({ size = 28, color = C.emerald, accent = C.terracotta }) => (
   <Svg {...doodleProps(size)}>
     <Rect x="14" y="14" width="36" height="36" rx="9" stroke={color} strokeWidth={2.2} fill={C.card} />
@@ -1406,11 +1415,11 @@ const PersonaEmptyPage = ({ playerName, pageNum, total }) => (
 
 const PersonaPage = ({ playerName, persona, pageNum, total }) => {
   const { personaInfo, evidence = [], diagnosis } = persona;
-  const { name, nameEn, classification } = personaInfo;
+  const { name, nameEn, classification, isWarning } = personaInfo;
 
   return (
-    <PageFrame label="재무 페르소나 1/2" pageNumber={pageNum} totalPages={total} playerName={playerName}>
-      <SectionHead kicker="PERSONA" title="당신의 재무 페르소나" doodle={<DCompass size={26} />} />
+    <PageFrame label={isWarning ? '재무 페르소나 1/2 · 주의 신호' : '재무 페르소나 1/2'} pageNumber={pageNum} totalPages={total} playerName={playerName}>
+      <SectionHead kicker="PERSONA" title="당신의 재무 페르소나" doodle={isWarning ? <DWarning size={26} /> : <DCompass size={26} />} />
 
       {/* 이름 카드 */}
       <View style={{ position: 'relative', marginBottom: 12 }}>
@@ -1433,7 +1442,16 @@ const PersonaPage = ({ playerName, persona, pageNum, total }) => {
             <Chip color={C.terracotta} bg={C.terracottaSoft} border={C.terracottaLine}>
               {classification}
             </Chip>
-            <DCrown size={18} color={C.goldLine} accent={C.terracottaLine} />
+            {isWarning && (
+              <Chip color={C.danger} bg={C.terracottaSoft} border={C.terracottaLine}>
+                주의 신호
+              </Chip>
+            )}
+            {isWarning ? (
+              <DWarning size={18} />
+            ) : (
+              <DCrown size={18} color={C.goldLine} accent={C.terracottaLine} />
+            )}
           </View>
         </View>
       </View>

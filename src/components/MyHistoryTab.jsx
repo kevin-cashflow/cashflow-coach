@@ -1994,10 +1994,10 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               points={trajectoryPoints}
               summary={trajectorySummary}
               title="내 성향 궤적"
-              subtitle={`${trajectoryPoints.length}판을 8대 성향 바운더리에 이어 그렸습니다 · X축 안정 → 도전 · Y축 저성취 → 고성취 · 점 크기 = 행동력`}
+              subtitle={`${trajectoryPoints.length}판을 성향 지도(기본 8 + 경고 4)에 이어 그렸습니다 · X축 안정 → 도전 · Y축 저성취 → 고성취 · 점 크기 = 행동력`}
               footer={
                 <div style={{ fontSize: 9, color: "var(--text-3b)", marginTop: 6, lineHeight: 1.5 }}>
-                  과거 기록도 지금 기준으로 다시 진단합니다. 점이 8개 성향 바운더리 안에서 움직이며, 영역이 바뀌면 성향도 바뀐 것입니다.
+                  과거 기록도 지금 기준으로 다시 진단합니다. 점이 성향 바운더리 안에서 움직이며, 영역이 바뀌면 성향도 바뀐 것입니다. 경고 성향은 붉은 링으로 표시됩니다.
                 </div>
               }
             />

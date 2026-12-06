@@ -3,9 +3,13 @@
  * test-multillm-badges.mjs — 2026-12-06 배포 전 단위 테스트
  *
  *  ① 2단 파이프라인 분기(무료/상세/프리미엄)와 프롬프트 조립
- *  ② 8대 성향 배지 '고안정 / 저안정' ↔ 지도 X좌표 (2026-12-06 15시 배지 정정 후 상태)
- *     — 2026-12-06 15시, 지도 좌표·축 라벨은 그대로 두고 어긋나 있던 4종의 배지만
- *       지도 위치에 맞게 고쳤다. 이제 8종 전부 배지와 지도 X좌표가 일치해야 한다(반대 0건).
+ *  ② 12종 성향(기본 8 + 경고 4) 메타·배지·지도 바운더리
+ *     — 2026-12-06 케빈 님 B안: 기본 8종 + 경고 4종. 경고 4종은 지도 칸을 늘리지 않고
+ *       가까운 바운더리 안에 찍힌다(8칸 면적 10000 그대로). 12종 전부 배지와 지도 축이 일치.
+ *  ③ 12종 성향별 실제 게임 로그 시나리오가 각 기대 성향으로 분기되는지
+ *  ④ 두 경계 쌍(저축가 vs 관망자 / 도전가 vs 경고 3종)이 서로 다른 결과로 갈리는지
+ *  ⑤ 케빈 님 추가 지시 3케이스 — 여유 있는 레버리지 vs 무리한 빚,
+ *     저금리 상환 후 고금리 대출, 주식 1,000주 풀매수
  *
  * Next.js/JSX 없이 돌도록, 프롬프트·순수 모듈만 .tmp/ 에 .mjs 사본을 만들어 가져온다.
  * 실행: node scripts/test-multillm-badges.mjs
@@ -153,12 +157,12 @@ check("프리미엄 2단계도 1단계 분석 사용", premiumWriter.includes(an
 const noAnalysis = prompts.buildPaidUserPrompt({ ...guess, tier: 1, analysisContext: "" });
 check("1단계 분석이 없어도 프롬프트가 깨지지 않음", noAnalysis.includes("게임 로그") && !noAnalysis.includes("1단계 분석 (게임 로그에서"));
 
+
 /* ────────────────────────────────────────────────
-   ④ 8대 성향 배지(고안정 / 저안정) ↔ 지도 X좌표
-      — 2026-12-06 15시, 지도 좌표·축 라벨은 그대로 두고 어긋나 있던 배지 4종만 고쳤다.
-        판정 기준: 8종 전부 배지와 지도 X좌표가 일치(반대 0건).
+   ④ 12종 성향 메타 · 배지 · 지도 바운더리
+      — 기본 8종이 8칸을 그대로 덮고(면적 10000), 경고 4종은 그 안에 찍힌다.
    ──────────────────────────────────────────────── */
-console.log("\n[4] 배지 '고안정 / 저안정' ↔ 지도 X좌표 (8종 전부 일치)");
+console.log("\n[4] 12종 성향 메타 · 배지 · 지도 바운더리");
 
 const BADGE_KEEP = "고안정";
 const BADGE_MOVE = "저안정";
@@ -166,47 +170,58 @@ const badgeOf = (p) => String(p.classification || "").split("/").map((s) => s.tr
 const achievementOf = (p) => String(p.classification || "").split("/").map((s) => s.trim())[0] || "";
 const isChallengeSide = (p) => (p.map.x0 + p.map.x1) / 2 >= 50;
 const rows = Object.values(personas.PERSONAS);
-check("성향 8종", rows.length === 8, String(rows.length));
+const zones = personas.PERSONA_MAP_ZONES;
+const warnings = rows.filter((p) => p.isWarning);
+
+check("성향 12종 (기본 8 + 경고 4)", rows.length === 12, String(rows.length));
+check("기본 8종은 지도 존 8개와 같다", zones.length === 8 && rows.filter((p) => !p.isWarning).length === 8);
+check("경고 4종 표시", warnings.length === 4 && personas.PERSONA_LIST.length === 12, String(warnings.length));
 
 for (const p of rows) {
   const badge = badgeOf(p);
   check(`${p.name}: 배지 ${badge || "(없음)"} (X ${p.map.x0}~${p.map.x1})`, badge === BADGE_KEEP || badge === BADGE_MOVE);
 }
 
-const keepCount = rows.filter((p) => badgeOf(p) === BADGE_KEEP).length;
-const moveCount = rows.filter((p) => badgeOf(p) === BADGE_MOVE).length;
-check("고안정 4명 · 저안정 4명", keepCount === 4 && moveCount === 4, `${keepCount}/${moveCount}`);
+const keepCount = rows.filter((p) => !p.isWarning && badgeOf(p) === BADGE_KEEP).length;
+const moveCount = rows.filter((p) => !p.isWarning && badgeOf(p) === BADGE_MOVE).length;
+check("기본 8종 고안정 4명 · 저안정 4명", keepCount === 4 && moveCount === 4, `${keepCount}/${moveCount}`);
 
-// 지도 좌표 자체가 8명을 겹치지 않게 덮는지
-const area = rows.reduce((sum, p) => sum + (p.map.x1 - p.map.x0) * (p.map.y1 - p.map.y0), 0);
+// 지도 좌표 자체가 8명을 겹치지 않게 덮는지 (경고 4종은 여기에 포함하지 않는다)
+const area = zones.reduce((sum, p) => sum + (p.map.x1 - p.map.x0) * (p.map.y1 - p.map.y0), 0);
 check("바운더리 면적 10000 (겹침·빈틈 없음)", Math.round(area) === 10000, String(Math.round(area)));
 
-// ① 배지(가운데 값) ↔ 지도 X좌표 — 반대 0건
+// ① 배지(가운데 값) ↔ 지도 X좌표 — 12종 반대 0건
 const xMismatch = rows
   .filter((p) => (badgeOf(p) === BADGE_MOVE) !== isChallengeSide(p))
   .map((p) => `${p.name}(${p.key})`);
-check(
-  "8종 전부 배지와 지도 X좌표가 일치 (반대 0건)",
-  xMismatch.length === 0,
-  xMismatch.length ? `반대 ${xMismatch.length}건: ${xMismatch.join(", ")}` : "반대 0건"
-);
+check("12종 전부 배지와 지도 X좌표가 일치 (반대 0건)", xMismatch.length === 0, xMismatch.join(", "));
 
-// ② 성취 배지(첫 값) ↔ 지도 Y좌표 — 반대 0건 (같이 검사해 둔다)
+// ② 성취 배지(첫 값) ↔ 지도 Y좌표 — 12종 반대 0건
 const yMismatch = rows
   .filter((p) => (achievementOf(p) === "고성취") !== (p.map.y0 >= 50))
   .map((p) => `${p.name}(${p.key})`);
-check(
-  "8종 전부 성취 배지와 지도 Y좌표가 일치 (반대 0건)",
-  yMismatch.length === 0,
-  yMismatch.length ? `반대 ${yMismatch.length}건: ${yMismatch.join(", ")}` : "반대 0건"
-);
+check("12종 전부 성취 배지와 지도 Y좌표가 일치 (반대 0건)", yMismatch.length === 0, yMismatch.join(", "));
 
-// ③ 이번에 고친 4종의 값 고정 (케빈 님 확정안)
+// ③ 경고 4종은 자기 zone 이 지도 8칸 안에 있고, 좌표도 그 칸과 같다
+for (const p of warnings) {
+  const zone = zones.find((z) => z.key === p.zone);
+  check(
+    `${p.name}: 지도 칸 ${p.zone} 안에 찍힘`,
+    !!zone && zone.map.x0 === p.map.x0 && zone.map.x1 === p.map.x1 && zone.map.y0 === p.map.y0 && zone.map.y1 === p.map.y1
+  );
+  check(`${p.name}: classification 이 '저성취 / ... '`, achievementOf(p) === "저성취", p.classification);
+}
+
+// ④ 확정된 성향 값 고정
 const PINNED = {
   DILIGENT_SAVER: "저성취 / 고안정 / 거의 안 함",
   ANXIOUS_ACHIEVER: "고성취 / 고안정 / 적극",
   OPTIMISTIC_EXPLORER: "저성취 / 저안정 / 적극",
   STRATEGIC_BUILDER: "고성취 / 저안정 / 큰 한방",
+  PARALYZED_OBSERVER: "저성취 / 고안정 / 회피",
+  IMPULSIVE_TRADER: "저성취 / 저안정 / 충동 회전",
+  DEBT_TRAP_DRIFTER: "저성취 / 저안정 / 빚 함정",
+  CASHFLOW_BLIND_BUYER: "저성취 / 저안정 / 현금흐름 부재",
 };
 for (const [key, want] of Object.entries(PINNED)) {
   check(
@@ -216,24 +231,7 @@ for (const [key, want] of Object.entries(PINNED)) {
   );
 }
 
-// ④ 나머지 4종과 지도 좌표는 손대지 않았는지
-const UNTOUCHED = {
-  MASTER_ARCHITECT: ["고성취 / 고안정 / 적극", 30, 50],
-  SENSITIVE_CHALLENGER: ["저성취 / 저안정 / 적극", 75, 100],
-  ACTIVE_RISK_TAKER: ["고성취 / 저안정 / 매우 적극", 75, 100],
-  SAFE_HAVEN_KEEPER: ["저성취 / 고안정 / 거의 안 함", 25, 50],
-  OPTIMISTIC_EXPLORER: [PINNED.OPTIMISTIC_EXPLORER, 50, 75],
-  ANXIOUS_ACHIEVER: [PINNED.ANXIOUS_ACHIEVER, 0, 30],
-  STRATEGIC_BUILDER: [PINNED.STRATEGIC_BUILDER, 50, 75],
-  DILIGENT_SAVER: [PINNED.DILIGENT_SAVER, 0, 25],
-};
-for (const [key, [want, x0, x1]] of Object.entries(UNTOUCHED)) {
-  const p = personas.PERSONAS[key];
-  check(`${p.name}: 지도 X ${x0}~${x1} 그대로`, p.map.x0 === x0 && p.map.x1 === x1, `${p.map.x0}~${p.map.x1}`);
-  check(`${p.name}: classification '${want}'`, p.classification === want, p.classification);
-}
-
-// 라벨 복원 확인 — 화면·PDF·프롬프트 소스 전체
+// ⑤ 소스 표기 확인
 const srcFiles = [
   "src/components/pdf/personaDiagnosis.js",
   "src/components/pdf/DebriefStorybookPDF.jsx",
@@ -245,13 +243,261 @@ const srcFiles = [
 const srcAll = srcFiles.map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n");
 check("A안 배지 '지키는 형'이 소스에 남아 있지 않음", !srcAll.includes("지키는 형") && !srcAll.includes("움직이는 형"));
 check("지도 가로축 라벨이 '안정 → 도전'", fs.readFileSync(path.join(ROOT, "src/components/PersonaQuadrant.jsx"), "utf8").includes("안정 → 도전"));
-check("카드 부제가 'X축 안정 → 도전'", (srcAll.match(/X축 안정 → 도전/g) || []).length >= 3, String((srcAll.match(/X축 안정 → 도전/g) || []).length));
 check("PDF 칩은 classification을 그대로 씀", fs.readFileSync(path.join(ROOT, "src/components/pdf/DebriefStorybookPDF.jsx"), "utf8").includes("{classification}"));
+check("PDF는 경고 성향에 '주의 신호' 칩을 붙인다", fs.readFileSync(path.join(ROOT, "src/components/pdf/DebriefStorybookPDF.jsx"), "utf8").includes("주의 신호"));
+check("지도는 경고 점에 경고 링(isWarning)을 그린다", fs.readFileSync(path.join(ROOT, "src/components/PersonaQuadrant.jsx"), "utf8").includes("p.isWarning"));
 
-// 미리보기 화면도 '반대 0건' 기준으로 바뀌었는지
+// 미리보기 화면도 12종 기준으로 바뀌었는지
 const previewSrc = fs.readFileSync(path.join(ROOT, "src/app/preview/persona/page.jsx"), "utf8");
 check("미리보기에 '배지와 위치가 반대' 문구가 남아 있지 않음", !previewSrc.includes("배지와 위치가 반대"));
 check("미리보기는 배지↔지도 일치 개수를 보여줌", previewSrc.includes("badgeMatchesMapLedger") && previewSrc.includes("일치"));
+check("미리보기는 12종 성향을 모두 보여줌", previewSrc.includes("PERSONA_LIST") && previewSrc.includes("12대 성향"));
+
+/* ────────────────────────────────────────────────
+   ⑤ 12종 성향별 실제 게임 로그 시나리오
+      — 각 시나리오가 기대 성향으로 정확히 분기되는지
+   ──────────────────────────────────────────────── */
+console.log("\n[5] 12종 성향 시나리오 분기");
+
+const buy = (turn, name, cf, down, extra = {}) => ({
+  turn, cellType: "OPPORTUNITY", action: "buy",
+  card: { sub: name, cf: `+$${cf}`, down: `$${down}`, ...(extra.card || {}) },
+  _buyCost: down, _cf: cf, _loan: extra.loan || 0,
+  _assetType: extra.type || "부동산", _assetName: name,
+});
+const stockBuy = (turn, name, shares, price) => ({
+  turn, cellType: "OPPORTUNITY", action: "buy",
+  card: { sub: name, price: `$${price}`, cf: "$0" },
+  shares, _shares: shares, _stockPrice: price, _buyCost: shares * price, _cf: 0,
+  _assetType: "주식", _assetName: name,
+});
+const goodPass = (turn) => ({
+  turn, cellType: "OPPORTUNITY", action: "pass",
+  card: { sub: "주택 방3/욕실2", special: "좋은 매물", down: "$2K", cf: "+$220", roi: "132%", desc: "좋은 매물이다!! 꼭 사시오! 132% ROI" },
+});
+const passCard = (turn, name = "콘도") => ({ turn, cellType: "OPPORTUNITY", action: "pass", card: { sub: name } });
+const sellTurn = (turn, name, cf = 100) => ({
+  turn, cellType: "MARKET", action: "sell",
+  card: { sub: name }, _sellPrice: 30000, _assetLoan: 0, _assetCF: cf,
+});
+const payday = (turn, amount = 2000) => ({ turn, cellType: "PAYDAY", action: null, _payAmount: amount });
+const doodad = (turn, amount = 500) => ({ turn, cellType: "DOODAD", action: null, _amount: amount });
+const extraLoan = (turn, amount = 2000) => ({ turn, cellType: "EXTRA_LOAN", action: null, _loanAction: "borrow", _loanAmount: amount });
+const debtRepay = (turn) => ({ turn, cellType: "DEBT_REPAY", action: null, _debtType: "homeMortgage", _principal: 3000, _payment: 300 });
+const base = (over = {}) => ({
+  escaped: false, escapeTurn: null, passiveIncome: 300, totalExpense: 2000,
+  startSalary: 3000, totalAssets: 30000, totalDebt: 5000, cash: 5000, assets: [],
+  ...over,
+});
+
+const SCENARIOS = {
+  MASTER_ARCHITECT: [[
+    buy(2, "2가구 주택", 320, 8000), buy(4, "PC 게임방", 500, 15000, { type: "사업체" }),
+    buy(6, "주택 방3/욕실2", 220, 2000), buy(8, "땅 4에이커", 180, 10000, { type: "땅" }),
+    buy(10, "주식 XYZ", 0, 3000, { type: "주식" }), payday(12), payday(16),
+  ], base({
+    escaped: true, escapeTurn: 16, passiveIncome: 2500, totalAssets: 120000, totalDebt: 20000, cash: 8000,
+    assets: [
+      { cf: 320, downPay: 8000, type: "부동산" }, { cf: 500, downPay: 15000, type: "사업체" },
+      { cf: 220, downPay: 2000, type: "부동산" }, { cf: 180, downPay: 10000, type: "땅" },
+    ],
+  })],
+  ANXIOUS_ACHIEVER: [[
+    buy(2, "콘도", 200, 5000), passCard(3, "콘도"), buy(4, "콘도", 200, 5000), passCard(5, "콘도"),
+    buy(6, "세탁소", 400, 12000, { type: "사업체" }), sellTurn(7, "세탁소", 400),
+    buy(8, "주택 3/2", 120, 3000), buy(10, "콘도", 200, 4000), doodad(11), payday(13), payday(15), payday(18),
+  ], base({
+    escaped: true, escapeTurn: 16, passiveIncome: 2800, totalAssets: 100000, totalDebt: 20000, cash: 3000,
+    assets: [
+      { cf: 200, downPay: 5000 }, { cf: 200, downPay: 5000 }, { cf: 120, downPay: 3000 }, { cf: 200, downPay: 4000 },
+    ],
+  })],
+  OPTIMISTIC_EXPLORER: [[
+    buy(3, "콘도", 160, 5000), buy(5, "주택 3/2", 120, 3000), passCard(7, "사업체"),
+    buy(9, "소형 상가", 200, 6000), passCard(13, "땅"), payday(11), payday(16),
+  ], base({
+    passiveIncome: 480, totalAssets: 45000, totalDebt: 6000, cash: 3000,
+    assets: [{ cf: 160, downPay: 5000 }, { cf: 120, downPay: 3000 }, { cf: 200, downPay: 6000 }],
+  })],
+  SENSITIVE_CHALLENGER: [[
+    buy(2, "주택 3/2", 120, 3000), buy(4, "PC 게임방", 450, 15000, { type: "사업체" }),
+    passCard(6, "콘도"), buy(8, "콘도", 0, 9000), sellTurn(11, "주택 3/2", 120), doodad(12), payday(13), payday(17),
+  ], base({
+    passiveIncome: 570, totalAssets: 80000, totalDebt: 56000, cash: 1000,
+    assets: [{ cf: 450, downPay: 15000 }, { cf: 0, downPay: 4000, type: "주식" }],
+  })],
+  STRATEGIC_BUILDER: [[
+    buy(4, "8가구 주택", 1600, 40000, { loan: 160000 }), buy(9, "세탁소", 500, 25000, { type: "사업체" }),
+    payday(13), payday(18),
+  ], base({
+    escaped: true, escapeTurn: 18, passiveIncome: 2100, totalAssets: 260000, totalDebt: 160000, cash: 9000,
+    assets: [{ cf: 1600, downPay: 40000 }, { cf: 500, downPay: 25000 }],
+  })],
+  ACTIVE_RISK_TAKER: [[
+    buy(2, "콘도", 200, 5000), buy(3, "주택 3/2", 120, 3000), buy(6, "사업체", 500, 15000),
+    buy(7, "2가구 주택", 320, 8000), sellTurn(10, "콘도", 200), sellTurn(11, "주택 3/2", 120), payday(13), payday(16),
+  ], base({
+    escaped: true, escapeTurn: 16, passiveIncome: 1800, totalAssets: 120000, totalDebt: 20000, cash: 12000,
+    assets: [{ cf: 500, downPay: 15000 }, { cf: 320, downPay: 8000 }],
+  })],
+  SAFE_HAVEN_KEEPER: [[
+    buy(4, "주택 3/2", 120, 3000), passCard(7, "사업체"), passCard(11, "콘도"), payday(9), payday(14), payday(18),
+  ], base({
+    passiveIncome: 120, totalAssets: 15000, totalDebt: 2000, cash: 9000,
+    assets: [{ cf: 120, downPay: 3000, type: "부동산" }],
+  })],
+  DILIGENT_SAVER: [[
+    passCard(3), passCard(6), passCard(9), payday(5), payday(10), payday(15), payday(19),
+  ], base({ passiveIncome: 0, totalAssets: 0, totalDebt: 0, cash: 18000, assets: [] })],
+  PARALYZED_OBSERVER: [[
+    goodPass(3), passCard(5), goodPass(7), passCard(9), payday(4), payday(8), payday(12), payday(16),
+  ], base({ passiveIncome: 0, totalAssets: 0, totalDebt: 0, cash: 14000, assets: [] })],
+  IMPULSIVE_TRADER: [[
+    buy(3, "콘도", 200, 5000), sellTurn(4, "콘도", 200), buy(6, "주택 3/2", 120, 3000), sellTurn(7, "주택 3/2", 120),
+    payday(9), payday(12), payday(15),
+  ], base({ passiveIncome: 0, totalAssets: 5000, totalDebt: 0, cash: 4000, assets: [] })],
+  DEBT_TRAP_DRIFTER: [[
+    buy(2, "콘도", 150, 5000), doodad(4), extraLoan(5, 2000), doodad(8), extraLoan(9, 3000),
+    payday(11), payday(14), payday(17),
+  ], base({
+    passiveIncome: 150, totalAssets: 20000, totalDebt: 8000, cash: 500,
+    assets: [{ cf: 150, downPay: 5000 }],
+  })],
+  CASHFLOW_BLIND_BUYER: [[
+    stockBuy(2, "테슬라", 20, 300), stockBuy(5, "애플", 30, 200), stockBuy(8, "비트코인", 5, 1000),
+    passCard(10), payday(11), payday(14), payday(17),
+  ], base({
+    passiveIncome: 0, totalAssets: 20000, totalDebt: 0, cash: 2000,
+    assets: [{ cf: 0, downPay: 6000, type: "주식" }, { cf: 0, downPay: 6000, type: "주식" }, { cf: 0, downPay: 5000, type: "주식" }],
+  })],
+};
+
+const diagnosed = {};
+for (const [want, [turnLog, gameData]] of Object.entries(SCENARIOS)) {
+  const d = personas.diagnosePersona(turnLog, gameData);
+  diagnosed[want] = { d, turnLog, gameData };
+  check(
+    `${want} 시나리오 → ${want}`,
+    d.persona === want,
+    `실제 ${d.persona} (A=${d.scores.A} S=${d.scores.S} act=${d.scores.activity})`
+  );
+}
+
+/* ────────────────────────────────────────────────
+   ⑥ 두 경계 쌍이 서로 다른 결과로 갈리는지
+      A) 🐷 성실한 저축가  vs  🧊 현금만 쥐고 망설이는 관망자
+      B) 🌱 성장이 필요한 도전가  vs  🎰 단타 / 💸 빚 늪 / 🫧 거품
+   ──────────────────────────────────────────────── */
+console.log("\n[6] 경계 쌍 분리 (저축가 vs 관망자 · 도전가 vs 경고 3종)");
+
+// A) 같은 판, '살 수 있는 좋은 기회'를 2번 놓쳤는지만 다르다.
+const missesLog = [goodPass(3), goodPass(7), passCard(5), passCard(9), payday(4), payday(8), payday(12)];
+const savesLog = [passCard(3), passCard(7), passCard(5), passCard(9), payday(4), payday(8), payday(12)];
+const cashRich = base({ passiveIncome: 0, totalAssets: 0, totalDebt: 0, cash: 14000, assets: [] });
+const dObserve = personas.diagnosePersona(missesLog, cashRich);
+const dSave = personas.diagnosePersona(savesLog, cashRich);
+check("좋은 기회 2회 포기 + 현금 충분 → 🧊 관망자", dObserve.persona === "PARALYZED_OBSERVER", dObserve.persona);
+check("같은 판에서 기회를 놓치지 않음 → 🐷 성실한 저축가", dSave.persona === "DILIGENT_SAVER", dSave.persona);
+check("관망자와 저축가가 서로 다르다", dObserve.persona !== dSave.persona);
+check("관망자 판정 근거: missedGoodDealCount>=2", dObserve.metrics.missedGoodDealCount >= 2, String(dObserve.metrics.missedGoodDealCount));
+check("저축가 판정 근거: missedGoodDealCount<2", dSave.metrics.missedGoodDealCount < 2, String(dSave.metrics.missedGoodDealCount));
+
+// B) 도전가는 결함 임계치에 안 걸린 저성취 도전자만 남는다.
+const challenger = diagnosed.SENSITIVE_CHALLENGER.d;
+check("🌱 도전가: 충동매도 2회 미만", challenger.metrics.impulsiveTradeCount < 2, String(challenger.metrics.impulsiveTradeCount));
+check("🌱 도전가: 나쁜 빚·추가대출 경고 없음", challenger.metrics.badDebtCount === 0 && challenger.metrics.extraLoanBorrowCount === 0);
+check("🌱 도전가: 무수익 자산 60% 미만", challenger.metrics.zeroCashflowRatio < 0.6, String(challenger.metrics.zeroCashflowRatio));
+check("🌱 도전가: 과감한 도전(challenge>=50)", challenger.scores.challenge >= 50, String(challenger.scores.challenge));
+const warningKeys = ["IMPULSIVE_TRADER", "DEBT_TRAP_DRIFTER", "CASHFLOW_BLIND_BUYER"];
+for (const key of warningKeys) {
+  check(`🌱 도전가 ≠ ${key}`, diagnosticallyDifferent(challenger.persona, diagnosed[key].d.persona), `${challenger.persona} / ${diagnosed[key].d.persona}`);
+}
+function diagnosticallyDifferent(a, b) {
+  return a !== b;
+}
+
+/* ────────────────────────────────────────────────
+   ⑦ 케빈 님 추가 지시 3케이스
+      ① 여유 있는 레버리지 vs 무리한 빚 (postDebtCashflowMargin/Buffer)
+      ② 저금리 부채 상환 뒤 고금리 추가대출 (inefficientDebtOrderCount)
+      ③ 주식 1,000주 풀매수 (stockQuantityRatio)
+   ──────────────────────────────────────────────── */
+console.log("\n[7] 케빈 님 추가 지시 3케이스");
+
+// ① 같은 레버리지 로그, 월 여유와 현금 버퍼만 다르다.
+const leverageLog = [
+  buy(2, "8가구 주택", 250, 20000, { loan: 100000 }), extraLoan(4, 3000), payday(8), payday(12),
+];
+const leverageAssets = [{ cf: 250, downPay: 20000, type: "부동산" }];
+const comfort = base({ passiveIncome: 2600, totalExpense: 2000, totalAssets: 120000, totalDebt: 50000, cash: 6000, assets: leverageAssets });
+const thin = base({ passiveIncome: 300, totalExpense: 2000, totalAssets: 120000, totalDebt: 50000, cash: 200, assets: leverageAssets });
+const dComfort = personas.diagnosePersona(leverageLog, comfort);
+const dThin = personas.diagnosePersona(leverageLog, thin);
+check("① 여유 있는 레버리지 → 빚 늪 아님", dComfort.persona !== "DEBT_TRAP_DRIFTER", dComfort.persona);
+check("① 무리한 빚(여유 없음) → 💸 빚에 쫓기는 과잉 도전자", dThin.persona === "DEBT_TRAP_DRIFTER", dThin.persona);
+check("① 여유 있는 쪽 margin>0 · buffer>=1", dComfort.metrics.postDebtCashflowMargin > 0 && dComfort.metrics.postDebtCashBuffer >= 1,
+  `${dComfort.metrics.postDebtCashflowMargin.toFixed(2)} / ${dComfort.metrics.postDebtCashBuffer.toFixed(2)}`);
+check("① 무리한 쪽 margin<0 · buffer<0.25", dThin.metrics.postDebtCashflowMargin < 0 && dThin.metrics.postDebtCashBuffer < 0.25,
+  `${dThin.metrics.postDebtCashflowMargin.toFixed(2)} / ${dThin.metrics.postDebtCashBuffer.toFixed(2)}`);
+
+// ② 저금리 기본 부채 상환(DEBT_REPAY) 뒤 고금리 추가대출(EXTRA_LOAN)
+const repayLog = [debtRepay(3), buy(6, "8가구 주택", 250, 20000, { loan: 100000 }), extraLoan(8, 3000), payday(11), payday(15)];
+const noRepayLog = [passCard(3, "휴식"), buy(6, "8가구 주택", 250, 20000, { loan: 100000 }), extraLoan(8, 3000), payday(11), payday(15)];
+const dRepay = personas.diagnosePersona(repayLog, thin);
+const dNoRepay = personas.diagnosePersona(noRepayLog, thin);
+check("② 상환 후 추가대출 패턴 탐지 = 1", dRepay.metrics.inefficientDebtOrderCount === 1 && dRepay.metrics.repayThenExtraLoan === true,
+  String(dRepay.metrics.inefficientDebtOrderCount));
+check("② 패턴이 없으면 0", dNoRepay.metrics.inefficientDebtOrderCount === 0 && dNoRepay.metrics.repayThenExtraLoan === false);
+check("② 패턴이 있으면 안정성 점수가 더 낮다", dRepay.scores.S < dNoRepay.scores.S, `${dRepay.scores.S} < ${dNoRepay.scores.S}`);
+check("② 여유 없는 상환 후 고금리 대출 → 💸 빚 늪", dRepay.persona === "DEBT_TRAP_DRIFTER", dRepay.persona);
+check("② 근거 문장이 evidence에 들어감", personas.generatePersonaInsight(dRepay, "테스트").evidence.some((e) => e.includes("고금리 추가대출")));
+
+// ③ 주식 1,000주 풀매수
+const stock1000Log = [stockBuy(2, "테슬라", 1000, 10), stockBuy(5, "애플", 200, 20), payday(8), payday(12)];
+const stock1000Gd = base({
+  passiveIncome: 0, totalExpense: 2000, totalAssets: 14000, totalDebt: 0, cash: 500,
+  assets: [{ cf: 0, downPay: 10000, type: "주식" }, { cf: 0, downPay: 4000, type: "주식" }],
+});
+const dStock = personas.diagnosePersona(stock1000Log, stock1000Gd);
+check("③ 1,000주 풀매수 → stockQuantityRatio 1.0", dStock.metrics.stockQuantityRatio === 1, String(dStock.metrics.stockQuantityRatio));
+check("③ 최대 매수 수량 1,000주 기록", dStock.metrics.maxStockShares === 1000, String(dStock.metrics.maxStockShares));
+check("③ 주식 대담성 AGGRESSIVE", dStock.metrics.stockBoldness.level === "AGGRESSIVE", dStock.metrics.stockBoldness.level);
+check("③ 현금 대비 주식 투입 비중 100%", dStock.metrics.stockCashShare === 1, String(dStock.metrics.stockCashShare));
+check("③ 1,000주 풀매수는 🫧 거품 투자자로 판정", dStock.persona === "CASHFLOW_BLIND_BUYER", dStock.persona);
+
+// ③-2 같은 로그에서 10주만 샀다면 수량 비중·도전성이 낮다
+const stockSmallLog = [stockBuy(2, "테슬라", 10, 10), stockBuy(5, "애플", 20, 20), payday(8), payday(12)];
+const dStockSmall = personas.diagnosePersona(stockSmallLog, stock1000Gd);
+check("③ 수량 비중: 1,000주 > 10주", dStock.metrics.stockQuantityRatio > dStockSmall.metrics.stockQuantityRatio,
+  `${dStock.metrics.stockQuantityRatio} > ${dStockSmall.metrics.stockQuantityRatio}`);
+check("③ 도전성: 1,000주 판이 더 높다", dStock.scores.challenge >= dStockSmall.scores.challenge,
+  `${dStock.scores.challenge} >= ${dStockSmall.scores.challenge}`);
+
+// 지표 헬퍼
+check("parseMoney '$2K' = 2000", personas.parseMoney("$2K") === 2000, String(personas.parseMoney("$2K")));
+check("parseMoney '+$220' = 220", personas.parseMoney("+$220") === 220, String(personas.parseMoney("+$220")));
+check("parseMoney '-$150' = -150", personas.parseMoney("-$150") === -150, String(personas.parseMoney("-$150")));
+check("parseMoney '35,000' = 35000", personas.parseMoney("35,000") === 35000, String(personas.parseMoney("35,000")));
+const cashAt = personas.cashTimeline([payday(1, 1000)], 5000);
+check("cashTimeline: 마지막 현금에서 거슬러 복원", cashAt(0) === 4000 && cashAt(1) === 5000, `${cashAt(0)} / ${cashAt(1)}`);
+
+/* ────────────────────────────────────────────────
+   ⑧ 12종 성향 메시지 생성 (진단·의미·다음 시도)
+   ──────────────────────────────────────────────── */
+console.log("\n[8] 12종 성향 메시지 생성");
+
+for (const [want, { d }] of Object.entries(diagnosed)) {
+  const insight = personas.generatePersonaInsight(d, "테스트");
+  const ok =
+    insight.persona === want &&
+    typeof insight.diagnosis === "string" && insight.diagnosis.length > 50 &&
+    typeof insight.meaning === "string" && insight.meaning.length > 50 &&
+    typeof insight.nextStep === "string" && insight.nextStep.length > 50 &&
+    insight.evidence.length > 0;
+  check(`${want}: 메시지 3종·근거 생성`, ok, `persona=${insight.persona} len=${insight.diagnosis.length}/${insight.meaning.length}/${insight.nextStep.length}`);
+}
+const warnInsight = personas.generatePersonaInsight(diagnosed.DEBT_TRAP_DRIFTER.d, "테스트");
+check("경고 성향 근거는 경고 신호를 앞에 둔다", warnInsight.evidence[0].includes("추가 대출") || warnInsight.evidence[0].includes("현금이 있었는데"), warnInsight.evidence[0]);
 
 console.log(`\n결과: ${pass} 통과 · ${failures.length} 실패`);
 if (failures.length) {

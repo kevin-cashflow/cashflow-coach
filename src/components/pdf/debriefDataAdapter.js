@@ -171,7 +171,7 @@ export const adaptGameToStorybook = (game) => {
 
   const comparison = buildComparison(turnLog, metrics.totalAsset);
 
-  // 8 페르소나 진단
+  // 12 페르소나 진단 (기본 8 + 경고 4)
   let persona = null;
   try {
     // game 객체에서 페르소나 진단에 필요한 데이터 구성
@@ -208,7 +208,7 @@ export const adaptGameToStorybook = (game) => {
     metrics,
     phases,
     comparison,
-    persona,  // 8 페르소나 진단 결과 (null 허용)
+    persona,  // 12 페르소나 진단 (기본 8 + 경고 4) 결과 (null 허용)
     // 🆕 AI 코칭(총평) 텍스트 — 있으면 리포트에 한두 페이지로 들어간다
     coaching: game.coaching || null,
     // 🆕 6 Levels 진단값(앱에서 계산한 값) — 있으면 그대로 사용

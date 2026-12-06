@@ -19,7 +19,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Doodle, INK } from "./Drawings";
-import { PERSONA_MAP_ZONES, personaMapPosition } from "./pdf/personaDiagnosis";
+import { PERSONAS, PERSONA_MAP_ZONES, personaMapPosition, zoneKeyOf } from "./pdf/personaDiagnosis";
 
 /* ── 8대 성향 바운더리 (좌표는 personaDiagnosis.PERSONAS.map 이 원본) ── */
 const ZONE_LABEL = {
@@ -122,6 +122,11 @@ const PERSONA_ICON = {
   ACTIVE_RISK_TAKER: "fire",
   SAFE_HAVEN_KEEPER: "bank",
   DILIGENT_SAVER: "piggy",
+  // ⚠️ 경고 4종
+  PARALYZED_OBSERVER: "hourglass",
+  IMPULSIVE_TRADER: "refresh",
+  DEBT_TRAP_DRIFTER: "warning",
+  CASHFLOW_BLIND_BUYER: "chart-up",
 };
 
 const personaIconOf = (p) =>
@@ -227,7 +232,7 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
       p.map && Number.isFinite(p.map.x) && Number.isFinite(p.map.y)
         ? { x: p.map.x, y: p.map.y }
         : personaMapPosition(p.personaKey, { A: p.A, S: p.S, challenge: challengeOf(p) });
-    const zone = PERSONA_MAP_ZONES.find((z) => z.key === (p.personaKey || ""))?.map || null;
+    const zone = PERSONA_MAP_ZONES.find((z) => z.key === zoneKeyOf(p.personaKey || ""))?.map || null;
     const bounds = zone
       ? { x0: zone.x0 + 1.4, x1: zone.x1 - 1.4, y0: zone.y0 + 10, y1: zone.y1 - 10 }
       : { x0: 2, x1: 98, y0: 2, y1: 98 };
@@ -462,7 +467,7 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
             key={`pt-${i}`}
             role="button"
             tabIndex={0}
-            aria-label={`${p.roundLabel} ${p.personaName} · 성취 ${p.A} · 도전 ${challengeOf(p)}`}
+            aria-label={`${p.roundLabel} ${p.personaName}${p.isWarning ? " (주의 신호)" : ""} · 성취 ${p.A} · 도전 ${challengeOf(p)}`}
             onClick={(e) => {
               e.stopPropagation();
               setActiveIdx((prev) => (prev === i ? null : i));
@@ -477,6 +482,18 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
             style={{ cursor: "pointer", outline: "none" }}
           >
             {isLast && <circle cx={p.x} cy={p.y} r={r + 5.2} fill={p.color} opacity="0.12" />}
+            {p.isWarning && (
+              <circle
+                cx={p.x}
+                cy={p.y}
+                r={r + 3.8}
+                fill="none"
+                stroke="#B5553F"
+                strokeWidth="1.15"
+                strokeDasharray="2.2 1.9"
+                opacity="0.9"
+              />
+            )}
             {isActive && (
               <circle
                 cx={p.x}
@@ -504,8 +521,23 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
             >
               {p.index}
             </text>
+            {p.isWarning && (
+              <g style={{ pointerEvents: "none" }}>
+                <circle cx={p.x + r * 0.82} cy={p.y - r * 0.82} r="4.1" fill="#B5553F" stroke="#FFFDF7" strokeWidth="1" />
+                <text
+                  x={p.x + r * 0.82}
+                  y={p.y - r * 0.82 + 2.3}
+                  textAnchor="middle"
+                  fontSize="5.6"
+                  fontWeight="900"
+                  fill="#FFFDF7"
+                >
+                  !
+                </text>
+              </g>
+            )}
             <title>
-              {`${p.roundLabel}${p.job ? ` · ${p.job}` : ""} · ${p.turnCount}턴\n${p.personaName}\n성취 ${p.A} · 도전 ${challengeOf(p)}`}
+              {`${p.roundLabel}${p.job ? ` · ${p.job}` : ""} · ${p.turnCount}턴\n${p.personaName}${p.isWarning ? " (주의 신호)" : ""}\n성취 ${p.A} · 도전 ${challengeOf(p)}`}
             </title>
             {/* 탭 영역 — 작은 점도 손가락으로 누를 수 있게 투명 원을 덮는다 */}
             <circle cx={p.x} cy={p.y} r={Math.max(r + 9, 15)} fill="transparent" stroke="none" />
@@ -674,6 +706,7 @@ export function PersonaTrajectoryCard({
             }}
           >
             {last.isCurrent ? "이번 판" : last.roundLabel} · {last.personaName}
+            {last.isWarning ? " · 주의" : ""}
           </div>
         )}
       </div>
@@ -726,6 +759,9 @@ export function PersonaTrajectoryCard({
                 {p.index}
               </span>
               <span style={{ fontWeight: 800, color: deepen(p.color, 0.15) }}>{p.personaName}</span>
+              {p.isWarning && (
+                <span style={{ fontWeight: 800, color: "#B5553F" }}>주의</span>
+              )}
               <span>
                 성취 {p.A} · 도전 {challengeOf(p)}
               </span>
