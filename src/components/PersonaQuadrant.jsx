@@ -386,11 +386,7 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
       ))}
 
       {/* ── 축 이름 ── */}
-      {/* 가로축: 배지와 같은 말(지키는 형 ↔ 움직이는 형)을 먼저, 지도 용어를 작게 아래에 */}
-      <text x={(PAD.left + PLOT_RIGHT) / 2} y={H - 19} textAnchor="middle" fontSize="10" fontWeight="800" fill={INK.ink} opacity="0.78">
-        지키는 형 → 움직이는 형
-      </text>
-      <text x={(PAD.left + PLOT_RIGHT) / 2} y={H - 7} textAnchor="middle" fontSize="8" fontWeight="600" fill={INK.ink} opacity="0.5">
+      <text x={(PAD.left + PLOT_RIGHT) / 2} y={H - 8} textAnchor="middle" fontSize="10" fontWeight="700" fill={INK.ink} opacity="0.72">
         안정 → 도전
       </text>
       <text
@@ -649,7 +645,7 @@ export function PersonaTrajectoryCard({
   points = [],
   summary = "",
   title = "성향 궤적",
-  subtitle = "X축 지키는 형 → 움직이는 형 (안정 → 도전) · Y축 저성취 → 고성취 · 점 크기 = 행동력",
+  subtitle = "X축 안정 → 도전 · Y축 저성취 → 고성취 · 점 크기 = 행동력",
   footer = null,
   compact = false,
   embedded = false,

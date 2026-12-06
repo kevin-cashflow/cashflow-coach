@@ -45,7 +45,7 @@ export default function PersonaPreviewPage() {
             8대 성향 지도 · 배지 미리보기
           </h1>
           <p style={{ fontSize: 11.5, color: "var(--text-2)", lineHeight: 1.65, margin: 0 }}>
-            A안 적용 후 화면입니다. 배지(지키는 형 / 움직이는 형)와 지도 가로축이 같은 말을 씁니다.
+            이전 표기로 되돌린 화면입니다. 지도 가로축은 안정 → 도전, 배지는 고안정 / 저안정입니다.
             모바일 375px 폭 그대로입니다.
           </p>
         </div>
@@ -74,13 +74,17 @@ export default function PersonaPreviewPage() {
               color: "var(--text-1)",
             }}
           >
-            여덟 성향의 배지
+            여덟 성향의 배지 · 지도 위치
           </div>
           {ORDER.map((key) => {
             const p = PERSONAS[key];
             const parts = String(p.classification || "").split("/").map((s) => s.trim());
             const badge = parts[1] || "";
-            const moveSide = badge === "움직이는 형";
+            const midX = (p.map.x0 + p.map.x1) / 2;
+            // 지도에서 도전 쪽(x≥50)인데 배지가 고안정이면 어긋난 자리 — 밸런스에서 볼 곳
+            const badgeMove = badge === "저안정";
+            const mapMove = midX >= 50;
+            const mismatch = badgeMove !== mapMove;
             return (
               <div
                 key={key}
@@ -95,7 +99,10 @@ export default function PersonaPreviewPage() {
                 <span style={{ width: 4, height: 26, borderRadius: 2, background: p.color, flex: "0 0 auto" }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 11.5, fontWeight: 800, color: "var(--text-1)" }}>{p.name}</div>
-                  <div style={{ fontSize: 9.5, color: "var(--text-3)" }}>{p.nameEn}</div>
+                  <div style={{ fontSize: 9.5, color: "var(--text-3)" }}>
+                    X {p.map.x0}~{p.map.x1} · Y {p.map.y0}~{p.map.y1}
+                    {mismatch ? " · 배지와 위치가 반대" : ""}
+                  </div>
                 </div>
                 <span
                   style={{
@@ -104,9 +111,9 @@ export default function PersonaPreviewPage() {
                     padding: "3px 8px",
                     borderRadius: 999,
                     whiteSpace: "nowrap",
-                    color: moveSide ? "#8A4B12" : "#2E6F5E",
-                    background: moveSide ? "#F3E3CF" : "#E4EFE9",
-                    border: `1px solid ${moveSide ? "#E3C9A8" : "#C6DED2"}`,
+                    color: badgeMove ? "#8A4B12" : "#2E6F5E",
+                    background: badgeMove ? "#F3E3CF" : "#E4EFE9",
+                    border: `1px solid ${mismatch ? "#E0A0A0" : badgeMove ? "#E3C9A8" : "#C6DED2"}`,
                   }}
                 >
                   {badge}
@@ -129,7 +136,8 @@ export default function PersonaPreviewPage() {
           }}
         >
           배지는 앱 화면·PDF 리포트·프리미엄 코칭 리포트에 같은 글자로 들어갑니다.
-          카드 이미지 8장에 인쇄된 글자는 다음 단계에서 맞춥니다.
+          붉은 테두리 4곳(성실한 저축가·여유로운 탐험가·신중한 성취자·전략적 레버리지)은
+          배지와 지도 위치가 반대인 자리로, 위치를 옮길지 배지를 바꿀지 정하면 됩니다.
         </div>
       </div>
     </main>

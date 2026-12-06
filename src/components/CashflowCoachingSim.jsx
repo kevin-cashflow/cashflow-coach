@@ -10249,7 +10249,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
               points={debriefTrajectory}
               summary={debriefTrajectorySummary}
               title="성향 궤적"
-              subtitle="지난 판들과 이번 판을 8대 성향 바운더리에 이어 그렸습니다 · X축 지키는 형 → 움직이는 형 (안정 → 도전) · Y축 저성취 → 고성취"
+              subtitle="지난 판들과 이번 판을 8대 성향 바운더리에 이어 그렸습니다 · X축 안정 → 도전 · Y축 저성취 → 고성취"
             />
           </div>
         )}

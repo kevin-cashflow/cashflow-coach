@@ -3,7 +3,8 @@
  * test-multillm-badges.mjs — 2026-12-06 배포 전 단위 테스트
  *
  *  ① 2단 파이프라인 분기(무료/상세/프리미엄)와 프롬프트 조립
- *  ② 8대 성향 배지 '지키는 형 / 움직이는 형' ↔ 지도 X좌표 일치
+ *  ② 8대 성향 배지 '고안정 / 저안정' ↔ 지도 X좌표 (2026-12-06 A안 복원 후 상태)
+ *     — 배지↔위치가 반대인 4종은 '밸런스 조정 대상'으로 목록을 고정한다.
  *
  * Next.js/JSX 없이 돌도록, 프롬프트·순수 모듈만 .tmp/ 에 .mjs 사본을 만들어 가져온다.
  * 실행: node scripts/test-multillm-badges.mjs
@@ -152,51 +153,73 @@ const noAnalysis = prompts.buildPaidUserPrompt({ ...guess, tier: 1, analysisCont
 check("1단계 분석이 없어도 프롬프트가 깨지지 않음", noAnalysis.includes("게임 로그") && !noAnalysis.includes("1단계 분석 (게임 로그에서"));
 
 /* ────────────────────────────────────────────────
-   ④ 8대 성향 배지 ↔ 지도 X좌표
+   ④ 8대 성향 배지(고안정 / 저안정) ↔ 지도 X좌표
+      — 2026-12-06 A안(지키는 형/움직이는 형)은 케빈 님 지시로 이전 표기로 복원했다.
+        복원 상태에서 배지와 지도 위치가 반대인 4종은 '밸런스 조정 대상'으로 목록을 고정한다.
    ──────────────────────────────────────────────── */
-console.log("\n[4] 배지 '지키는 형 / 움직이는 형' ↔ 지도 X좌표");
+console.log("\n[4] 배지 '고안정 / 저안정' ↔ 지도 X좌표 (복원 상태)");
 
-const BADGE_KEEP = "지키는 형";
-const BADGE_MOVE = "움직이는 형";
+const BADGE_KEEP = "고안정";
+const BADGE_MOVE = "저안정";
 const rows = Object.values(personas.PERSONAS);
 check("성향 8종", rows.length === 8, String(rows.length));
 
 for (const p of rows) {
   const parts = String(p.classification || "").split("/").map((s) => s.trim());
   const badge = parts[1] || "";
-  const midX = (p.map.x0 + p.map.x1) / 2;
-  const expected = midX >= 50 ? BADGE_MOVE : BADGE_KEEP;
-  check(
-    `${p.name}: ${badge} (X ${p.map.x0}~${p.map.x1})`,
-    badge === expected && (badge === BADGE_KEEP || badge === BADGE_MOVE),
-    `기대 ${expected}`
-  );
+  check(`${p.name}: 배지 ${badge || "(없음)"} (X ${p.map.x0}~${p.map.x1})`, badge === BADGE_KEEP || badge === BADGE_MOVE);
 }
 
 const keepCount = rows.filter((p) => p.classification.includes(BADGE_KEEP)).length;
 const moveCount = rows.filter((p) => p.classification.includes(BADGE_MOVE)).length;
-check("지키는 형 4명 · 움직이는 형 4명", keepCount === 4 && moveCount === 4, `${keepCount}/${moveCount}`);
+check("고안정 4명 · 저안정 4명", keepCount === 4 && moveCount === 4, `${keepCount}/${moveCount}`);
 
 // 지도 좌표 자체가 8명을 겹치지 않게 덮는지
 const area = rows.reduce((sum, p) => sum + (p.map.x1 - p.map.x0) * (p.map.y1 - p.map.y0), 0);
 check("바운더리 면적 10000 (겹침·빈틈 없음)", Math.round(area) === 10000, String(Math.round(area)));
 
-// 옛 배지가 classification에 남아 있지 않은지 (소스 전체)
-const srcAll = [
+// 복원 상태의 '배지 ↔ 지도 위치 반대' 목록 — 밸런스에서 하나씩 정할 대상
+const badgeMapMismatch = rows
+  .filter((p) => {
+    const badge = String(p.classification || "").split("/").map((s) => s.trim())[1] || "";
+    const midX = (p.map.x0 + p.map.x1) / 2;
+    return (badge === BADGE_MOVE) !== (midX >= 50);
+  })
+  .map((p) => p.key)
+  .sort();
+const KNOWN_MISMATCH = [
+  "ANXIOUS_ACHIEVER",
+  "DILIGENT_SAVER",
+  "OPTIMISTIC_EXPLORER",
+  "STRATEGIC_BUILDER",
+].sort();
+check(
+  "배지↔위치 반대 4종이 그대로 (성실한 저축가·여유로운 탐험가·신중한 성취자·전략적 레버리지)",
+  JSON.stringify(badgeMapMismatch) === JSON.stringify(KNOWN_MISMATCH),
+  badgeMapMismatch.join(", ") || "없음"
+);
+check(
+  "나머지 4종은 배지와 위치가 일치",
+  rows.filter((p) => !KNOWN_MISMATCH.includes(p.key)).every((p) => {
+    const badge = String(p.classification || "").split("/").map((s) => s.trim())[1] || "";
+    return (badge === BADGE_MOVE) === ((p.map.x0 + p.map.x1) / 2 >= 50);
+  })
+);
+
+// 라벨 복원 확인 — 화면·PDF·프롬프트 소스 전체
+const srcFiles = [
   "src/components/pdf/personaDiagnosis.js",
   "src/components/pdf/DebriefStorybookPDF.jsx",
   "src/components/CashflowCoachingSim.jsx",
   "src/components/PersonaQuadrant.jsx",
   "src/components/MyHistoryTab.jsx",
   "src/lib/debriefPrompts.js",
-]
-  .map((f) => fs.readFileSync(path.join(ROOT, f), "utf8"))
-  .join("\n");
-const oldBadgeLines = srcAll
-  .split("\n")
-  .filter((line) => line.includes("classification:") && /고안정|저안정/.test(line));
-check("classification에 옛 배지 '고안정/저안정' 없음", oldBadgeLines.length === 0, oldBadgeLines.join(" | "));
-check("화면·PDF·프롬프트에 '지키는 형'이 실제로 쓰임", srcAll.includes("지키는 형") && srcAll.includes("움직이는 형"));
+];
+const srcAll = srcFiles.map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n");
+check("A안 배지 '지키는 형'이 소스에 남아 있지 않음", !srcAll.includes("지키는 형") && !srcAll.includes("움직이는 형"));
+check("지도 가로축 라벨이 '안정 → 도전'", fs.readFileSync(path.join(ROOT, "src/components/PersonaQuadrant.jsx"), "utf8").includes("안정 → 도전"));
+check("카드 부제가 'X축 안정 → 도전'", (srcAll.match(/X축 안정 → 도전/g) || []).length >= 3, String((srcAll.match(/X축 안정 → 도전/g) || []).length));
+check("PDF 칩은 classification을 그대로 씀", fs.readFileSync(path.join(ROOT, "src/components/pdf/DebriefStorybookPDF.jsx"), "utf8").includes("{classification}"));
 
 console.log(`\n결과: ${pass} 통과 · ${failures.length} 실패`);
 if (failures.length) {
