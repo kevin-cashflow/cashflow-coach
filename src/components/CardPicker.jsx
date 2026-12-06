@@ -272,12 +272,13 @@ export function CardPicker({
             onClick={() => setExpanded(true)}
             style={{
               display: "inline-flex", alignItems: "center", gap: 4,
-              padding: "6px 11px", borderRadius: 999,
-              border: "1px solid var(--surface-3)", background: "var(--surface-2)",
-              color: "#4A76A0", fontSize: 10.5, fontWeight: 700, cursor: "pointer",
+              padding: "9px 15px", minHeight: 40, borderRadius: 999,
+              border: "1.5px solid #4A76A0", background: "var(--surface-2)",
+              color: "#4A76A0", fontSize: 12, fontWeight: 800, cursor: "pointer",
+              touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
             }}
           >
-            <Doodle name="refresh" size={12} tone="#4A76A0" />
+            <Doodle name="refresh" size={13} tone="#4A76A0" />
             다시 고르기
           </button>
         </div>

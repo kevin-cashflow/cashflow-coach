@@ -4574,8 +4574,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
                     <button onClick={() => { setCardCategory(null); setCardSubtype(null); setSelectedCard(null); }} style={{
-                      padding: "3px 8px", borderRadius: 4, border: "1px solid var(--border)",
-                      background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 10,
+                      padding: "8px 12px", minHeight: 34, borderRadius: 6, border: "1px solid var(--border)",
+                      background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 11.5, fontWeight: 700,
                     }}>← 뒤로</button>
                     <span style={{ fontSize: 10, color: "var(--text-3b)" }}>2단계 · {cardCategory} 중 어떤 것?</span>
                   </div>
@@ -4605,8 +4605,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         setCardSubtype(null); setSelectedCard(null);
                       }
                     }} style={{
-                      padding: "3px 8px", borderRadius: 4, border: "1px solid var(--border)",
-                      background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 10,
+                      padding: "8px 12px", minHeight: 34, borderRadius: 6, border: "1px solid var(--border)",
+                      background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 11.5, fontWeight: 700,
                     }}>← 뒤로</button>
                     <span style={{ fontSize: 10, color: "var(--text-3b)" }}>{cardSubtypesWithCounts.length <= 1 ? "2단계 ·" : "3단계 ·"}</span>
                     <span style={{ fontSize: 11, color: "var(--text-1b)", fontWeight: 600 }}>
@@ -4670,8 +4670,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
                     <button onClick={() => { setMarketCategory(null); setMarketSubtype(null); setSelectedCard(null); }} style={{
-                      padding: "3px 8px", borderRadius: 4, border: "1px solid var(--border)",
-                      background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 10,
+                      padding: "8px 12px", minHeight: 34, borderRadius: 6, border: "1px solid var(--border)",
+                      background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 11.5, fontWeight: 700,
                     }}>← 뒤로</button>
                     <span style={{ fontSize: 10, color: "var(--text-3b)" }}>2단계 · {marketCategory} 종류</span>
                   </div>
@@ -4694,8 +4694,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6, flexWrap: "wrap" }}>
                     <button onClick={() => { setMarketSubtype(null); setSelectedCard(null); }} style={{
-                      padding: "3px 8px", borderRadius: 4, border: "1px solid var(--border)",
-                      background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 10,
+                      padding: "8px 12px", minHeight: 34, borderRadius: 6, border: "1px solid var(--border)",
+                      background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 11.5, fontWeight: 700,
                     }}>← 뒤로</button>
                     <span style={{ fontSize: 10, color: "var(--text-3b)" }}>3단계 ·</span>
                     <span style={{ fontSize: 11, color: "var(--text-1b)", fontWeight: 600 }}>{marketCategory} / {marketSubtype}</span>
@@ -6260,8 +6260,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       <div>
                         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
                           <button onClick={() => { setExtraBuyCategory(null); setExtraBuySubtype(null); setExtraBuySelectedCard(null); }} style={{
-                            padding: "3px 8px", borderRadius: 4, border: "1px solid var(--border)",
-                            background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 10,
+                            padding: "8px 12px", minHeight: 34, borderRadius: 6, border: "1px solid var(--border)",
+                            background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 11.5, fontWeight: 700,
                           }}>← 뒤로</button>
                           <span style={{ fontSize: 10, color: "var(--text-3b)" }}>2단계 · {extraBuyCategory} 종류</span>
                         </div>
@@ -6284,8 +6284,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                       <div>
                         <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6, flexWrap: "wrap" }}>
                           <button onClick={() => { setExtraBuySubtype(null); setExtraBuySelectedCard(null); }} style={{
-                            padding: "3px 8px", borderRadius: 4, border: "1px solid var(--border)",
-                            background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 10,
+                            padding: "8px 12px", minHeight: 34, borderRadius: 6, border: "1px solid var(--border)",
+                            background: "var(--surface-2)", color: "var(--text-2)", cursor: "pointer", fontSize: 11.5, fontWeight: 700,
                           }}>← 뒤로</button>
                           <span style={{ fontSize: 10, color: "var(--text-3b)" }}>3단계 ·</span>
                           <span style={{ fontSize: 11, color: "var(--text-1b)", fontWeight: 600 }}>{extraBuyCategory} / {extraBuySubtype}</span>
