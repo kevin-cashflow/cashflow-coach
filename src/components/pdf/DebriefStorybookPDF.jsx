@@ -16,6 +16,7 @@ import {
 } from '@react-pdf/renderer';
 import QRCode from 'qrcode';
 import { LOGO_ASSOCIATION, LOGO_CLUBS_KOREA, KIYOSAKI } from './assets';
+import { getPersonaCardImage } from './personaImages';
 
 // ─────────────────────────────────────────────────────────────
 // 폰트
@@ -1416,6 +1417,8 @@ const PersonaEmptyPage = ({ playerName, pageNum, total }) => (
 const PersonaPage = ({ playerName, persona, pageNum, total }) => {
   const { personaInfo, evidence = [], diagnosis } = persona;
   const { name, nameEn, classification, isWarning } = personaInfo;
+  // 12종(기본 8 + 경고 4) 모두 캐릭터 삽화를 이름 카드 오른쪽에 넣는다.
+  const avatar = getPersonaCardImage(personaInfo);
 
   return (
     <PageFrame label={isWarning ? '재무 페르소나 1/2 · 주의 신호' : '재무 페르소나 1/2'} pageNumber={pageNum} totalPages={total} playerName={playerName}>
@@ -1430,29 +1433,46 @@ const PersonaPage = ({ playerName, persona, pageNum, total }) => {
             borderRadius: 18,
             borderWidth: 1.4,
             borderColor: C.terracottaLine,
-            paddingVertical: 14,
-            paddingHorizontal: 18,
+            paddingVertical: 12,
+            paddingHorizontal: 16,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
           }}
         >
-          <Text style={{ fontSize: 7.5, color: C.faint, letterSpacing: 1.2, marginBottom: 2 }}>
-            {String(nameEn || '').toUpperCase()}
-          </Text>
-          <Text style={{ fontSize: 22, fontWeight: 700, color: C.ink, letterSpacing: -0.4 }}>{name}</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5 }}>
-            <Chip color={C.terracotta} bg={C.terracottaSoft} border={C.terracottaLine}>
-              {classification}
-            </Chip>
-            {isWarning && (
-              <Chip color={C.danger} bg={C.terracottaSoft} border={C.terracottaLine}>
-                주의 신호
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 7.5, color: C.faint, letterSpacing: 1.2, marginBottom: 2 }}>
+              {String(nameEn || '').toUpperCase()}
+            </Text>
+            <Text style={{ fontSize: 22, fontWeight: 700, color: C.ink, letterSpacing: -0.4 }}>{name}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5 }}>
+              <Chip color={C.terracotta} bg={C.terracottaSoft} border={C.terracottaLine}>
+                {classification}
               </Chip>
-            )}
-            {isWarning ? (
-              <DWarning size={18} />
-            ) : (
-              <DCrown size={18} color={C.goldLine} accent={C.terracottaLine} />
-            )}
+              {isWarning && (
+                <Chip color={C.danger} bg={C.terracottaSoft} border={C.terracottaLine}>
+                  주의 신호
+                </Chip>
+              )}
+              {isWarning ? (
+                <DWarning size={18} />
+              ) : (
+                <DCrown size={18} color={C.goldLine} accent={C.terracottaLine} />
+              )}
+            </View>
           </View>
+          {avatar ? (
+            <Image
+              src={avatar}
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 14,
+                borderWidth: 1.2,
+                borderColor: C.terracottaLine,
+              }}
+            />
+          ) : null}
         </View>
       </View>
 

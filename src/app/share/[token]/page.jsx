@@ -214,8 +214,9 @@ export default function SharePage() {
     : share.feedback_tier === 2 ? " 프리미엄 피드백"
     : " 디브리핑";
 
+  // persona_key는 DB에 대문자("PARALYZED_OBSERVER")로 들어 있어, 파일명(소문자)으로 맞춰 준다.
   const personaImageUrl = share.persona_key
-    ? `/personas/${share.persona_key}.png`
+    ? `/personas/${String(share.persona_key).toLowerCase()}.png`
     : null;
 
   return (

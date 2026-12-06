@@ -56,6 +56,7 @@ const personas = await loadAsModule(
       "const estimateSalary = () => 0;\nconst estimateTotalExpense = () => 0;"
     )
 );
+const personaImages = await loadAsModule("src/components/pdf/personaImages.js", "personaImages.mjs");
 
 /* ────────────────────────────────────────────────
    ① 2단 파이프라인 분기
@@ -498,6 +499,42 @@ for (const [want, { d }] of Object.entries(diagnosed)) {
 }
 const warnInsight = personas.generatePersonaInsight(diagnosed.DEBT_TRAP_DRIFTER.d, "테스트");
 check("경고 성향 근거는 경고 신호를 앞에 둔다", warnInsight.evidence[0].includes("추가 대출") || warnInsight.evidence[0].includes("현금이 있었는데"), warnInsight.evidence[0]);
+
+/* ────────────────────────────────────────────────
+   ⑨ 12종 캐릭터 삽화 (기본 8 + 경고 4) — 2026-12-06
+   ──────────────────────────────────────────────── */
+console.log("\n[9] 12종 캐릭터 삽화 매핑");
+
+// 12종 키 → 앱에서 쓰는 파일명(소문자)과 같아야 한다.
+const PERSONA_KEYS = personas.PERSONA_LIST.map((p) => p.key);
+check("성향 목록 = 12종", PERSONA_KEYS.length === 12, String(PERSONA_KEYS.length));
+
+const personaDir = path.join(ROOT, "public/personas");
+for (const key of PERSONA_KEYS) {
+  const file = path.join(personaDir, `${key.toLowerCase()}.png`);
+  const exists = fs.existsSync(file);
+  const size = exists ? fs.statSync(file).size : 0;
+  const isPng = exists && fs.readFileSync(file).subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  check(`${key} → /personas/${key.toLowerCase()}.png`, exists && isPng && size > 5000, `exists=${exists} png=${isPng} ${Math.round(size / 1024)}KB`);
+}
+
+// PDF 삽화 맵(12종)도 같은 키를 모두 덮어야 한다.
+check("PDF 삽화 맵 = 12종", personaImages.PERSONA_IMAGE_KEYS.length === 12, String(personaImages.PERSONA_IMAGE_KEYS.length));
+for (const key of PERSONA_KEYS) {
+  const uri = personaImages.getPersonaCardImage({ key });
+  check(`PDF 삽화 ${key}`, typeof uri === "string" && uri.startsWith("data:image/jpeg;base64,"), uri ? `${Math.round(uri.length / 1024)}KB` : "없음");
+}
+check("PDF 삽화: 소문자 key·영문명·한글명 모두 매칭",
+  !!personaImages.getPersonaCardImage({ key: "paralyzed_observer" }) &&
+  !!personaImages.getPersonaCardImage({ nameEn: "Impulsive Trader" }) &&
+  !!personaImages.getPersonaCardImage({ name: "빚에 쫓기는 과잉 도전자" }));
+
+// 앱 소스가 경고 4종을 이미지 없음으로 막고 있지 않은지(회귀 방지).
+const simSrc = fs.readFileSync(path.join(ROOT, "src/components/CashflowCoachingSim.jsx"), "utf8");
+check("PersonaCard가 경고 4종 이미지를 막지 않는다",
+  !/meta\?\.isWarning\s*\?\s*null/.test(simSrc) && !/경고 4종은 이미지 없음/.test(simSrc));
+check("공유 페이지가 소문자 파일명으로 찾는다",
+  /String\(share\.persona_key\)\.toLowerCase\(\)/.test(fs.readFileSync(path.join(ROOT, "src/app/share/[token]/page.jsx"), "utf8")));
 
 console.log(`\n결과: ${pass} 통과 · ${failures.length} 실패`);
 if (failures.length) {

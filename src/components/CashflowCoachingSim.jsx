@@ -11633,13 +11633,13 @@ ${humanizedNextStep || "(권장 사항 미확보)"}
 }
 
 // 🆕 페르소나 이름에서 이미지 URL 매핑
-// 8개 페르소나 PNG 파일 경로를 반환. /public/personas/{key}.png 형태.
+// 12개(기본 8 + 경고 4) 페르소나 PNG 파일 경로를 반환. /public/personas/{key}.png 형태.
+// 2026-12-06: 경고 4종도 캐릭터 삽화를 넣어 이모지 대신 그림으로 보여준다.
 function getPersonaImageUrl(nameLine) {
   if (!nameLine || typeof window === "undefined") return null;
 
   const key = getPersonaKey(nameLine);
   if (!key) return null;
-  if (PERSONA_META[key]?.isWarning) return null; // 경고 4종은 이미지 없음
   const PROD_DOMAIN = "https://cashflow-coach.vercel.app";
   return `${PROD_DOMAIN}/personas/${key}.png`;
 }
@@ -11975,8 +11975,8 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
 
   const key = getPersonaKey(personaName);
   const meta = key ? PERSONA_META[key] : null;
-  // 경고 4종은 전용 캐릭터 이미지가 없다 — 이모지로 보여준다
-  const imageUrl = key && !meta?.isWarning ? `https://cashflow-coach.vercel.app/personas/${key}.png` : null;
+  // 12종 모두 캐릭터 삽화가 있다 (경고 4종 포함, 2026-12-06)
+  const imageUrl = key ? `https://cashflow-coach.vercel.app/personas/${key}.png` : null;
 
   // 🆕 디버깅: 페르소나 매핑 결과 콘솔 로그
   if (typeof window !== "undefined") {

@@ -75,6 +75,86 @@ export default function PersonaPreviewPage() {
           summary="열두 판을 지나며 저축가에서 시작해, 경고 4종(관망·단타·빚 늪·거품)을 거쳐 완성형 설계자까지 이동한 예시입니다."
         />
 
+        {/* 12종 캐릭터 삽화 — 이모지 대신 그림체 (2026-12-06) */}
+        <div
+          style={{
+            marginTop: 16,
+            borderRadius: 14,
+            border: "1px solid var(--border)",
+            background: "var(--surface)",
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              padding: "9px 13px",
+              borderBottom: "1px solid var(--border)",
+              fontSize: 11,
+              fontWeight: 900,
+              color: "var(--text-1)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 8,
+            }}
+          >
+            <span>12종 캐릭터 삽화</span>
+            <span style={{ fontSize: 9.5, fontWeight: 800, color: "#B5553F" }}>
+              경고 4종 = 아래 4번째 줄
+            </span>
+          </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(4, 1fr)",
+              gap: 8,
+              padding: 10,
+            }}
+          >
+            {ORDER.map((key) => {
+              const p = PERSONAS[key];
+              return (
+                <div key={key} style={{ textAlign: "center" }}>
+                  <img
+                    src={`/personas/${key.toLowerCase()}.png`}
+                    alt={p.name}
+                    style={{
+                      width: "100%",
+                      aspectRatio: "1 / 1",
+                      borderRadius: 10,
+                      border: p.isWarning ? "2px solid #E0A0A0" : "1px solid var(--border)",
+                      display: "block",
+                    }}
+                  />
+                  <div
+                    style={{
+                      fontSize: 8.5,
+                      lineHeight: 1.35,
+                      marginTop: 4,
+                      fontWeight: p.isWarning ? 900 : 700,
+                      color: p.isWarning ? "#B5553F" : "var(--text-2)",
+                      wordBreak: "keep-all",
+                    }}
+                  >
+                    {p.icon} {p.name}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div
+            style={{
+              padding: "0 13px 11px",
+              fontSize: 9.5,
+              color: "var(--text-3)",
+              lineHeight: 1.6,
+            }}
+          >
+            /public/personas/&#123;key&#125;.png · 400×400 · 배경색은 각 성향 대표색, 인물은 같은 톤의 진한 색으로
+            그린 플랫 벡터 삽화입니다. 글자·숫자는 넣지 않았습니다.
+          </div>
+        </div>
+
         <div
           style={{
             marginTop: 16,
