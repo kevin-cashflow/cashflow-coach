@@ -17,6 +17,13 @@
 import { parseMoneyValue } from "./freeDebrief";
 import { computeGameState } from "./gameStateEngine";
 import { JOBS } from "./jobFinance";
+import {
+  normalizeAssetList,
+  sumAssetValue,
+  sumAssetDebt,
+  assetLoanAmount,
+  countCompletedTurns,
+} from "./portfolioMath";
 
 export const DEBRIEF_STORY_KEY = "story";
 export const SECONDS_PER_YEAR = 60; // 1분 = 1년
@@ -82,20 +89,7 @@ const jobOf = (gameSnapshot) => {
 
 const jobNameOf = (job, gameSnapshot) => job?.name || gameSnapshot?.job || "";
 
-const sumAssets = (assets) => {
-  if (!assets) return 0;
-  if (Array.isArray(assets)) {
-    return assets.reduce((s, a) => s + (Number(a?.value) || parseMoneyValue(a?.price) || 0), 0);
-  }
-  try {
-    return Object.values(assets).reduce((sum, list) => {
-      if (!Array.isArray(list)) return sum;
-      return sum + list.reduce((s, a) => s + (Number(a?.value) || parseMoneyValue(a?.price) || 0), 0);
-    }, 0);
-  } catch {
-    return 0;
-  }
-};
+const sumAssets = (assets) => sumAssetValue(assets);
 
 /**
  * 한 판의 사실을 정밀하게 계산한다.
@@ -114,7 +108,7 @@ export function analyzeGameStory({ turnLog = null, results = null, turns = 0, ga
         time: r.time ?? r.decisionSec ?? null,
       })) : []);
 
-  const totalTurns = Number(turns) || rawLog.reduce((m, t) => Math.max(m, Number(t?.turn) || 0), 0) || rawLog.length;
+  const totalTurns = countCompletedTurns(rawLog) || Number(turns) || rawLog.reduce((m, t) => Math.max(m, Number(t?.turn) || 0), 0) || rawLog.length;
   const start = Number.isFinite(Number(startAge)) ? Number(startAge) : 25;
   const yearsPerTurn = totalTurns > 0 ? Math.round((40 / totalTurns) * 10) / 10 : 2;
 
@@ -312,6 +306,15 @@ export function analyzeGameStory({ turnLog = null, results = null, turns = 0, ga
   const finalExpense = Number(gameSnapshot?.totalExpense ?? lastState.totalExpense) || 0;
   const finalAssets = sumAssets(gameSnapshot?.assets);
   const bankLoan = Number(gameSnapshot?.bankLoan) || 0;
+  const assetDebt = sumAssetDebt(gameSnapshot?.assets);
+  const finalDebt = bankLoan + assetDebt;
+  // 자산별 대출 — '빚이 없다'는 말이 나오지 않도록 무엇에 붙은 빚인지 사실로 남긴다
+  const debtAssets = normalizeAssetList(gameSnapshot?.assets)
+    .filter((a) => assetLoanAmount(a) > 0)
+    .map((a) => ({
+      name: String(a?.name || a?.card?.sub || "자산"),
+      loan: assetLoanAmount(a),
+    }));
   const escaped = !!gameSnapshot?.escaped;
   const peRatio = finalExpense > 0 ? Math.round((finalCF / finalExpense) * 100) / 100 : 0;
 
@@ -344,7 +347,11 @@ export function analyzeGameStory({ turnLog = null, results = null, turns = 0, ga
     finalCF,
     finalExpense,
     finalAssets,
+    assetCount: normalizeAssetList(gameSnapshot?.assets).length,
     bankLoan,
+    assetDebt,
+    finalDebt,
+    debtAssets,
     peRatio,
     escaped,
     lastState,
@@ -367,7 +374,20 @@ export function buildStoryFactsText(facts) {
   } else {
     lines.push(`- 이 판은 초시계 기록이 남지 않아 시간은 턴 수로만 계산한다(1턴 = ${f.yearsPerTurn}년).`);
   }
-  lines.push(`- 마지막 재정: 현금 ${signedMoney(f.finalCash)} · 자산이 데려다주는 돈 월 ${money0(f.finalCF)} · 월 지출 ${money0(f.finalExpense)} · 부채 ${money0(f.bankLoan)}`);
+  lines.push(`- 마지막 재정: 현금 ${signedMoney(f.finalCash)} · 자산이 데려다주는 돈 월 ${money0(f.finalCF)} · 월 지출 ${money0(f.finalExpense)}`);
+  if (f.finalDebt > 0) {
+    const parts = [];
+    if (f.bankLoan > 0) parts.push(`은행·신용대출 ${money0(f.bankLoan)}`);
+    if (f.assetDebt > 0) parts.push(`부동산·사업 자산에 붙은 대출 ${money0(f.assetDebt)}`);
+    lines.push(`- 부채: 총 ${money0(f.finalDebt)} (${parts.join(" + ")}).`);
+    for (const d of f.debtAssets || []) {
+      lines.push(`  · ${d.name} 대출 ${money0(d.loan)}`);
+    }
+    lines.push("- 이 판에는 실제로 빚이 있다. '빚이 없습니다'라고 쓰지 않는다. 위 부채를 무엇에 쓴 빚인지 사실대로 말한다.");
+  } else {
+    lines.push(`- 부채: 없음 (은행 대출·자산 담보 대출 모두 0).`);
+  }
+  lines.push(`- 보유 자산 ${f.assetCount ?? 0}개 · 자산 매매가 합계 ${money0(f.finalAssets)}`);
   lines.push(`- 기회 카드 ${f.offersSeen}번 중 ${f.boughtCount}번 샀다. ${f.missedCount}번은 넘겼다.`);
   if (f.escaped) lines.push(`- 이 판에서 쥐경주를 탈출했다.`);
   lines.push("");

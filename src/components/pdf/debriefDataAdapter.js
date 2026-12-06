@@ -6,9 +6,25 @@
 
 import { diagnosePersona, generatePersonaInsight } from './personaDiagnosis';
 import { DEBRIEF_START_AGE } from '@/lib/debriefAge';
+import { computeGameState } from '@/lib/gameStateEngine';
+import { findJob, estimateTotalExpense } from '@/lib/jobFinance';
+import {
+  normalizeAssetList,
+  normalizeTurnLog,
+  countCompletedTurns,
+  sumAssetValue,
+  sumAssetCF,
+  sumAssetDebt,
+  assetMarketValue,
+  cardNameOf,
+  cardNeedCash,
+  describeTurn,
+  num,
+} from '@/lib/portfolioMath';
 
 // 턴 로그 항목의 설명 텍스트 — 저장 방식마다 필드명이 달라 한곳에서 꺼낸다
-const eventText = (e) => (e && (e.text || e.summary || e.description || `${e.cardType || ''} ${e.cardName || ''}`.trim())) || '';
+const eventText = (e) =>
+  (e && (e.text || e.summary || e.description || e.transaction || describeTurn(e) || `${e.cardType || ''} ${e.cardName || ''}`.trim())) || '';
 
 
 // ─────────────────────────────────────────────────────────────
@@ -80,18 +96,24 @@ const buildPhaseDefinitions = (turnCount = 20, startAge = DEBRIEF_START_AGE) => 
 // turnLog → phase 이벤트 변환
 // ─────────────────────────────────────────────────────────────
 const summarizeEventsForPhase = (turnLog, phaseDef) => {
-  const events = (turnLog || [])
+  const events = normalizeTurnLog(turnLog)
     .filter((t) => t.turn >= phaseDef.turnStart && t.turn <= phaseDef.turnEnd)
     .filter((t) => {
-      // 의미있는 이벤트만 (구매, 매도, 큰 DOODAD, 인생사건)
-      const type = t.cardType || t.type;
-      return ['SMALL_DEAL', 'BIG_DEAL', 'MARKET', 'OPPORTUNITY', 'BABY', 'DOWNSIZED', 'CHARITY'].includes(type)
-        || (type === 'DOODAD' && (t.amount || 0) >= 1000);
+      // 의미있는 이벤트만 (구매·매도·패스, 큰 DOODAD, 인생사건)
+      const cell = String(t.cellType || '');
+      if (cell === 'DOODAD') {
+        const amount = num(t._amount) || num(t.card?.amount) || num(t.card?.cost);
+        return amount >= 1000;
+      }
+      if (cell === 'OPPORTUNITY') return !!t.card;
+      return ['MARKET', 'BABY', 'DOWNSIZED', 'CHARITY', 'SMALL_DEAL', 'BIG_DEAL', 'DEAL1', 'DEAL2'].includes(cell)
+        || /DEAL|Capital Gain|CashFlow/i.test(String(t.dealType || ''));
     })
+    .sort((a, b) => a.turn - b.turn)
     .slice(0, 5) // 최대 5개
     .map((t) => ({
       turn: t.turn,
-      text: t.summary || t.description || `${t.cardType} - ${t.cardName || ''}`,
+      text: describeTurn(t),
     }));
 
   return events;
@@ -100,29 +122,57 @@ const summarizeEventsForPhase = (turnLog, phaseDef) => {
 // ─────────────────────────────────────────────────────────────
 // 자산 시계열 (실제/최선/최악 시뮬레이션)
 // ─────────────────────────────────────────────────────────────
-const buildComparison = (turnLog, finalAsset) => {
-  const turns = turnLog?.length || 20;
+//
+// 세 선의 정의 (화면 문구와 같다)
+//   실제 — 그 턴까지의 현금 + 보유 자산(매매가). 엔진이 턴 로그를 재생해 계산한다.
+//   최선 — 실제 + 살 돈이 있었는데 넘긴 기회 카드의 매매가(그 턴까지 누적)
+//   최악 — 실제 − 산 자산의 매매가(그 턴까지 누적, 0 아래로는 내려가지 않음)
+// 자산 가치를 빼먹으면 현금만 남아 13쪽이 '부동산 2채 누락'처럼 보인다.
+const buildComparison = (turnLog, { job, initialLoan = 0, fallbackAsset = 0 } = {}) => {
+  const log = normalizeTurnLog(turnLog);
+  const jobObj = findJob(job);
   const actual = [];
   const best = [];
   const worst = [];
+  let cumPassed = 0;
+  let held = []; // [{ id, name, value }] — 지금까지 산 자산 중 아직 팔지 않은 것
+  const startCash = num(jobObj?.savings) + num(jobObj?.cashflow) + initialLoan;
 
-  let cumActual = 0;
-  let cumBest = 0;
-  let cumWorst = 0;
+  for (let i = 0; i < log.length; i++) {
+    const t = log[i];
+    const need = cardNeedCash(t.card);
 
-  for (let i = 0; i < turns; i++) {
-    const t = turnLog?.[i];
-    const delta = t?.assetDelta || (finalAsset / turns); // 폴백
+    // 그 턴까지의 실제 총자산(현금 + 자산 매매가)
+    let actualValue = 0;
+    if (jobObj) {
+      try {
+        const state = computeGameState(jobObj, log.slice(0, i + 1), { initialLoan });
+        actualValue = Math.max(0, num(state.cash) + sumAssetValue(state.assets));
+      } catch {
+        actualValue = 0;
+      }
+    } else {
+      // 엔진을 돌릴 직업이 없는 저장본 — 마지막 총자산을 턴 수로 나눠 우상향으로만 둔다
+      actualValue = Math.round((fallbackAsset * (i + 1)) / Math.max(1, log.length));
+    }
 
-    cumActual += delta;
-    // 최선: 모든 좋은 카드 잡았다고 가정 (1.5배 가속)
-    cumBest += delta > 0 ? delta * 1.5 : delta * 0.3;
-    // 최악: 좋은 카드 다 놓침 (모든 자산 매수 거부)
-    cumWorst += delta > 0 ? 0 : delta * 1.5;
+    const beforeCash = i > 0 ? actual[i - 1] : startCash;
+    const value = assetMarketValue({ card: t.card, downPay: need });
+    const action = String(t.action).toLowerCase();
+    if (action === 'buy' && t.card) {
+      held = [...held, { id: t._assetId || t.card.sub || `h${i}`, name: cardNameOf(t.card), value }];
+    } else if (action === 'sell' || ['STOCK_SELL', 'EXT_SELL'].includes(String(t.cellType || ''))) {
+      const id = t._sellAssetId || null;
+      const name = String(t._stockName || t.card?.sub || '').trim();
+      held = held.filter((h) => (id && h.id === id ? false : !!name && h.name === name ? false : true));
+    }
+    if (action === 'pass' && need > 0 && beforeCash >= need && t.card) {
+      cumPassed += value;
+    }
 
-    actual.push(Math.max(0, cumActual));
-    best.push(Math.max(0, cumBest));
-    worst.push(Math.max(0, cumWorst));
+    actual.push(actualValue);
+    best.push(Math.max(0, actualValue + cumPassed));
+    worst.push(Math.max(0, actualValue - held.reduce((s, h) => s + h.value, 0)));
   }
 
   return { actual, best, worst };
@@ -134,27 +184,60 @@ const buildComparison = (turnLog, finalAsset) => {
 export const adaptGameToStorybook = (game) => {
   const playerName = game.playerName || game.nickname || game.player_id || '플레이어';
   const job = game.job || game.job_at_escape || '직업';
-  const turnCount = game.turn_count || game.turnCount || (game.turn_log?.length ?? 20);
   const date = new Date(game.date_time || game.savedAt || Date.now())
     .toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
 
-  const turnLog = game.turn_log || game.turnLog || [];
-  const finalAsset = game.assets ?
-    Object.values(game.assets).reduce((sum, list) => {
-      if (!Array.isArray(list)) return sum;
-      return sum + list.reduce((s, a) => s + (a.value || a.price || 0), 0);
-    }, 0) : 0;
+  const turnLog = normalizeTurnLog(game.turn_log || game.turnLog, game.results || game.gameResults);
+  const jobObj = findJob(job);
+  const initialLoan = num(game.initialLoan ?? game.initial_loan);
 
-  const cash = game.cash || 0;
-  const totalCF = game.total_cf || game.totalCF || 0;
-  const passiveIncome = game.passive_income_at_escape || game.passiveIncome || 0;
-  const expense = game.expense || game.totalExpense || 3000; // 폴백
+  // 보유 자산 — 저장본에 assets가 없으면 턴 로그를 엔진으로 재생해 되살린다
+  let assets = normalizeAssetList(game.assets);
+  let replay = null;
+  if (assets.length === 0 && turnLog.length > 0 && jobObj) {
+    try {
+      replay = computeGameState(jobObj, turnLog, { initialLoan });
+      assets = normalizeAssetList(replay?.assets);
+    } catch {
+      replay = null;
+    }
+  }
+
+  // 턴 수 — 저장본의 turnCount는 turnLog.length라서 보조 행위(주식 매도 행 등)가
+  // 섞이면 14턴이 15턴으로 보인다. 실제로 주사위를 굴린 턴만 센다.
+  const completedTurns = countCompletedTurns(turnLog);
+  const declaredTurns = Number(game.turn_count || game.turnCount) || 0;
+  const turnCount = completedTurns || declaredTurns || turnLog.length || 20;
+
+  // 자산·현금흐름·부채 — 저장 형태(배열/묶음)와 관계없이 portfolioMath가 센다
+  const assetValue = sumAssetValue(assets);
+  const assetCF = sumAssetCF(assets);
+  const bankLoan = num(game.bank_loan ?? game.bankLoan) || num(replay?.bankLoan);
+  const debt = bankLoan + sumAssetDebt(assets);
+
+  const cash = num(game.cash) || num(replay?.cash);
+  const totalCF = num(game.total_cf ?? game.totalCF) || num(replay?.totalCF) || assetCF;
+  const passiveIncome =
+    num(game.passive_income_at_escape ?? game.passiveIncome ?? game.passiveIncomeAtEscape) || totalCF;
+
+  const declaredExpense = num(game.totalExpense ?? game.total_expense ?? game.expense) || num(replay?.totalExpense);
+  const expense = declaredExpense > 0
+    ? declaredExpense
+    : estimateTotalExpense({ jobName: job, babies: num(game.babies), bankLoan, loanInterest: num(game.loanInterest) || null })
+      || 3000;
+
+  const monthlyCF = num(game.monthlyCF) || (num(jobObj?.salary || game.salary) + passiveIncome - expense);
 
   const metrics = {
-    totalAsset: finalAsset + cash,
-    monthlyCF: totalCF,
+    totalAsset: assetValue + cash,
+    monthlyCF,
     passiveIncome,
     expense,
+    debt,
+    cash,
+    assetValue,
+    assetCount: assets.length,
+    cfAssetCount: assets.filter((a) => num(a.cf) > 0).length,
     escaped: !!game.escaped,
   };
 
@@ -164,22 +247,21 @@ export const adaptGameToStorybook = (game) => {
     turnRange: def.turnRange,
     headline: def.headline,
     epigraph: def.epigraph,
-    narrative: buildNarrative(def, turnLog, playerName),
+    narrative: buildNarrative(def, turnLog, playerName, 40 / Math.max(turnCount, 1)),
     events: summarizeEventsForPhase(turnLog, def),
     insight: buildInsight(def, turnLog),
   }));
 
-  const comparison = buildComparison(turnLog, metrics.totalAsset);
+  const comparison = buildComparison(turnLog, {
+    job,
+    initialLoan,
+    fallbackAsset: metrics.totalAsset,
+  });
 
   // 12 페르소나 진단 (기본 8 + 경고 4)
   let persona = null;
   try {
-    // game 객체에서 페르소나 진단에 필요한 데이터 구성
-    const allAssets = game.assets ?
-      Object.values(game.assets).flat().filter(Boolean) : [];
-    const totalDebt = (game.bank_loan || game.bankLoan || 0) +
-      allAssets.reduce((sum, a) => sum + (a?.loan || 0), 0);
-    const startSalary = game.start_salary || game.startSalary || game.salary || 3000;
+    const startSalary = num(game.start_salary ?? game.startSalary ?? game.salary) || num(jobObj?.salary) || 3000;
 
     const gameDataForPersona = {
       escaped: !!game.escaped,
@@ -187,10 +269,10 @@ export const adaptGameToStorybook = (game) => {
       passiveIncome,
       totalExpense: expense,
       startSalary,
-      totalAssets: finalAsset,
-      totalDebt,
+      totalAssets: assetValue,
+      totalDebt: debt,
       cash,
-      assets: allAssets,
+      assets,
     };
 
     const diagnosis = diagnosePersona(turnLog, gameDataForPersona);
@@ -217,12 +299,13 @@ export const adaptGameToStorybook = (game) => {
 };
 
 // 챕터 본문 생성 (실제 사건 기반)
-const buildNarrative = (phaseDef, turnLog, playerName) => {
+const buildNarrative = (phaseDef, turnLog, playerName, yearsPerTurn = 2) => {
   const events = summarizeEventsForPhase(turnLog, phaseDef);
+  const yearBit = `게임에서 한 턴은 현실의 약 ${Math.round(yearsPerTurn * 10) / 10}년에 해당해요.`;
   if (events.length === 0) {
-    return `${phaseDef.ageRange} 구간에는 별다른 자산 결정이 없으셨네요. ` +
+    return `${phaseDef.ageRange} 구간에는 이 구간의 기회 카드에서 남긴 결정이 기록에 없습니다. ` +
       `이 시기의 흐름은 다음 구간에서 자산을 모으는 속도에 영향을 줘요. ` +
-      `결정을 하지 않는 것도 결국 하나의 선택이고, 그만큼 기회비용이 따라온다는 점을 기억하시면 좋겠어요.`;
+      `기록이 없는 턴은 아래 '이 구간의 주요 결정'에서 확인할 수 있습니다.`;
   }
 
   const firstEvent = events[0];
@@ -230,14 +313,14 @@ const buildNarrative = (phaseDef, turnLog, playerName) => {
 
   // 주요 결정이 하나뿐인 구간 — 같은 사건을 두 번 언급하지 않는다
   if (events.length === 1) {
-    return `${phaseDef.ageRange} 구간의 중심은 ${firstEvent.turn}턴째 ${firstEvent.text}였어요. ` +
+    return `${phaseDef.ageRange} 구간에서 가장 중요한 기록은 ${firstEvent.turn}턴째 ‘${firstEvent.text}’입니다. ` +
       `이 한 번의 결정이 다음 구간에 들어설 때의 자산 위치를 만들었습니다. ` +
-      `게임에서 한 턴은 현실의 몇 년에 해당해요. 지금 내린 결정이 시간을 지나며 어떻게 쌓이는지, 다음 구간에서 확인하실 수 있을 거예요.`;
+      `${yearBit} 지금 내린 결정이 시간을 지나며 어떻게 쌓이는지, 다음 구간에서 확인하실 수 있을 거예요.`;
   }
 
-  return `${phaseDef.ageRange} 구간은 ${firstEvent.turn}턴째 ${firstEvent.text}로 시작하셨어요. ` +
-    `이 구간 동안 총 ${events.length}번의 주요 결정이 있었고, 마지막 ${lastEvent.turn}턴째의 ${lastEvent.text}가 다음 구간 진입 시점의 자산 위치를 만들었네요. ` +
-    `게임에서 한 턴은 현실의 2년에 해당해요. 지금 내린 결정들이 시간이 지나면서 어떻게 쌓이는지, 다음 구간에서 직접 확인하실 수 있을 거예요.`;
+  return `${phaseDef.ageRange} 구간은 ${firstEvent.turn}턴째 ‘${firstEvent.text}’에서 시작해, 마지막 ${lastEvent.turn}턴째 ‘${lastEvent.text}’까지 이어졌습니다. ` +
+    `이 구간 동안 총 ${events.length >= 5 ? '5번 이상' : `${events.length}번`}의 주요 결정이 다음 구간 진입 시점의 자산 위치를 만들었네요. ` +
+    `${yearBit} 지금 내린 결정들이 시간이 지나면서 어떻게 쌓이는지, 다음 구간에서 직접 확인하실 수 있을 거예요.`;
 };
 
 // 챕터 통찰 (자동 생성)
@@ -300,7 +383,7 @@ const buildInsight = (phaseDef, turnLog) => {
     return '이 구간은 패스가 많았네요. 신중한 선택이긴 하지만, 그만큼 흘려보낸 기회도 있었다는 뜻이에요. 무엇이 망설이게 만들었는지 한번 돌아보면 좋겠습니다. 가끔은 패스보다 작은 시도가 더 큰 배움이 되거든요.';
   }
   if (events.length === 0) {
-    return '이 구간에는 별다른 결정이 없으셨네요. 가만히 있는 것도 결국 하나의 선택이에요. 그 시간 동안 자산은 그대로였고, 기회는 다른 곳에서 흘러갔죠. 다음에는 작더라도 한 발 내딛어보시는 건 어떨까요?';
+    return '이 구간에는 기록에 남은 기회 카드가 없습니다. 카드가 오지 않은 시간도 판의 일부이고, 그 사이 자산은 그대로였습니다. 다음 구간에서 어떤 카드를 만나고 무엇을 했는지 이어서 살펴보세요.';
   }
   return '이 구간에서는 몇 가지 결정을 내리셨네요. 하나하나는 작아 보여도, 쌓이면 구간 끝의 자산 위치를 만듭니다. 그 결정들이 어떤 패턴을 만들고 있는지 살펴보세요.';
 };

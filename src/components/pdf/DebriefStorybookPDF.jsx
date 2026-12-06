@@ -205,13 +205,21 @@ const LEVELS = [
   { idx: 5, en: 'Abundance', ko: '재정적 풍요', easy: '남기는 삶', plain: '자산이 버는 돈이 생활비를 크게 넘습니다.', gate: '지키기, 그리고 남기는 일로 넓히기', desc: '잉여 자본으로 사회적 환원과 유산 설계가 가능한 단계', threshold: '지출의 5배', fill: '#1F3A54', tint: '#DEE7F0' },
 ];
 
-const diagnoseLevelIndex = (passive, expense, asset) => {
+const diagnoseLevelIndex = (metrics) => {
+  const m = metrics || {};
+  const passive = Number(m.passiveIncome) || 0;
+  const expense = Number(m.expense) || 0;
+  const cash = Number(m.cash) || 0;
+  const assetCount = Number(m.assetCount) || 0;
+  const cfAssetCount = Number(m.cfAssetCount) || (passive > 0 && assetCount > 0 ? assetCount : 0);
   const ratio = expense > 0 ? passive / expense : 0;
+  const savingMonths = expense > 0 ? cash / expense : 0;
+  // 앱의 diagnoseFinancialLevel()과 같은 기준 — PDF만 다른 계단을 고르면 안 된다.
   if (ratio >= 5) return 5;
   if (ratio >= 2) return 4;
-  if (ratio >= 1) return 3;
-  if (ratio >= 0.5) return 2;
-  if (asset > 0) return 1;
+  if (ratio >= 1 || (cfAssetCount > 0 && ratio >= 0.5)) return 3;
+  if (cfAssetCount > 0 || (assetCount > 0 && savingMonths >= 6)) return 2;
+  if (savingMonths >= 3 || cash >= 3000) return 1;
   return 0;
 };
 
@@ -233,6 +241,9 @@ const fmtCF = (n) => {
 };
 
 const fmtPct = (n) => `${Math.round((Number(n) || 0) * 100)}%`;
+
+// 자동 생성 문장에 남은 마크다운 별표는 PDF에서 글자로 보인다 — 지운다
+const plainMd = (s) => String(s == null ? '' : s).replace(/\*\*/g, '').replace(/`/g, '');
 
 const generateQRDataUrl = async (text) => {
   try {
@@ -964,7 +975,9 @@ const SummaryPage = ({ playerName, metrics, level, turns, pageNum, total }) => {
       >
         <DStar size={18} />
         <Text style={{ flex: 1, fontSize: 9.2, color: C.inkSoft, lineHeight: 1.7 }}>
-          이번 판의 결론은 간단합니다. “첫 자산을 산 뒤에 멈추지 않았다”는 것. 그 한 걸음이 뒤의 네 채를 만들었습니다.
+          {metrics.assetCount > 0
+            ? `이번 판의 결론은 간단합니다. “첫 자산을 산 뒤에 멈추지 않았다”는 것. 그 한 걸음이 마지막까지 남은 자산 ${metrics.assetCount}개를 만들었습니다.`
+            : '이번 판의 결론은 간단합니다. 아직 손에 남은 자산은 없지만, 다음 판에서 첫 자산 하나를 사는 순간 뒤의 흐름이 달라집니다.'}
         </Text>
       </View>
     </PageFrame>
@@ -1030,7 +1043,7 @@ const LifeFlowPage = ({ playerName, phases, pageNum, total }) => (
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 5 }}>
                   {p.events.slice(0, 2).map((ev, k) => (
                     <Chip key={k} color={C.muted} bg={C.paper} border={C.borderSoft} style={{ paddingVertical: 1.5, paddingHorizontal: 6 }}>
-                      T{String(ev.turn).padStart(2, '0')} · {String(ev.text).slice(0, 20)}
+                      T{String(ev.turn).padStart(2, '0')} · {plainMd(String(ev.text)).slice(0, 20)}
                       {String(ev.text).length > 20 ? '…' : ''}
                     </Chip>
                   ))}
@@ -1298,7 +1311,7 @@ const ChapterPage = ({ phase, playerName, sectionNum, pageNum, total }) => (
     )}
 
     <Text style={{ fontFamily: 'Gaegu', fontSize: 10.5, color: C.terracotta, marginBottom: 4 }}>구간 이야기</Text>
-    <Text style={[S.body, { marginBottom: 14 }]}>{phase.narrative}</Text>
+    <Text style={[S.body, { marginBottom: 14 }]}>{plainMd(phase.narrative)}</Text>
 
     {phase.events && phase.events.length > 0 && (
       <View style={{ marginBottom: 12 }}>
@@ -1324,7 +1337,7 @@ const ChapterPage = ({ phase, playerName, sectionNum, pageNum, total }) => (
             <Chip color={C.emerald} bg={C.emeraldSoft} border={C.emeraldLine}>
               T{String(ev.turn).padStart(2, '0')}
             </Chip>
-            <Text style={{ flex: 1, fontSize: 9, color: C.text, lineHeight: 1.6 }}>{ev.text}</Text>
+            <Text style={{ flex: 1, fontSize: 9, color: C.text, lineHeight: 1.6 }}>{plainMd(ev.text)}</Text>
           </View>
         ))}
       </View>
@@ -1345,7 +1358,7 @@ const ChapterPage = ({ phase, playerName, sectionNum, pageNum, total }) => (
           <DSprout size={18} />
           <Text style={{ fontFamily: 'Gaegu', fontSize: 10.5, color: C.emerald }}>구간 통찰</Text>
         </View>
-        <Text style={{ fontSize: 9.2, color: C.inkSoft, lineHeight: 1.75 }}>{phase.insight}</Text>
+        <Text style={{ fontSize: 9.2, color: C.inkSoft, lineHeight: 1.75 }}>{plainMd(phase.insight)}</Text>
       </View>
     )}
 
@@ -1597,7 +1610,7 @@ const PersonaInsightPage = ({ playerName, persona, pageNum, total }) => {
 // ═════════════════════════════════════════════════════════════
 // 8. 시나리오 비교
 // ═════════════════════════════════════════════════════════════
-const ScenarioPage = ({ playerName, comparison, sectionNum, pageNum, total }) => {
+const ScenarioPage = ({ playerName, comparison, turns, sectionNum, pageNum, total }) => {
   const best = comparison?.best || [];
   const actual = comparison?.actual || [];
   const worst = comparison?.worst || [];
@@ -1654,7 +1667,7 @@ const ScenarioPage = ({ playerName, comparison, sectionNum, pageNum, total }) =>
 
           <Text x={padX} y={H - padY + 12} style={{ fontSize: 7.5, fill: C.faint }}>T-01</Text>
           <Text x={W - padX} y={H - padY + 12} style={{ fontSize: 7.5, fill: C.faint }} textAnchor="end">
-            T-{String(actual.length || 0).padStart(2, '0')}
+            T-{String(turns || actual.length || 0).padStart(2, '0')}
           </Text>
           <Text x={padX - 5} y={padY} style={{ fontSize: 7.5, fill: C.faint }} textAnchor="end">{fmtMoney(maxVal)}</Text>
           <Text x={padX - 5} y={H - padY} style={{ fontSize: 7.5, fill: C.faint }} textAnchor="end">$0</Text>
@@ -2233,7 +2246,7 @@ export const StorybookDocument = ({ data: rawData, qrCoaching, qrNextGame }) => 
 
   const levelIdx = data?.financialLevel?.level
     ? Math.max(1, Math.min(6, Number(data.financialLevel.level))) - 1
-    : diagnoseLevelIndex(metrics.passiveIncome, metrics.expense, metrics.totalAsset);
+    : diagnoseLevelIndex(metrics);
   const level = LEVELS[levelIdx];
 
   const reportNo = `CF-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(Math.floor(Math.random() * 9000) + 1000)}`;
@@ -2311,7 +2324,7 @@ export const StorybookDocument = ({ data: rawData, qrCoaching, qrNextGame }) => 
         <PersonaEmptyPage playerName={playerName} pageNum={next()} total={totalPages} />
       )}
 
-      <ScenarioPage playerName={playerName} comparison={comparison} sectionNum={phases.length + 5} pageNum={next()} total={totalPages} />
+      <ScenarioPage playerName={playerName} comparison={comparison} turns={turnCount} sectionNum={phases.length + 5} pageNum={next()} total={totalPages} />
 
       {coachingPages.map((blocks, i) => (
         <CoachingPage

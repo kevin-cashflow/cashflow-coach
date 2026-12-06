@@ -21,6 +21,7 @@ import { startDebriefJob, useDebriefJob, subscribeDebriefJobs, listDebriefJobs, 
 import AppErrorBoundary from "./AppErrorBoundary";
 import { DEBRIEF_START_AGE } from "@/lib/debriefAge";
 import { analyzeGameStory, buildStoryFactsText } from "@/lib/debriefStory";
+import { sumAssetCF, sumAssetDebt, sumAssetValue, normalizeAssetList, countCompletedTurns, sanitizeTurnDraft, normalizeTurnInput } from "@/lib/portfolioMath";
 import { generateFreeFeedback } from "@/lib/freeDebrief";
 import {
   ANALYSIS_SYSTEM_PROMPT,
@@ -7587,6 +7588,17 @@ export default function CoachingSimulator() {
 
   const [appMode, setAppMode] = useState("sim"); // "sim" | "players" | "playerGames" | "play"
   const [turns, setTurns] = useState(20);
+  // 입력칸은 글자 그대로 들고 있다가, 포커스를 벗어나거나 시작을 누를 때 1~100으로 맞춘다.
+  //   onChange에서 곹바로 100으로 밀어 버리면, 기존 값 뒤에 "14"를 처서 "2014"가 되는 순간
+  //   100으로 튀어 버린다 (2026-12-06 라이브 확인).
+  const [turnsDraft, setTurnsDraft] = useState("20");
+  const clampTurns = (raw) => normalizeTurnInput(raw, 20);
+  const commitTurns = () => {
+    const n = clampTurns(turnsDraft);
+    setTurns(n);
+    setTurnsDraft(String(n));
+    return n;
+  };
   const [version, setVersion] = useState("101");
   const [results, setResults] = useState(null);
   const [expandedTurn, setExpandedTurn] = useState(null);
@@ -7860,7 +7872,8 @@ export default function CoachingSimulator() {
   const [currentSessionId, setCurrentSessionId] = useState(null);
 
   const run = () => {
-    const r = simulate(turns, version);
+    const turnCount = commitTurns();
+    const r = simulate(turnCount, version);
     setResults(r);
     setExpandedTurn(null);
     // 시뮬레이션마다 새 세션 ID 부여
@@ -8490,8 +8503,14 @@ export default function CoachingSimulator() {
           <div style={{ flex: 1 }}>
             <label style={{ fontSize: 11, color: "var(--text-2)", fontWeight: 700, display: "block", marginBottom: 6 }}>시뮬레이션 턴 수</label>
             <input
-              type="number" min={1} max={100} value={turns}
-              onChange={e => setTurns(Math.max(1, Math.min(100, +e.target.value)))}
+              type="text" inputMode="numeric" pattern="[0-9]*" maxLength={3} value={turnsDraft}
+              onChange={e => setTurnsDraft(sanitizeTurnDraft(e.target.value))}
+              onFocus={e => e.currentTarget.select()}
+              onBlur={commitTurns}
+              onKeyDown={e => {
+                if (e.key === "Enter") { commitTurns(); e.currentTarget.blur(); }
+              }}
+              aria-label="시뮬레이션 턴 수 (1~100)"
               style={{
                 width: "100%", padding: "10px 16px", borderRadius: 12, border: "1px solid var(--border)",
                 background: "var(--surface-2)", color: "var(--text-1)", fontSize: 18, fontWeight: 800,
@@ -8503,7 +8522,7 @@ export default function CoachingSimulator() {
                 <button
                   key={n}
                   type="button"
-                  onClick={() => setTurns(n)}
+                  onClick={() => { setTurns(n); setTurnsDraft(String(n)); }}
                   style={{
                     flex: 1, padding: "6px 0", borderRadius: 8, cursor: "pointer",
                     border: turns === n ? "1.5px solid #2E6F5E" : "1px solid var(--border)",
@@ -10549,9 +10568,9 @@ export function computeFinancialSnapshot(gameSnapshot) {
     passiveIncome = gs.passiveIncome;
   } else if (typeof gs.totalCF === "number") {
     passiveIncome = gs.totalCF;  // 게임 화면 값과 일치
-  } else if (Array.isArray(assets) && assets.length > 0) {
-    // 폴백: 자산 합산 (주식 포함)
-    passiveIncome = assets.reduce((sum, a) => sum + (a.cf || 0), 0);
+  } else {
+    // 폴백: 자산 합산 (주식 포함) — 저장 형태가 배열·묶음 어느 쪽이어도 센다
+    passiveIncome = sumAssetCF(assets);
   }
 
   // 🆕 총 지출 (명시적 → jobData 계산 → 폴백)
@@ -10581,9 +10600,15 @@ export function computeFinancialSnapshot(gameSnapshot) {
   // 비상금 개월 수
   const savingMonths = totalExpense > 0 ? cash / totalExpense : 0;
 
-  // 자산 카운트
-  const assetCount = Array.isArray(assets) ? assets.length : 0;
-  const cfAssetCount = Array.isArray(assets) ? assets.filter(a => (a.cf || 0) > 0).length : 0;
+  // 자산 카운트 — 배열·묶음 저장 형태를 모두 평탄화해서 센다
+  const assetList = normalizeAssetList(assets);
+  const assetCount = assetList.length;
+  const cfAssetCount = assetList.filter(a => (a.cf || 0) > 0).length;
+
+  // 부채 — 은행 대출 + 자산에 붙은 모기지(예: 4가구 주택 대출 $80,000)
+  const assetDebt = sumAssetDebt(assetList);
+  const totalDebt = bankLoan + assetDebt;
+  const assetValue = sumAssetValue(assetList);
 
   return {
     // 진단 함수 입력용 (그대로 통과)
@@ -10602,6 +10627,11 @@ export function computeFinancialSnapshot(gameSnapshot) {
     assetCount,
     cfAssetCount,
     babies,
+
+    // 부채·자산 합계 (디브리핑·PDF가 같은 값을 쓰도록)
+    assetDebt,
+    totalDebt,
+    assetValue,
   };
 }
 
@@ -11166,14 +11196,17 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
   if (isPremium && gameSnapshot) {
     try {
       const fin = computeFinancialSnapshot(gameSnapshot);
-      const level = diagnoseFinancialLevel({
-        passiveIncome: fin.passiveIncome,
-        totalExpense: fin.totalExpense,
-        cash: fin.cash,
-        assets: fin.assets,
-        bankLoan: fin.bankLoan,
-        jobName: fin.jobName,
-      });
+      const level = {
+        ...diagnoseFinancialLevel({
+          passiveIncome: fin.passiveIncome,
+          totalExpense: fin.totalExpense,
+          cash: fin.cash,
+          assets: normalizeAssetList(fin.assets),
+          bankLoan: fin.bankLoan,
+          jobName: fin.jobName,
+        }),
+        snapshot: fin,
+      };
       levelContext = buildLevelContext(level);
     } catch (e) {
       console.warn("[generatePaidFeedback] 6계단 컨텍스트 계산 실패 (무시):", e?.message);
@@ -11313,11 +11346,15 @@ export async function generateUnifiedDebrief({
 }) {
   const plan = buildStoryPipeline(PIPELINE_MODELS);
 
+  // 저장본의 turns는 turnLog.length라 보조 행위가 섞이면 한 턴 더 세진다.
+  // 엔진에 기록된 진짜 턴 수가 있으면 그 값을 쓴다 (사실 계산·나이 환산·프롬프트가 모두 같은 수를 쓰게).
+  const actualTurns = countCompletedTurns(turnLog) || Number(turns) || 0;
+
   // ── ① 사실 계산 ──
   let facts = null;
   let factsText = "";
   try {
-    facts = analyzeGameStory({ turnLog, results, turns, gameSnapshot, startAge });
+    facts = analyzeGameStory({ turnLog, results, turns: actualTurns, gameSnapshot, startAge });
     factsText = buildStoryFactsText(facts);
     console.log("[unifiedDebrief] 사실 계산 완료", {
       hasTime: facts.hasTime, buys: facts.buys.length,
@@ -11346,7 +11383,7 @@ export async function generateUnifiedDebrief({
         passiveIncome: fin.passiveIncome,
         totalExpense: fin.totalExpense,
         cash: fin.cash,
-        assets: fin.assets,
+        assets: normalizeAssetList(fin.assets),
         bankLoan: fin.bankLoan,
         jobName: gameSnapshot?.job || "",
       }),
@@ -11368,7 +11405,7 @@ export async function generateUnifiedDebrief({
         system: ANALYZER_SYSTEM_PROMPT,
         messages: [{
           role: "user",
-          content: buildStoryAnalyzerUserPrompt({ version, turns, simText, factsText, startAge }),
+          content: buildStoryAnalyzerUserPrompt({ version, turns: actualTurns, simText, factsText, startAge }),
         }],
         timeoutMs: 90000,
       });
@@ -11401,7 +11438,7 @@ export async function generateUnifiedDebrief({
       messages: [{
         role: "user",
         content: buildStoryUserPrompt({
-          version, turns, simText, factsText, extraContext,
+          version, turns: actualTurns, simText, factsText, extraContext,
           personaContext, levelContext,
           analysisContext: gptAnalysis,
           startAge, part, previousTail,
