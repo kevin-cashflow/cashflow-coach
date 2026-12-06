@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PersonaQuadrant.jsx — 다회 플레이 성향 궤적 (8대 성향 바운더리 맵)
+ * PersonaQuadrant.jsx — 다회 플레이 성향 궤적 (성향 지도 · 기본 8칸 + 경고 4종)
  *
  * Drawings.jsx와 같은 손그림 톤(크림 종이, 에메랄드·황토·테라코타 잉크)으로 그린 SVG 차트.
  *  · X축 = 안정(0) → 도전(100)   · Y축 = 저성취(0) → 고성취(100)
@@ -297,7 +297,7 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
       width="100%"
       height={height || undefined}
       role="img"
-      aria-label="다회 플레이 성향 궤적 — 8대 성향 바운더리 차트"
+      aria-label="다회 플레이 성향 궤적 — 성향 지도(기본 8 + 경고 4) 차트"
       style={{ display: "block", width: "100%", height: height || "auto", overflow: "visible" }}
     >
       <defs>
