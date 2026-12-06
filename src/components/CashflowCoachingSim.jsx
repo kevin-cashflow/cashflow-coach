@@ -12278,7 +12278,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
                 borderBottom: m.nextActions.length > 0 ? `1px solid ${m.color}20` : "none",
               }}>
                 <span style={{ color: m.accentColor, marginRight: 6 }}>▶</span>
-                {nextStep}
+                {String(nextStep).replace(/\*\*/g, "").replace(/\\"/g, '"')}
               </div>
             )}
 
