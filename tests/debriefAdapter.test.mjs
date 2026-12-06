@@ -48,3 +48,9 @@ test('assets가 빠진 예전 저장본은 턴 로그 재생으로 자산을 되
   assert.equal(noAssets.metrics.totalAsset, 155718);
   assert.equal(noAssets.metrics.passiveIncome, 920);
 });
+
+test('앱이 저장한 성향이 있으면 PDF가 다시 진단해 다른 이름을 붙이지 않는다', () => {
+  const saved = { personaInfo: { key: 'OPTIMISTIC_EXPLORER', name: '여유로운 탐험가' }, metrics: {} };
+  const withPersona = adaptGameToStorybook({ ...game, persona: saved });
+  assert.equal(withPersona.persona.personaInfo.name, '여유로운 탐험가');
+});

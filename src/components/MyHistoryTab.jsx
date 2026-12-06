@@ -1336,6 +1336,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
       const storybookData = adaptGameToStorybook({
         ...game,
         coaching: savedStory?.text ? { text: savedStory.text, label: "디브리핑" } : game.coaching,
+        persona: savedStory?.persona || game.persona || null,
         financialLevel: resolveFinancialLevel(game, savedStory?.level || game.financialLevel || null),
       });
       await downloadStorybookPDF(storybookData, {
@@ -2091,6 +2092,7 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
     totalExpense: game?.totalExpense,
     escaped: game?.escaped,
     coaching: { text: storyText, label: "디브리핑" },
+    persona: persona || game?.persona || null,
     financialLevel: resolveFinancialLevel(game, level),
   });
 

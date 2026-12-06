@@ -259,27 +259,31 @@ export const adaptGameToStorybook = (game) => {
   });
 
   // 12 페르소나 진단 (기본 8 + 경고 4)
-  let persona = null;
-  try {
-    const startSalary = num(game.start_salary ?? game.startSalary ?? game.salary) || num(jobObj?.salary) || 3000;
+  //   앱이 디브리핑을 쓸 때 진단해 저장한 성향이 있으면 그것을 쓴다 —
+  //   PDF가 같은 판을 다시 진단해 다른 이름을 붙이면 11쪽과 앱 카드가 어긋난다.
+  let persona = game.persona?.personaInfo ? game.persona : null;
+  if (!persona) {
+    try {
+      const startSalary = num(game.start_salary ?? game.startSalary ?? game.salary) || num(jobObj?.salary) || 3000;
 
-    const gameDataForPersona = {
-      escaped: !!game.escaped,
-      escapeTurn: game.escape_turn || game.escapeTurn || (game.escaped ? turnCount : null),
-      passiveIncome,
-      totalExpense: expense,
-      startSalary,
-      totalAssets: assetValue,
-      totalDebt: debt,
-      cash,
-      assets,
-    };
+      const gameDataForPersona = {
+        escaped: !!game.escaped,
+        escapeTurn: game.escape_turn || game.escapeTurn || (game.escaped ? turnCount : null),
+        passiveIncome,
+        totalExpense: expense,
+        startSalary,
+        totalAssets: assetValue,
+        totalDebt: debt,
+        cash,
+        assets,
+      };
 
-    const diagnosis = diagnosePersona(turnLog, gameDataForPersona);
-    persona = generatePersonaInsight(diagnosis, playerName);
-  } catch (err) {
-    console.error('[debriefDataAdapter] 페르소나 진단 실패:', err);
-    // 진단 실패해도 PDF 생성은 계속 진행 (PersonaPage가 fallback 처리)
+      const diagnosis = diagnosePersona(turnLog, gameDataForPersona);
+      persona = generatePersonaInsight(diagnosis, playerName);
+    } catch (err) {
+      console.error('[debriefDataAdapter] 페르소나 진단 실패:', err);
+      // 진단 실패해도 PDF 생성은 계속 진행 (PersonaPage가 fallback 처리)
+    }
   }
 
   return {
