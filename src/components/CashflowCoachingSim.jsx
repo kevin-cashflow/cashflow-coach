@@ -4047,6 +4047,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     // 이탈 시 저장할 현재 상태 (턴 0 = 직업만 고른 상태도 저장)
     const saveNow = () => {
       if (!job || gameEnded) return;
+      // 디브리핑까지 끝난 판은 '진행 중'이 아니다 — 이탈 때 다시 살려 두지 않는다
+      if (debriefDone) return;
       const gameStateToSave = {
         version, job, turnLog, currentTurn, boardPos, cash, totalCF,
         bankLoan, loanInterest, assets, babies, playSessionId,
@@ -4094,7 +4096,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       window.removeEventListener("pagehide", handlePageHide);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [job, turnLog, gameEnded, authUser, isContestMode, version, currentTurn, boardPos, cash, totalCF, bankLoan, loanInterest, assets, babies, playSessionId, timerOn, startTime, charityTurns, downsizeRestTurns]);
+  }, [job, turnLog, gameEnded, authUser, isContestMode, version, currentTurn, boardPos, cash, totalCF, bankLoan, loanInterest, assets, babies, playSessionId, timerOn, startTime, charityTurns, downsizeRestTurns, debriefDone]);
 
   // ═══════════════════════════════════════════════════
   // 🧊 디브리핑에 넘기는 값은 렌더마다 새로 만들지 않는다.
