@@ -2352,7 +2352,7 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
 /* ═══════════════════════════════════════════════════
    PlayMode 컴포넌트
 ═══════════════════════════════════════════════════ */
-function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewClickedSessions, isContestMode = false, authUser = null }) {
+function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewClickedSessions, isContestMode = false, authUser = null, isAdmin = false }) {
   const deck = DECKS[version];
   const [job, setJob] = useState(null);
   // 직업 선택 직후 재생되는 RPG 오프닝 컷신 (보드로 들어가기 전)
@@ -2412,6 +2412,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
   const [undoNotice, setUndoNotice] = useState(null);
   const [dicePair, setDicePair] = useState([null, null]); // 기부 후 주사위 2개 모드
   const undoTimerRef = useRef(null);
+  const dicePreMoveRef = useRef(null); // 주사위 확정 직전 위치 (잘못 골랐을 때 복원용)
 
   // 🆕 미저장 상태에서 페이지 떠나려 할 때 경고 (5턴 이상 진행 시)
   // 자동 저장(gameSession)이 있어도 영구 저장(window.storage)이 안 되어 있으면
@@ -2835,6 +2836,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     const maxDice = charityTurns > 0 ? 12 : 6;
     if (diceVal < 1 || diceVal > maxDice) return;
 
+    // 주사위를 잘못 골랐을 때 이동 전 상태로 정확히 되돌리기 위한 기록
+    dicePreMoveRef.current = { boardPos, passedPaydays, cellType };
     pushUndo(`T${currentTurn} 주사위`);
 
     const oldPos = boardPos;
@@ -2865,15 +2868,43 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
   };
 
   // 주사위 눈금 클릭 — 한 개 모드 / 기부 후 두 개 모드
+  // 이미 눌린 눈금을 한 번 더 누르면 선택이 풀린다 (같은 자리에서 바로 고쳐 고를 수 있게)
   const pickDie = (n, row = 0) => {
     if (charityTurns > 0) {
-      const next = row === 0 ? [n, dicePair[1]] : [dicePair[0], n];
+      const next = row === 0
+        ? [dicePair[0] === n ? null : n, dicePair[1]]
+        : [dicePair[0], dicePair[1] === n ? null : n];
       setDicePair(next);
       setDiceInput(next[0] != null && next[1] != null ? String(next[0] + next[1]) : "");
+    } else if (parseInt(diceInput) === n) {
+      // 같은 눈금을 다시 누르면 취소 — 그리고 다시 고르기
+      setDicePair([null, null]);
+      setDiceInput("");
     } else {
       setDicePair([null, null]);
       setDiceInput(String(n));
     }
+  };
+
+  // 주사위 확정(이동) 후 잘못 골랐을 때 — 이동 전 상태로 되돌리고 다시 고르게 한다.
+  // confirmDice가 남긴 되돌리기 스냅샷이 최상단이면 그것으로 복원한다 (가장 정확).
+  const revertDiceRoll = () => {
+    const top = undoStack[undoStack.length - 1];
+    if (top && top.label === `T${currentTurn} 주사위`) {
+      handleUndo();
+      showUndoNotice("주사위를 다시 고를 수 있어요");
+      return;
+    }
+    const pre = dicePreMoveRef.current;
+    if (pre) {
+      setBoardPos(pre.boardPos);
+      setPassedPaydays(pre.passedPaydays || 0);
+      setCellType(pre.cellType || "");
+    }
+    setDiceConfirmed(false);
+    setSelectedCard(null);
+    setSelectedCardKey(null);
+    setAction(null);
   };
 
   // 카드 선택기에서 카드를 탭했을 때
@@ -4220,11 +4251,12 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 title={canUndo ? `직전 동작 되돌리기 (${undoStack[undoStack.length - 1].label})` : gameSaved ? "저장된 게임은 되돌릴 수 없습니다" : "되돌릴 동작이 없습니다"}
                 style={{
                   display: "flex", alignItems: "center", gap: 5,
-                  padding: "5px 11px 5px 9px", borderRadius: 999, cursor: canUndo ? "pointer" : "not-allowed",
+                  padding: "8px 13px 8px 11px", minHeight: 38, borderRadius: 999, cursor: canUndo ? "pointer" : "not-allowed",
                   border: canUndo ? "1px solid #2E6F5E" : "1px solid var(--border)",
                   background: canUndo ? "#2E6F5E" : "var(--surface-2)",
                   color: canUndo ? "#fff" : "var(--text-3b)",
-                  fontSize: 11, fontWeight: 800,
+                  fontSize: 12, fontWeight: 800,
+                  touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
                 }}
               >
                 <Doodle name="undo" size={15} tone={canUndo ? "#FFFFFF" : "#98a1ab"} />
@@ -4285,8 +4317,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           {/* 주사위 — 눈금 버튼으로 바로 선택 (타이핑 없음) */}
           {downsizeRestTurns === 0 && !diceConfirmed && (
             <div style={{ marginBottom: 14 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
                   <DiceFace value={parseInt(diceInput) || 5} size={20} tone={INK.emerald} />
                   <span style={{ fontSize: 12, fontWeight: 800, color: "var(--text-1)" }}>
                     {charityTurns > 0 ? "주사위 2개 — 차례로 누르세요" : "나온 주사위 눈금을 누르세요"}
@@ -4294,9 +4326,19 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                 </div>
                 {(diceInput || dicePair[0] != null) && (
                   <button
+                    type="button"
                     onClick={() => { setDicePair([null, null]); setDiceInput(""); }}
-                    style={{ padding: "3px 9px", borderRadius: 999, border: "1px solid var(--border)", background: "transparent", color: "var(--text-3)", fontSize: 10, fontWeight: 700, cursor: "pointer" }}
+                    aria-label="주사위 다시 고르기"
+                    title="누른 눈금을 지우고 다시 고릅니다"
+                    style={{
+                      padding: "9px 15px", minHeight: 40, flexShrink: 0,
+                      borderRadius: 999, border: "1.5px solid #2E6F5E", background: "#E8F1EC",
+                      color: "#2E6F5E", fontSize: 12, fontWeight: 800,
+                      cursor: "pointer", touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
+                      display: "inline-flex", alignItems: "center", gap: 5,
+                    }}
                   >
+                    <Doodle name="refresh" size={13} tone="#2E6F5E" />
                     다시 고르기
                   </button>
                 )}
@@ -4399,6 +4441,26 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                      페이데이 {passedPaydays}번 통과 → +${((jobData?.cashflow || 0) + totalCF - loanInterest) * passedPaydays > 0 ? ((jobData?.cashflow || 0) + totalCF - loanInterest) * passedPaydays : 0} 현금 추가
                   </div>
                 )}
+                {/* 주사위를 잘못 골라 이동했을 때 — 이동 전으로 돌아가 다시 고른다 */}
+                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+                  <button
+                    type="button"
+                    onClick={revertDiceRoll}
+                    aria-label="주사위 다시 고르기"
+                    title="이동하기 전으로 돌아가 주사위를 다시 고릅니다"
+                    style={{
+                      padding: "9px 15px", minHeight: 40,
+                      borderRadius: 999, border: `1px solid ${cc.border}`,
+                      background: "rgba(255,255,255,0.75)", color: cc.text,
+                      fontSize: 12, fontWeight: 800, cursor: "pointer",
+                      display: "inline-flex", alignItems: "center", gap: 5,
+                      touchAction: "manipulation", WebkitTapHighlightColor: "transparent",
+                    }}
+                  >
+                    <Doodle name="undo" size={13} tone={cc.text} />
+                    주사위 다시 고르기
+                  </button>
+                </div>
               </div>
 
               {/* 특수 칸: 즉시 기록 (PAYDAY/BABY/DOWNSIZED) */}
@@ -4497,7 +4559,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         }}>
                           <div style={{ fontSize: 20, marginBottom: 4 }}>{emoji}</div>
                           {key}
-                          <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 2, fontWeight: 500 }}>({count}장)</div>
+                          {isAdmin && (
+                            <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 2, fontWeight: 500 }}>({count}장)</div>
+                          )}
                         </button>
                       );
                     })}
@@ -4522,7 +4586,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         background: "var(--surface-2)", color: "var(--text-1b)", cursor: "pointer",
                         fontSize: 12, fontWeight: 600, textAlign: "left",
                       }}>
-                        {key} <span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 500 }}>({count}장)</span>
+                        {key} {isAdmin && <span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 500 }}>({count}장)</span>}
                       </button>
                     ))}
                   </div>
@@ -4548,9 +4612,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     <span style={{ fontSize: 11, color: "var(--text-1b)", fontWeight: 600 }}>
                       {cardCategory}{cardSubtypesWithCounts.length > 1 ? ` / ${cardSubtype}` : ""}
                     </span>
-                    <span style={{ fontSize: 10, color: "var(--text-2)" }}>({filteredCards.length}장)</span>
+                    {isAdmin && <span style={{ fontSize: 10, color: "var(--text-2)" }}>({filteredCards.length}장)</span>}
                   </div>
                   <CardPicker
+                    isAdmin={isAdmin}
                     cards={oppAvailableOptions.map(({ card, key }) => ({
                       key, card,
                       kind: dealType === "deal1" ? "deal1" : "deal2",
@@ -4590,7 +4655,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         }}>
                           <div style={{ fontSize: 20, marginBottom: 4 }}>{emoji}</div>
                           {label}
-                          <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 2, fontWeight: 500 }}>({count}장)</div>
+                          {isAdmin && (
+                            <div style={{ fontSize: 10, color: "var(--text-2)", marginTop: 2, fontWeight: 500 }}>({count}장)</div>
+                          )}
                         </button>
                       );
                     })}
@@ -4615,7 +4682,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         background: "var(--surface-2)", color: "var(--text-1b)", cursor: "pointer",
                         fontSize: 12, fontWeight: 600, textAlign: "left",
                       }}>
-                        {key} <span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 500 }}>({count}장)</span>
+                        {key} {isAdmin && <span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 500 }}>({count}장)</span>}
                       </button>
                     ))}
                   </div>
@@ -4632,9 +4699,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                     }}>← 뒤로</button>
                     <span style={{ fontSize: 10, color: "var(--text-3b)" }}>3단계 ·</span>
                     <span style={{ fontSize: 11, color: "var(--text-1b)", fontWeight: 600 }}>{marketCategory} / {marketSubtype}</span>
-                    <span style={{ fontSize: 10, color: "var(--text-2)" }}>({filteredMarketCards.length}장)</span>
+                    {isAdmin && <span style={{ fontSize: 10, color: "var(--text-2)" }}>({filteredMarketCards.length}장)</span>}
                   </div>
                   <CardPicker
+                    isAdmin={isAdmin}
                     cards={marketAvailableOptions.map(({ card, key }) => ({
                       key, card, kind: "market",
                       fields: cardFieldsFor(card, "MARKET"),
@@ -4656,6 +4724,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             <div style={{ marginBottom: 12 }}>
               <label style={{ fontSize: 11, color: "var(--text-2)", display: "block", marginBottom: 4 }}>카드 선택</label>
               <CardPicker
+                isAdmin={isAdmin}
                 cards={availableCardOptions.map(({ card, key }) => ({
                   key, card, kind: "doodad",
                   fields: cardFieldsFor(card, "DOODAD"),
@@ -6176,7 +6245,9 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                               }}>
                                 <div style={{ fontSize: 18, marginBottom: 2 }}>{emoji}</div>
                                 {key}
-                                <div style={{ fontSize: 9, color: "var(--text-2)", marginTop: 2, fontWeight: 500 }}>({count}장)</div>
+                                {isAdmin && (
+                                  <div style={{ fontSize: 9, color: "var(--text-2)", marginTop: 2, fontWeight: 500 }}>({count}장)</div>
+                                )}
                               </button>
                             );
                           })}
@@ -6201,7 +6272,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                               background: "var(--surface-2)", color: "var(--text-1b)", cursor: "pointer",
                               fontSize: 11, fontWeight: 600, textAlign: "left",
                             }}>
-                              {key} <span style={{ fontSize: 9, color: "var(--text-2)", fontWeight: 500 }}>({count}장)</span>
+                              {key} {isAdmin && <span style={{ fontSize: 9, color: "var(--text-2)", fontWeight: 500 }}>({count}장)</span>}
                             </button>
                           ))}
                         </div>
@@ -6218,9 +6289,10 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           }}>← 뒤로</button>
                           <span style={{ fontSize: 10, color: "var(--text-3b)" }}>3단계 ·</span>
                           <span style={{ fontSize: 11, color: "var(--text-1b)", fontWeight: 600 }}>{extraBuyCategory} / {extraBuySubtype}</span>
-                          <span style={{ fontSize: 10, color: "var(--text-2)" }}>({extraBuyFilteredCards.length}장)</span>
+                          {isAdmin && <span style={{ fontSize: 10, color: "var(--text-2)" }}>({extraBuyFilteredCards.length}장)</span>}
                         </div>
                         <CardPicker
+                          isAdmin={isAdmin}
                           cards={extraBuyFilteredCards.map(({ card, dealType: dt }) => ({
                             key: `${dt === "deal1" ? "d1" : "d2"}#${(dt === "deal1" ? deck.deal1 : deck.deal2).indexOf(card)}`,
                             card,
@@ -7921,7 +7993,7 @@ export default function CoachingSimulator() {
               캐쉬플로우 {version}
             </h1>
             <p style={{ fontSize: 12.5, color: "var(--text-2)", marginTop: 8, lineHeight: 1.65 }}>
-              24칸 쥐경주 · {deck.total}장 카드
+              24칸 쥐경주{userIsAdmin ? ` · ${deck.total}장 카드` : null}
               <br />내 선택이 현금흐름을 바꿉니다
             </p>
             {currentPlayer && (
@@ -7960,7 +8032,7 @@ export default function CoachingSimulator() {
                 {d.label}
               </div>
               <div style={{ fontSize: 11, color: version === key ? d.color : "var(--text-3b)", fontWeight: 600, marginTop: 4 }}>
-                {d.total}장
+                {userIsAdmin ? `${d.total}장` : ""}
               </div>
             </button>
           ))}
@@ -8035,6 +8107,7 @@ export default function CoachingSimulator() {
         <div style={{ display: appMode === "play" ? "block" : "none" }}>
           <PlayMode version={version} currentPlayer={currentPlayer} 
             authUser={authUser}
+            isAdmin={userIsAdmin}
             isContestMode={isContestMode}
             onReviewPrompt={openReviewForm}
             reviewClickedSessions={reviewClickedSessions}

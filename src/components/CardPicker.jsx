@@ -215,6 +215,9 @@ export function CardPicker({
   emptyText = "선택할 카드가 없습니다",
   usedCount = 0,
   hint,
+  // 카드 장수(남은 장수·이미 뽑힌 장수)는 어드민(딜러)에게만 보인다.
+  // 일반 사용자·게스트에게는 숫자·문구를 전혀 렌더링하지 않는다.
+  isAdmin = false,
 }) {
   const [q, setQ] = useState("");
   // 카드를 고르면 목록·검색창을 접고 그 카드만 남긴다. "다시 고르기"로 다시 펼친다.
@@ -305,9 +308,15 @@ export function CardPicker({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
         <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 10.5, fontWeight: 700, color: "var(--text-2)" }}>
           <Doodle name="briefcase" size={13} tone="#8C6412" />
-          {cards.length}장 남음
-          {usedCount > 0 && (
-            <span style={{ color: "var(--text-3b)", fontWeight: 600 }}>· 이미 뽑힌 {usedCount}장 제외</span>
+          {isAdmin ? (
+            <>
+              {cards.length}장 남음
+              {usedCount > 0 && (
+                <span style={{ color: "var(--text-3b)", fontWeight: 600 }}>· 이미 뽑힌 {usedCount}장 제외</span>
+              )}
+            </>
+          ) : (
+            "카드 선택"
           )}
         </span>
         {hint && <span style={{ fontSize: 9.5, color: "var(--text-3b)" }}>{hint}</span>}
