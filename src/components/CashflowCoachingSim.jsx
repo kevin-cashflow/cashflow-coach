@@ -10128,11 +10128,11 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
   //    "무료 요약을 준비하고 있습니다…"만 남고 영영 채워지지 않았다.
   //    이제는 결과가 비어 있을 때만 계산하고, 계산이 끝나면 그대로 반영한다.
   useEffect(() => {
-    if (!jobDone || analysis) return;
+    if (!jobDone && !analysis) return;
     if (feedbackCache.free) return;
     (async () => {
       try {
-        setAnalysis(debriefJob.analysis);
+        if (!analysis && debriefJob?.analysis) setAnalysis(debriefJob.analysis);
         const free = await generateFreeFeedbackWithPersona(results, turns, gameSnapshot, turnLog);
         if (!aliveRef.current) return;
         setFeedbackCache(prev => (prev.free ? prev : { ...prev, free }));
