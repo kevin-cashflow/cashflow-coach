@@ -134,7 +134,7 @@ export default function AuthScreen({ onGuestMode, onAuthSuccess }) {
           </div>
 
           <div className={styles.heroArt}>
-            <Illustration src="/illustrations/hero-path.webp" className="cf-illust--fade" alt="쥐경주를 벗어나 패스트트랙으로 향하는 보드게임 말" />
+            <Illustration src="/illustrations/hero-path.webp" className="cf-illust--fade" alt="쥐경주를 벗어나 패스트트랙으로 향하는 보드게임 말" priority />
           </div>
 
           <div className={styles.heroCopy}>

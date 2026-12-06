@@ -361,6 +361,21 @@ export async function POST(request) {
   }
 }
 
+export async function GET() {
+  // 제공자 키가 서버에 준비돼 있는지만 알려 준다 (키 값은 절대 내보내지 않음).
+  // 화면은 이걸로 "GPT부터 부를지, Claude로 바로 갈지"를 첫 요청 전에 정한다.
+  return NextResponse.json(
+    {
+      ok: true,
+      providers: {
+        openai: !!process.env.OPENAI_API_KEY,
+        anthropic: !!process.env.ANTHROPIC_API_KEY,
+      },
+    },
+    { headers: { "Cache-Control": "no-store" } }
+  );
+}
+
 // CORS preflight — 허용된 출처만 통과
 export async function OPTIONS(request) {
   const origin = resolveOrigin(request);

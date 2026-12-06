@@ -87,3 +87,23 @@ export function canFallbackToClaude(status) {
 export function isOpenAiKeyMissing(status, errorCode) {
   return status === 503 || errorCode === "OPENAI_KEY_MISSING";
 }
+
+/**
+ * 서버에 어떤 제공자 키가 준비돼 있는지 미리 물어본다 (2026-12-06).
+ *
+ * 이유: 키가 없는데도 매번 GPT를 먼저 부르면 503 실패 왕복(요청 + 인증 + 응답)을
+ * 한 번 거친 뒤에야 Claude로 넘어간다. 화면이 뜰 때 한 번만 물어보고,
+ * 준비된 제공자가 아니면 처음부터 그 제공자로 직행하게 하려는 것.
+ *
+ * 반환: Promise<{openai:boolean, anthropic:boolean} | null> — 실패하면 null(예전 동작 그대로)
+ */
+let _capabilitiesPromise = null;
+export function primeProviderCapabilities() {
+  if (typeof fetch === "undefined") return Promise.resolve(null);
+  if (_capabilitiesPromise) return _capabilitiesPromise;
+  _capabilitiesPromise = fetch("/api/feedback", { method: "GET", cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => (d && d.providers ? d.providers : null))
+    .catch(() => null);
+  return _capabilitiesPromise;
+}

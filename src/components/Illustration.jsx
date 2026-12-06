@@ -1,6 +1,8 @@
 "use client";
 
-export function Illustration({ src, alt = "", style = {}, className = "" }) {
+// 삽화 이미지 — 기본은 화면에 들어올 때 받아 온다(lazy).
+// 첫 화면의 대표 그림처럼 바로 보여야 하는 것은 priority를 준다.
+export function Illustration({ src, alt = "", style = {}, className = "", priority = false }) {
   return (
     <img
       src={src}
@@ -8,6 +10,9 @@ export function Illustration({ src, alt = "", style = {}, className = "" }) {
       aria-hidden={alt ? undefined : "true"}
       className={`cf-illust ${className}`.trim()}
       style={style}
+      loading={priority ? "eager" : "lazy"}
+      decoding="async"
+      fetchPriority={priority ? "high" : "auto"}
     />
   );
 }

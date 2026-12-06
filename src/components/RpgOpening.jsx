@@ -387,6 +387,8 @@ export default function RpgOpening({ job = "", onFinish }) {
             src={s.image}
             alt={i === cut ? s.alt : ""}
             aria-hidden={i === cut ? undefined : "true"}
+            loading="lazy"
+            decoding="async"
             style={{
               position: "absolute",
               inset: 0,

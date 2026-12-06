@@ -118,8 +118,10 @@ export default function PersonaPreviewPage() {
               return (
                 <div key={key} style={{ textAlign: "center" }}>
                   <img
-                    src={`/personas/${key.toLowerCase()}.png`}
+                    src={`/personas/${key.toLowerCase()}.webp`}
                     alt={p.name}
+                    loading="lazy"
+                    decoding="async"
                     style={{
                       width: "100%",
                       aspectRatio: "1 / 1",

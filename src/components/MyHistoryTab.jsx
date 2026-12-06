@@ -8,6 +8,8 @@ import {
   PersonaCard, FeedbackSections, extractPersonaFromText,
   // 🆕 6 Levels 진단 데이터 추출
   computeFinancialSnapshot,
+  // 서버 제공자 키 미리 확인 (GPT 키 없으면 503 왕복 없이 Claude로)
+  primeProviderInfo,
 } from "./CashflowCoachingSim";
 import DebriefUnlockModal from "./DebriefUnlockModal";
 // 스토리북 PDF 렌더러는 무겁기 때문에 다운로드 시점에 동적 import로 불러온다.
@@ -349,6 +351,11 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
     () => summarizeTrajectory(trajectoryPoints),
     [trajectoryPoints]
   );
+
+  // 서버 제공자 키 확인 — 키가 없으면 첫 디브리핑부터 Claude로 직행 (503 왕복 제거)
+  useEffect(() => {
+    primeProviderInfo();
+  }, []);
 
   // 언마운트 체크용 ref (React state 업데이트 경고 방지)
   const isMountedRef = useRef(true);

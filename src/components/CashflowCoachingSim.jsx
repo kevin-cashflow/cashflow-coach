@@ -36,18 +36,51 @@ import {
   buildFreePipeline,
   isOpenAiKeyMissing as pipelineKeyMissing,
   canFallbackToClaude as pipelineCanFallback,
+  primeProviderCapabilities,
 } from "@/lib/feedbackPipeline";
-import { WealthLevelSection } from "./WealthLevelSection";
-import MyHistoryTab from "./MyHistoryTab";
-import RankingTab from "./RankingTab";
-import AdminPanel from "./AdminPanel";
-import ProfileTab from "./ProfileTab";
+import ElapsedTimer, { readElapsedSeconds } from "./ElapsedTimer";
+// ═══ 무거운 탭은 처음 화면에 필요할 때만 내려받는다 (2026-12-06 속도 개선) ═══
+//   내이력(3,700줄)·관리자(2,400줄)·프로필·랭킹은 눌렀을 때 한 번만 받아 오면 되므로
+//   첫 로딩 JS에서 빼고, 그 자리에 작은 로딩 자리만 둔다.
+import dynamic from "next/dynamic";
+
+const TabLoading = ({ label = "불러오는 중…" }) => (
+  <div style={{ maxWidth: 560, margin: "0 auto", padding: "40px 16px", textAlign: "center" }}>
+    <div style={{ fontSize: 12, color: "var(--text-3)" }}>{label}</div>
+  </div>
+);
+
+const MyHistoryTab = dynamic(() => import("./MyHistoryTab"), {
+  ssr: false,
+  loading: () => <TabLoading label="내 이력을 불러오는 중…" />,
+});
+const RankingTab = dynamic(() => import("./RankingTab"), {
+  ssr: false,
+  loading: () => <TabLoading label="랭킹을 불러오는 중…" />,
+});
+const AdminPanel = dynamic(() => import("./AdminPanel"), {
+  ssr: false,
+  loading: () => <TabLoading label="관리자 패널을 불러오는 중…" />,
+});
+const ProfileTab = memo(dynamic(() => import("./ProfileTab"), {
+  ssr: false,
+  loading: () => <TabLoading label="프로필을 불러오는 중…" />,
+}));
+
+// 디브리핑 화면에서만 쓰는 무거운 그림·도표도 필요할 때 받는다
+const WealthLevelSection = dynamic(
+  () => import("./WealthLevelSection").then((m) => m.WealthLevelSection),
+  { ssr: false, loading: () => null }
+);
+const PersonaTrajectoryCard = dynamic(
+  () => import("./PersonaQuadrant").then((m) => m.PersonaTrajectoryCard),
+  { ssr: false, loading: () => null }
+);
 import CoachBadge from "./CoachBadge";
 import { Illustration, BrandMark } from "./Illustration";
 import { Doodle, DoodleText, DiceFace, CellDoodle, INK, stripEmoji } from "./Drawings";
 import { CardPicker } from "./CardPicker";
 import { JOBS } from "@/lib/jobFinance";
-import { PersonaTrajectoryCard } from "./PersonaQuadrant";
 import { computeTrajectory, summarizeTrajectory, gamesFromLocalStorage } from "@/lib/personaTrajectory";
 import { mergeDebriefData } from "@/lib/gameDedupe";
 import { saveEternalDebrief } from "./eternalStorage";
@@ -1311,6 +1344,19 @@ const PIPELINE_MODELS = { free: MODEL_GPT_FREE, analysis: MODEL_GPT_ANALYSIS, so
 // 처음부터 Claude로 간다 (매번 503을 받아 오는 왕복을 줄인다).
 let openAiConfigured = true;
 
+// 화면이 뜰 때 서버에 어떤 제공자 키가 있는지 한 번만 물어본다.
+//   키가 없으면 첫 디브리핑부터 Claude로 직행 → 503 왕복(0.5~1초)이 사라진다.
+//   물어보기에 실패하면 예전 그대로(일단 GPT 시도 → 실패하면 Claude).
+export function primeProviderInfo() {
+  if (typeof window === "undefined") return;
+  primeProviderCapabilities()
+    .then((providers) => {
+      if (!providers) return;
+      if (providers.openai === false) openAiConfigured = false;
+    })
+    .catch(() => {});
+}
+
 // ── 캐싱된 정규식 (매 렌더마다 재컴파일 방지) ──
 const RE_STOCK = /주식|테슬라|디즈니|머크|모더나|애플|MRNA|AAPL/i;
 const RE_NOT_STOCK = /부동산|주택|콘도|아파트|땅/;
@@ -1833,7 +1879,7 @@ const DiceSpinner = memo(function DiceSpinner({ message = "로딩 중...", subMe
     <>
       {showArt ? (
         <div style={{ width: 196, maxWidth: "52vw", margin: "0 auto 6px" }}>
-          <Illustration src="/illustrations/dice-cashflow.webp" className="cf-illust--fade" alt="" />
+          <Illustration src="/illustrations/dice-cashflow.webp" className="cf-illust--fade" alt="" priority />
         </div>
       ) : (
         <div style={{
@@ -2441,7 +2487,8 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
   const [viewTab, setViewTab] = useState("input"); // "input"|"assets"|"history"
   const [timerOn, setTimerOn] = useState(true); // 타이머 켜기/끄기
   const [startTime, setStartTime] = useState(null);
-  const [elapsed, setElapsed] = useState(0); // 초 단위
+  // ⏱ 초시계: 화면 숫자는 <ElapsedTimer>가, 값이 필요한 곳은 readElapsed()가 맡는다
+  //   (1초마다 PlayMode 전체를 다시 그리지 않도록 state에서 뺐다 — 2026-12-06)
 
   // ─── 되돌리기(Undo) ──────────────────────────────
   // 턴을 잘못 입력했을 때 직전 상태로 되돌린다.
@@ -2505,14 +2552,14 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
   const [extraCashAmount, setExtraCashAmount] = useState("");
   const [extraCashReason, setExtraCashReason] = useState("");
 
-  // 타이머: 직업 선택 시 시작, timerOn일 때만 카운트
-  useEffect(() => {
-    if (!job || !startTime || !timerOn) return;
-    const timer = setInterval(() => {
-      setElapsed(Math.floor((Date.now() - startTime) / 1000));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [job, startTime, timerOn]);
+  // ⏱ 초시계 — 2026-12-06 속도 개선
+  //   예전에는 여기서 1초마다 setElapsed를 불러 PlayMode 전체를 다시 그렸다.
+  //   이제 화면의 초 숫자는 <ElapsedTimer>가 혼자 갱신하고,
+  //   시간이 필요한 순간(턴 기록의 time, escapeTimeSec)은 그 자리에서 계산한다.
+  const readElapsed = useCallback(() => {
+    if (!timerOn) return 0;
+    return readElapsedSeconds(startTime);
+  }, [timerOn, startTime]);
 
   // 🆕 (2026-05) [PERF-4-A] jobData useMemo화
   // 이전: 매 렌더마다 JOBS(15개) 선형 탐색 + 새 참조 반환
@@ -3184,7 +3231,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     if (!selectedCard && !["PAYDAY","CHARITY","BABY","DOWNSIZED"].includes(cellType)) return;
 
     const sharesNum = parseInt(shares) || 0;
-    const time = timerOn ? elapsed : null;
+    const time = timerOn ? readElapsed() : null;
     const dice = parseInt(diceInput) || 0;
     const turn = currentTurn;
     const dealTypeName = cellType === "OPPORTUNITY"
@@ -3710,7 +3757,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       // Phase B 추가 필드
       isContest: isContestMode,
       escaped: gameEnded, // 쥐경주 탈출 여부
-      escapeTimeSec: gameEnded ? elapsed : null,
+      escapeTimeSec: gameEnded ? readElapsed() : null,
       passiveIncomeAtEscape: gameEnded ? passiveIncome : null,
       jobAtEscape: gameEnded ? job : null,
       // ── 디브리핑 데이터 컨테이너 (저장 시점에는 빈 상태로 시작, 디브리핑 진행 시 채워짐) ──
@@ -3735,7 +3782,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     setSelectedCard(null); setAction(null); setShares("");
     setSellPriceInput(0); setRightsPrice(0);
     setViewTab("input"); setCellType("");
-    setStartTime(null); setElapsed(0);
+    setStartTime(null);
     setGameEnded(false); setGameSaved(false);
     setReSellIdx(0); setReSellPrice(""); setStockSellQty({}); setStockSellPrice({});
     setCardCategory(null); setCardSubtype(null);
@@ -4246,7 +4293,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {escaped && <span style={{ fontSize: 10, fontWeight: 800, padding: "3px 10px", borderRadius: 20, background: "#2E7D63", color: "#fff" }}>쥐 경주 탈출!</span>}
-            {timerOn && <span style={{ fontSize: 14, fontWeight: 800, color: "#B87A14", fontVariantNumeric: "tabular-nums" }}> {fmtTime(elapsed)}</span>}
+            {timerOn && <ElapsedTimer startTime={startTime} running={timerOn} />}
           </div>
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6, marginBottom: 4 }}>
@@ -4387,7 +4434,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                   turn: currentTurn, cellType: "DOWNSIZED_REST", boardPos,
                   dice: 0, passedPaydays: 0, dealType: "DOWNSIZED",
                   card: null, action: "rest", shares: null,
-                  time: timerOn ? elapsed : null,
+                  time: timerOn ? readElapsed() : null,
                   _schemaVersion: SCHEMA_VERSION,
                   transaction: `다운사이즈 휴식 (잔여 ${downsizeRestTurns - 1}턴)`,
                 };
@@ -5155,7 +5202,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           turn: currentTurn,
                           loanAction: "borrow",
                           loanAmount: amount,
-                          time: timerOn ? elapsed : null,
+                          time: timerOn ? readElapsed() : null,
                         });
                         loanEntry.transaction = `은행 대출 +$${fmtNum(amount)} (이자 월 +$${fmtNum(Math.round(amount * 0.1))})`;
                         pushUndo("은행 대출");
@@ -5812,7 +5859,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           card: { sub: asset_.name, desc: `타인 마켓카드로 ${asset_.name} 매도` },
                           action: "sell", shares: null,
                           assetType: asset_.type || "부동산",
-                          time: timerOn ? elapsed : null,
+                          time: timerOn ? readElapsed() : null,
                           _schemaVersion: SCHEMA_VERSION,
                           _sellAssetId: asset_.id,
                           _sellPrice: sellPrice_,
@@ -5953,7 +6000,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         assetId: a.id,
                         stockName: a.name,
                         sellQty, sellPrice,
-                        time: timerOn ? elapsed : null,
+                        time: timerOn ? readElapsed() : null,
                       });
                       stockSellEntry.transaction = `${a.name} ${sellQty}주 매각 @$${sellPrice} = +$${fmtNum(sellTotal)}`;
                       pushUndo("주식 매각");
@@ -6099,7 +6146,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                       debtLabel: label,
                                       principal: d.principal,
                                       payment: d.payment,
-                                      time: timerOn ? elapsed : null,
+                                      time: timerOn ? readElapsed() : null,
                                     });
                                     pushUndo("직업 부채 상환");
                                     setTurnLog(prev => [...prev, entry]);
@@ -6161,7 +6208,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                             turn: currentTurn,
                             loanAction: "borrow",
                             loanAmount: amt,
-                            time: timerOn ? elapsed : null,
+                            time: timerOn ? readElapsed() : null,
                           });
                           loanEntry.transaction = `은행 대출 +$${fmtNum(amt)} (월 이자 +$${fmtNum(Math.round(amt * 0.1))})`;
                           pushUndo("신용 대출");
@@ -6207,7 +6254,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                               turn: currentTurn,
                               loanAction: "repay",
                               loanAmount: amt,
-                              time: timerOn ? elapsed : null,
+                              time: timerOn ? readElapsed() : null,
                             });
                             repayEntry.transaction = `은행 대출 $${fmtNum(amt)} 상환 (잔액 $${fmtNum((bankLoan - amt))})`;
                             pushUndo("대출 상환");
@@ -6312,7 +6359,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           turn: currentTurn,
                           stockName: extraSplitName,
                           multiplier: mult,
-                          time: timerOn ? elapsed : null,
+                          time: timerOn ? readElapsed() : null,
                         });
                         const owned = assets.filter(a => a.type === "주식" && a.shares > 0 && a.name.includes(extraSplitName));
                         const totalBefore = owned.reduce((s, a) => s + (a.shares || 0), 0);
@@ -6359,7 +6406,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                           run: () => {
                         const entry = createExtraWipeTurn({
                           turn: currentTurn,
-                          time: timerOn ? elapsed : null,
+                          time: timerOn ? readElapsed() : null,
                         });
                         entry.transaction = `전 주식 상장폐지 — ${stockAssets.length}종목 ${totalStockShares}주 소멸`;
                         pushUndo("상장폐지");
@@ -6623,7 +6670,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                   buyCost: cardDown,         // 착수금만
                                   cf: cardCF,
                                   loan: totalLoan,
-                                  time: timerOn ? elapsed : null,
+                                  time: timerOn ? readElapsed() : null,
                                   originalCard: extraBuySelectedCard,
                                 });
                                 entry._cardKey = extraBuySelectedKey || undefined;
@@ -6664,7 +6711,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                                   deposit: extraBuyDeposit,  // 권리금만
                                   buyCost: 0,                // 착수금 없음
                                   forfeited: true,
-                                  time: timerOn ? elapsed : null,
+                                  time: timerOn ? readElapsed() : null,
                                   originalCard: extraBuySelectedCard,
                                 });
                                 entry._cardKey = extraBuySelectedKey || undefined;
@@ -6725,7 +6772,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
                         const entry = createExtraCashTurn({
                           turn: currentTurn, cashDelta: delta,
                           reason: extraCashReason || `현금 수동 조정 ${delta >= 0 ? "+" : ""}$${delta}`,
-                          time: timerOn ? elapsed : null,
+                          time: timerOn ? readElapsed() : null,
                         });
                         entry.transaction = `현금 보정 ${delta >= 0 ? "+" : ""}$${fmtNum(delta)}${extraCashReason ? ` — ${extraCashReason}` : ""}`;
                         pushUndo("현금 보정");
@@ -7257,6 +7304,8 @@ export default function CoachingSimulator() {
 
   // window에 게이트 함수 노출 (DebriefSection에서 접근용)
   useEffect(() => {
+    // 서버에 GPT/Claude 키가 준비됐는지 미리 확인 (키가 없으면 디브리핑이 곧바로 Claude로)
+    primeProviderInfo();
     if (typeof window === "undefined") return;
     window.__requireDebriefGate = () => requireGate("debrief");
     window.__debriefUnlocked = debriefUnlocked;
@@ -8163,7 +8212,7 @@ export default function CoachingSimulator() {
             )}
           </div>
           <div className="cf-home-hero__art">
-            <Illustration src="/illustrations/dice-cashflow.webp" className="cf-illust--fade" alt="주사위와 동전이 흘러 새싹으로 자라는 현금흐름" />
+            <Illustration src="/illustrations/dice-cashflow.webp" className="cf-illust--fade" alt="주사위와 동전이 흘러 새싹으로 자라는 현금흐름" priority />
           </div>
         </div>
 
@@ -12657,21 +12706,31 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
             position: "relative",
           }}>
             {imageUrl && !imageError ? (
-              <img
-                src={imageUrl}
-                alt={personaName}
-                style={{
-                  width: "100%", height: "100%", objectFit: "contain",
-                  borderRadius: 10,
-                }}
-                onError={(e) => {
-                  console.error("[PersonaCard] 🚨 이미지 로드 실패:", imageUrl);
-                  setImageError(true);
-                }}
-                onLoad={() => {
-                  console.log("[PersonaCard] ✅ 이미지 로드 성공:", imageUrl);
-                }}
-              />
+              // 2026-12-06: 512px PNG(장당 157KB)는 화면(140px)에 너무 컸다.
+              //   같은 그림을 320px WebP(장당 10KB)로 먼저 내려받고,
+              //   WebP를 못 읽는 브라우저는 원래 PNG를 쓴다.
+              <picture>
+                <source srcSet={imageUrl.replace(/\.png$/, ".webp")} type="image/webp" />
+                <img
+                  src={imageUrl}
+                  alt={personaName}
+                  width={140}
+                  height={140}
+                  loading="lazy"
+                  decoding="async"
+                  style={{
+                    width: "100%", height: "100%", objectFit: "contain",
+                    borderRadius: 10,
+                  }}
+                  onError={(e) => {
+                    console.error("[PersonaCard] 🚨 이미지 로드 실패:", imageUrl);
+                    setImageError(true);
+                  }}
+                  onLoad={() => {
+                    console.log("[PersonaCard] ✅ 이미지 로드 성공:", imageUrl);
+                  }}
+                />
+              </picture>
             ) : (
               // 이미지 없거나 로드 실패 시 큰 이모지로 폴백
               <div style={{
