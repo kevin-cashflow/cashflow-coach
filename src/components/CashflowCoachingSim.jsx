@@ -16,11 +16,13 @@ import TierUpModal from "./TierUpModal";
 import { calculateTier, checkTierUp, getTierByCount } from "@/lib/tier";
 import { stockMetaFromText, storyOnlyText } from "@/lib/cardMeta";
 import { expandMoneyAbbreviations } from "@/lib/moneyFormat";
-import { startDebriefJob, useDebriefJob, subscribeDebriefJobs, listDebriefJobs } from "@/lib/debriefJobs";
+import { startDebriefJob, useDebriefJob, subscribeDebriefJobs, listDebriefJobs, clearDebriefJob } from "@/lib/debriefJobs";
+import AppErrorBoundary from "./AppErrorBoundary";
 import { DEBRIEF_START_AGE } from "@/lib/debriefAge";
 import { generateFreeFeedback } from "@/lib/freeDebrief";
 import {
   ANALYSIS_SYSTEM_PROMPT,
+  ANALYSIS_RETRY_SYSTEM_PROMPT,
   buildAnalysisUserPrompt,
   PAID_SYSTEM_PROMPT,
   buildPaidUserPrompt,
@@ -4025,6 +4027,55 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
   }, [job, turnLog, gameEnded, authUser, isContestMode, version, currentTurn, boardPos, cash, totalCF, bankLoan, loanInterest, assets, babies, playSessionId, timerOn, startTime, charityTurns, downsizeRestTurns]);
 
   // ═══════════════════════════════════════════════════
+  // 🧊 디브리핑에 넘기는 값은 렌더마다 새로 만들지 않는다.
+  //   예전에는 JSX 안에서 매번 새 배열·새 객체를 만들어 넘겼고,
+  //   초시계(setElapsed)가 1초마다 다시 그릴 때마다 디브리핑 쪽 useMemo가
+  //   전부 무효가 되어 지난 판 30개를 매초 다시 읽고 다시 그렸다
+  //   (아이폰에서 화면이 버벅이다 멈추는 원인).
+  // ═══════════════════════════════════════════════════
+  const debriefResults = useMemo(() => {
+    // turnLog → results 변환 (MyHistoryTab.handleDebrief와 동일 로직)
+    return turnLog.map(t => ({
+      turn: t.turn,
+      cell: { type: t.cellType, label: t.cellType },
+      dealType: t.dealType,
+      card: t.card ? { ...t.card, _action: t.action, _shares: t.shares } : null,
+      splitApplied: t.splitApplied,
+      dice: [0], total: 0, pos: 0,
+    }));
+  }, [turnLog]);
+
+  const debriefSnapshot = useMemo(() => {
+    const jobDataLocal = JOBS.find(x => x.name === job);
+    // 🆕 부채 상환 반영: gameState의 totalExpense 사용
+    // (gameState.totalExpense는 jobData.expense에서 상환된 부채의 payment를 차감)
+    const childTotalLocal = jobDataLocal ? babies * (jobDataLocal.childCost || 0) : 0;
+    const passiveIncomeValue = totalCF;
+    const computedExpense = (typeof totalExpense === "number")
+      ? totalExpense
+      : ((jobDataLocal?.expense || 0) + childTotalLocal + (loanInterest || 0));
+    // 월별 현금흐름 = salary + totalCF - totalExpense
+    const monthlyCashflow = jobDataLocal ? ((jobDataLocal.salary || 0) + totalCF - computedExpense) : 0;
+    return {
+      job, jobData: jobDataLocal,
+      salary: jobDataLocal?.salary || 0,
+      babies, assets, cash, loanInterest, bankLoan,
+      startingCF: jobDataLocal?.cf || 0,
+      finalCF: totalCF,
+      finalAssets: assets,
+      totalCF,
+      // 🆕 게임 화면 재무제표와 동일한 값들 (일관성)
+      passiveIncome: passiveIncomeValue,
+      totalExpense: computedExpense,
+      monthlyCashflow,
+      childTotal: childTotalLocal,
+      totalIncome: (jobDataLocal?.salary || 0) + passiveIncomeValue,
+      peRatio: computedExpense > 0 ? (passiveIncomeValue / computedExpense) : 0,
+      // 🆕 페르소나 진단용 turnLog 추가
+      turnLog,
+      playerName: currentPlayer?.name || authUser?.user_metadata?.nickname || "플레이어",
+    };
+  }, [job, babies, assets, cash, loanInterest, bankLoan, totalCF, totalExpense, turnLog, currentPlayer, authUser]);
 
   if (!job) {
     // 복구 프롬프트 모달
@@ -6758,59 +6809,25 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
 
       {/* 플레이 모드 인라인 디브리핑 (저장 후 활성화 — 로그인 사용자만) */}
       {gameSaved && turnLog.length >= 1 && (authUser ? (
-        <InlineDebriefSection
-          gameKey={savedGameKey}
-          turnLog={turnLog}
-          ownerId={authUser?.id || null}
-          playSessionId={playSessionId}
-          onReviewPrompt={onReviewPrompt}
-          // 🆕 디브리핑 분석 완료 = 진행 중 세션 정리 시점 (그 전까지는 이어하기 유지)
-          onAnalysisSaved={() => { setDebriefDone(true); try { deleteGameSession(authUser?.id); } catch (_) {} }}
-          results={(() => {
-            // turnLog → results 변환 (MyHistoryTab.handleDebrief와 동일 로직)
-            return turnLog.map(t => ({
-              turn: t.turn,
-              cell: { type: t.cellType, label: t.cellType },
-              dealType: t.dealType,
-              card: t.card ? { ...t.card, _action: t.action, _shares: t.shares } : null,
-              splitApplied: t.splitApplied,
-              dice: [0], total: 0, pos: 0,
-            }));
-          })()}
-          version={version}
-          turns={turnLog.length}
-          gameSnapshot={(() => {
-            const jobDataLocal = JOBS.find(x => x.name === job);
-            // 🆕 부채 상환 반영: gameState의 totalExpense 사용
-            // (gameState.totalExpense는 jobData.expense에서 상환된 부채의 payment를 차감)
-            const childTotalLocal = jobDataLocal ? babies * (jobDataLocal.childCost || 0) : 0;
-            const passiveIncomeValue = totalCF;
-            const computedExpense = (typeof totalExpense === "number")
-              ? totalExpense
-              : ((jobDataLocal?.expense || 0) + childTotalLocal + (loanInterest || 0));
-            // 월별 현금흐름 = salary + totalCF - totalExpense
-            const monthlyCashflow = jobDataLocal ? ((jobDataLocal.salary || 0) + totalCF - computedExpense) : 0;
-            return {
-              job, jobData: jobDataLocal,
-              salary: jobDataLocal?.salary || 0,
-              babies, assets, cash, loanInterest, bankLoan,
-              startingCF: jobDataLocal?.cf || 0,
-              finalCF: totalCF,
-              finalAssets: assets,
-              totalCF,
-              // 🆕 게임 화면 재무제표와 동일한 값들 (일관성)
-              passiveIncome: passiveIncomeValue,
-              totalExpense: computedExpense,
-              monthlyCashflow,
-              childTotal: childTotalLocal,
-              totalIncome: (jobDataLocal?.salary || 0) + passiveIncomeValue,
-              peRatio: computedExpense > 0 ? (passiveIncomeValue / computedExpense) : 0,
-              // 🆕 페르소나 진단용 turnLog 추가
-              turnLog,
-              playerName: currentPlayer?.name || authUser?.user_metadata?.nickname || "플레이어",
-            };
-          })()}
-        />
+        <AppErrorBoundary
+          context="InlineDebrief"
+          title="디브리핑 화면을 그리지 못했어요"
+          onReset={() => { try { clearDebriefJob(savedGameKey); } catch (_) {} }}
+        >
+          <MemoInlineDebrief
+            gameKey={savedGameKey}
+            turnLog={turnLog}
+            ownerId={authUser?.id || null}
+            playSessionId={playSessionId}
+            onReviewPrompt={onReviewPrompt}
+            // 🆕 디브리핑 분석 완료 = 진행 중 세션 정리 시점 (그 전까지는 이어하기 유지)
+            onAnalysisSaved={() => { setDebriefDone(true); try { deleteGameSession(authUser?.id); } catch (_) {} }}
+            results={debriefResults}
+            version={version}
+            turns={turnLog.length}
+            gameSnapshot={debriefSnapshot}
+          />
+        </AppErrorBoundary>
       ) : (
         <div style={{
           marginTop: 20,
@@ -9354,7 +9371,7 @@ export function feedbackAuthError(status) {
 //   응답 본문을 미리 읽어 { ok, status, data } 로 돌려준다.
 //   호출부는 이 결과로 GPT → Claude 폴백과 401 안내를 판단한다.
 // ═══════════════════════════════════════════════════
-async function postFeedback({ provider, model, maxTokens, system, messages, timeoutMs = 60000 }) {
+async function postFeedback({ provider, model, maxTokens, system, messages, timeoutMs = 60000, json = false }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -9362,7 +9379,7 @@ async function postFeedback({ provider, model, maxTokens, system, messages, time
       method: "POST",
       headers: await getFeedbackAuthHeaders(),
       signal: controller.signal,
-      body: JSON.stringify({ provider, model, max_tokens: maxTokens, system, messages }),
+      body: JSON.stringify({ provider, model, max_tokens: maxTokens, system, messages, ...(json ? { json: true } : {}) }),
     });
     let data = null;
     try { data = await response.json(); } catch { data = null; }
@@ -9379,6 +9396,229 @@ function textFromFeedbackResponse(data) {
 
 function markOpenAiMissing(status, data) {
   if (pipelineKeyMissing(status, data?.error?.code)) openAiConfigured = false;
+}
+
+// ═══════════════════════════════════════════════════
+// 🧰 느슨한 JSON 해석기 — 모델이 JSON만 딱 내놓지 않아도 살릴 수 있게
+//    (2026-12-06 "AI 응답 파싱 실패 (170자)" 대응)
+// ═══════════════════════════════════════════════════
+function jsonToText(v) {
+  if (v == null) return "";
+  if (typeof v === "string") return v;
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  if (Array.isArray(v)) return v.map(jsonToText).filter(Boolean).join(" ");
+  if (typeof v === "object") {
+    return jsonToText(v.text ?? v.value ?? v.content ?? v.label ?? v.title ?? v.note ?? "");
+  }
+  return "";
+}
+
+function normalizeTextList(v) {
+  const arr = Array.isArray(v) ? v : (v == null ? [] : [v]);
+  return arr.map(jsonToText).map((s) => String(s).trim()).filter(Boolean);
+}
+
+// 문자열 안의 중괄호를 세지 않고, 처음 열린 { 와 짝이 맞는 } 를 잘라 낸다
+function balancedJsonObject(text) {
+  const s = String(text || "");
+  const start = s.indexOf("{");
+  if (start < 0) return null;
+  let depth = 0;
+  let inStr = false;
+  let esc = false;
+  for (let i = start; i < s.length; i++) {
+    const ch = s[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth === 0) return s.slice(start, i + 1);
+    }
+  }
+  return null;
+}
+
+// 끝이 잘린 JSON — 마지막으로 닫힌 문자열/값까지만 남기고 열린 괄호를 닫아 준다
+function repairTruncatedJson(text) {
+  const s0 = String(text || "").replace(/```json/gi, "").replace(/```/g, "").trim();
+  const start = s0.indexOf("{");
+  if (start < 0) return null;
+  const s = s0.slice(start);
+  let inStr = false;
+  let esc = false;
+  let lastSafe = -1; // 마지막으로 값이 닫힌 구조 위치 (} 또는 ])
+  // 문자열 닫힘은 "키"일 수도 있어 잘라 내면 값 없는 키가 남는다. 구조가 닫힌 곳만 안전하다.
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    else if (ch === "}" || ch === "]") lastSafe = i;
+  }
+  if (lastSafe < 0) return null;
+
+  let out = s.slice(0, lastSafe + 1).replace(/,\s*$/, "");
+  // 열린 괄호를 세어 닫는다
+  const opens = [];
+  inStr = false; esc = false;
+  for (const ch of out) {
+    if (inStr) {
+      if (esc) esc = false;
+      else if (ch === "\\") esc = true;
+      else if (ch === '"') inStr = false;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    else if (ch === "{" || ch === "[") opens.push(ch);
+    else if (ch === "}" || ch === "]") opens.pop();
+  }
+  for (let i = opens.length - 1; i >= 0; i--) out += opens[i] === "{" ? "}" : "]";
+  return out;
+}
+
+function parseLooseJson(raw) {
+  const text = String(raw || "").trim();
+  if (!text) return null;
+
+  const variants = [];
+  const push = (v) => { if (v && !variants.includes(v)) variants.push(v); };
+
+  push(text);
+  push(text.replace(/```json/gi, "").replace(/```/g, "").trim());
+  const balanced = balancedJsonObject(text);
+  if (balanced) push(balanced);
+
+  // [ { ... } ] 처럼 배열로 감싸 온 경우 → 첫 객체만
+  const arrStart = text.indexOf("[");
+  const arrEnd = text.lastIndexOf("]");
+  if (arrStart >= 0 && arrEnd > arrStart) {
+    try {
+      const arr = JSON.parse(text.slice(arrStart, arrEnd + 1));
+      const first = Array.isArray(arr) ? arr.find((x) => x && typeof x === "object" && !Array.isArray(x)) : null;
+      if (first) push(JSON.stringify(first));
+    } catch { /* ignore */ }
+  }
+
+  for (const base of variants) {
+    const attempts = [
+      base,
+      base.replace(/,\s*]/g, "]").replace(/,\s*}/g, "}"),
+      repairTruncatedJson(base),
+    ];
+    for (const candidate of attempts) {
+      if (!candidate) continue;
+      try {
+        const obj = JSON.parse(candidate);
+        if (obj && typeof obj === "object" && !Array.isArray(obj)) return obj;
+      } catch { /* 다음 후보 */ }
+    }
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════════
+// 🛟 AI가 JSON을 끝내 못 주면, 게임 기록만으로 기본 총평을 만든다.
+//    "AI 응답 파싱 실패"로 디브리핑을 아예 못 받는 일이 없게 하는 마지막 안전장치.
+// ═══════════════════════════════════════════════════
+function buildLocalAnalysisFallback({ results, turns, startAge = DEBRIEF_START_AGE, reason = "" }) {
+  const rows = Array.isArray(results) ? results : [];
+  const total = Math.max(Number(turns) || rows.length || 1, 1);
+  const start = Number.isFinite(Number(startAge)) ? Number(startAge) : DEBRIEF_START_AGE;
+  const yearsPerTurn = 40 / total;
+
+  const cardNameOf = (r) => {
+    const c = r?.card || {};
+    return String(c.sub || c.desc || r?.cell?.label || r?.cell?.type || "").split(/\s+[-–—]\s+/)[0].trim();
+  };
+  const actionOf = (r) => String(r?.card?._action || r?.action || "").toLowerCase();
+
+  // 1) 구간(phases) — 턴을 4~5토막으로 나눠 그때 있던 일을 담담히 적는다
+  const segCount = Math.min(5, Math.max(3, Math.ceil(total / 3)));
+  const segSize = Math.ceil(total / segCount);
+  const phases = [];
+  for (let i = 0; i < segCount; i++) {
+    const from = i * segSize + 1;
+    const to = Math.min(total, (i + 1) * segSize);
+    if (from > to) break;
+    const seg = rows.filter((r) => Number(r?.turn) >= from && Number(r?.turn) <= to && !r?.isOtherMarket);
+    const deals = seg.filter((r) => r?.card && actionOf(r) === "buy");
+    const passes = seg.filter((r) => r?.card && actionOf(r) === "pass");
+    const paid = seg.filter((r) => ["PAYDAY", "PAYDAY_PASS"].includes(r?.cell?.type));
+    const cards = [];
+    if (deals.length) cards.push(`산 것: ${deals.map(cardNameOf).filter(Boolean).slice(0, 3).join(", ")}`);
+    if (passes.length) cards.push(`넘긴 것: ${passes.map(cardNameOf).filter(Boolean).slice(0, 3).join(", ")}`);
+    if (paid.length) cards.push(`월급 ${paid.length}번`);
+    const verdict = deals.length && passes.length
+      ? "산 것과 넘긴 것이 함께 있었다. 그 둘의 차이가 이 판의 태도다."
+      : deals.length
+        ? "기회가 오면 손이 먼저 움직였다."
+        : passes.length
+          ? "기회는 왔지만 계산기 앞에서 멈췄다."
+          : "큰 움직임 없이 지나간 구간이다. 월급이 들어오고 지출이 나갔다.";
+    phases.push({
+      title: i === 0 ? "판이 열리던 때" : i === segCount - 1 ? "마지막 구간" : `${i + 1}번째 구간`,
+      age: `${start + Math.floor((from - 1) * yearsPerTurn)}~${start + Math.min(40, Math.floor(to * yearsPerTurn))}세`,
+      turns: `T${from}~T${to}`,
+      cards: cards.join(" · ") || "기록된 카드 없음",
+      verdict,
+    });
+  }
+
+  // 2) 교훈(lessons) — 기록에서 셀 수 있는 것만 말한다
+  const allDeals = rows.filter((r) => r?.card && ["buy", "pass"].includes(actionOf(r)));
+  const buys = allDeals.filter((r) => actionOf(r) === "buy");
+  const passes = allDeals.filter((r) => actionOf(r) === "pass");
+  const doodads = rows.filter((r) => String(r?.dealType || "") === "DOODAD" || r?.cell?.type === "DOODAD");
+  const lessons = [
+    `이번 판에서 기회 카드는 ${allDeals.length}번 왔고, 그중 ${buys.length}번 샀고 ${passes.length}번 넘겼습니다. 기회는 생각보다 자주 오고, 사람은 생각보다 자주 못 봅니다.`,
+    buys.length > 0
+      ? `산 것 중 현금흐름이 붙은 자산이 ${buys.filter((r) => Number(String(r?.card?.cf || "0").replace(/[^0-9.-]/g, "")) > 0).length}건입니다. 흐름이 붙은 자산만이 일을 대신합니다.`
+      : "이번 판에는 현금흐름이 붙은 자산을 사지 못했습니다. 다음 판에서는 첫 기회 하나를 문을 여는 연습으로 삼아 보십시오.",
+    passes.length > 0
+      ? `넘긴 기회 ${passes.length}번 중, 자금이 없어서 넘긴 것과 자금이 있는데 넘긴 것을 나눠 보십시오. 두 가지는 다른 문제입니다.`
+      : "이번 판에는 넘긴 기회가 없었습니다. 좋은 판단이었는지, 운이 좋았는지는 다음 판이 알려 줍니다.",
+    doodads.length > 0
+      ? `두대드(생활 지출)가 ${doodads.length}번 나왔습니다. 새는 돈을 막는 일이 자산을 사는 일보다 먼저일 때가 있습니다.`
+      : "이번 판에는 큰 생활 지출이 적었습니다. 그 여유를 어디에 썼는지가 다음 판의 차이를 만듭니다.",
+    "채찍 뒤에는 문이 있습니다. 다음 판에서 바꿀 것은 하나면 충분합니다. 가장 아까웠던 그 순간 하나를 골라, 그때와 다르게 움직여 보십시오.",
+  ];
+
+  // 3) 최선·최악 경로는 코드가 계산한다 (AI와 무관)
+  let bestPath = [];
+  let worstPath = [];
+  try {
+    const computed = computeBestWorstPaths(rows, total, start);
+    bestPath = computed?.bestPath || [];
+    worstPath = computed?.worstPath || [];
+  } catch { /* ignore */ }
+
+  return {
+    phases,
+    bestPath,
+    worstPath,
+    lessons,
+    finalQuestion: "한 가지만 물어 두겠습니다. 지금 당신 통장에서, 이번 판에서 넘긴 그 문과 가장 비슷한 문은 무엇입니까?",
+    timeAnalysis: {
+      holdingPeriods: [],
+      opportunityCost: passes.length
+        ? `넘긴 기회 ${passes.length}번이 그대로 시간이 되었습니다.`
+        : "",
+      timeMessage: "게임의 1분은 현실의 1년입니다. 이 판에서 지나간 시간은 현실에서 몇 해였을 것입니다. 다만 현실에는 턴 제한이 없습니다. 하나가 익는 동안 다른 문을 동시에 두드려 볼 수 있습니다.",
+    },
+    financialLevel: null,
+    localFallback: true,
+    localFallbackReason: reason || "AI 응답을 해석하지 못해 게임 기록만으로 만들었습니다.",
+  };
 }
 
 // ═══════════════════════════════════════════════════
@@ -9405,14 +9645,15 @@ export async function runFullAnalysis({ simText, version, turns, results, startA
 
   // ── 무료 총평: gpt-6-luna 먼저, 실패하면 Claude Sonnet ──
   //    (Vercel에 OPENAI_API_KEY가 없으면 첫 응답이 503이고, 그 탭에서는 바로 Sonnet으로 간다)
-  const requestFree = async (provider, model) =>
+  const requestFree = async (provider, model, opts = {}) =>
     postFeedback({
       provider,
       model,
-      maxTokens: 8192,
-      system: ANALYSIS_SYSTEM_PROMPT,
+      maxTokens: opts.maxTokens || 8192,
+      system: opts.system || ANALYSIS_SYSTEM_PROMPT,
       messages: [{ role: "user", content: buildAnalysisUserPrompt({ version, turns, simText, startAge }) }],
       timeoutMs: TIMEOUT_MS,
+      json: true,
     });
 
   // ── 응답 JSON 파싱 (GPT·Claude 공통) ──
@@ -9424,44 +9665,30 @@ export async function runFullAnalysis({ simText, version, turns, results, startA
     }
 
     const raw = data.content.filter(c => c.type === "text").map(c => c.text).join("");
-    let jsonStr = raw;
-    // 코드블록 제거
-    jsonStr = jsonStr.replace(/```json\s*/g, "").replace(/```\s*/g, "");
-    // JSON 시작/끝 위치 찾기
-    const firstBrace = jsonStr.indexOf("{");
-    const lastBrace = jsonStr.lastIndexOf("}");
-    if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
-      jsonStr = jsonStr.substring(firstBrace, lastBrace + 1);
-    }
-    // trailing comma 제거
-    jsonStr = jsonStr.replace(/,\s*]/g, "]").replace(/,\s*}/g, "}");
 
-    // 잘린 JSON 보정
-    let openBrackets = 0, openBraces = 0;
-    for (const c of jsonStr) {
-      if (c === '{') openBraces++;
-      else if (c === '}') openBraces--;
-      else if (c === '[') openBrackets++;
-      else if (c === ']') openBrackets--;
+    // 🧰 모델이 JSON 앞뒤에 말을 붙이거나, 코드블록·잘린 JSON·배열로 감싸 오는 경우를
+    //    차례로 풀어 본다. (2026-12-06 "AI 응답 파싱 실패 (170자)" 대응)
+    const parsed = parseLooseJson(raw);
+    if (!parsed) {
+      console.error("[runFullAnalysis] JSON 해석 실패 — raw(300):", raw.substring(0, 300));
+      throw new Error(`AI 응답 파싱 실패 (${raw.length}자).`);
     }
-    if (openBrackets > 0 || openBraces > 0) {
-      const lastValid = Math.max(jsonStr.lastIndexOf('"'), jsonStr.lastIndexOf('}'), jsonStr.lastIndexOf(']'));
-      if (lastValid > 0) jsonStr = jsonStr.substring(0, lastValid + 1);
-      jsonStr = jsonStr.replace(/,\s*$/, "");
-      for (let b = 0; b < openBrackets; b++) jsonStr += "]";
-      for (let b = 0; b < openBraces; b++) jsonStr += "}";
+    // 구조 검증 — 키 이름만 맞으면 최소한의 모양으로 정리해 화면이 깨지지 않게 한다
+    if (!Array.isArray(parsed.phases) || parsed.phases.length === 0) {
+      throw new Error(`AI 응답에 phases가 없습니다 (${raw.length}자).`);
     }
-
-    let parsed;
-    try {
-      parsed = JSON.parse(jsonStr);
-    } catch (parseErr) {
-      console.error("JSON parse error:", parseErr);
-      console.error("Raw (first 300):", raw.substring(0, 300));
-      throw new Error(`AI 응답 파싱 실패 (${raw.length}자). 재시도해주세요.`);
-    }
-    if (!parsed.phases || !parsed.lessons) {
-      throw new Error("분석 구조가 올바르지 않습니다. 재시도해주세요.");
+    parsed.lessons = normalizeTextList(parsed.lessons);
+    parsed.phases = parsed.phases
+      .filter(p => p && typeof p === "object")
+      .map(p => ({
+        title: toText(p.title) || "한 구간",
+        age: toText(p.age),
+        turns: toText(p.turns),
+        cards: toText(p.cards),
+        verdict: toText(p.verdict),
+      }));
+    if (parsed.lessons.length === 0) {
+      throw new Error(`AI 응답에 lessons가 없습니다 (${raw.length}자).`);
     }
 
     // 🎯 Best/Worst 경로를 코드 계산값으로 덮어쓰기 (외부 export 함수 사용)
@@ -9521,7 +9748,29 @@ export async function runFullAnalysis({ simText, version, turns, results, startA
     throw feedbackAuthError(result.status)
       || new Error(`API 오류 (${result.status})${serverMsg ? `: ${serverMsg}` : ""}. 잠시 후 다시 시도해주세요.`);
   }
-  return parseAnalysisPayload(result.data);
+
+  try {
+    return parseAnalysisPayload(result.data);
+  } catch (parseErr) {
+    console.warn(`[runFullAnalysis] Claude 총평 파싱 실패 → 짧은 프롬프트로 1회 재시도: ${parseErr.message}`);
+    // 🔁 재시도 — 긴 시스템 프롬프트 대신 "JSON만" 이라는 짧은 지시로 한 번 더
+    try {
+      const retry = await requestFree(
+        freePlan.fallback.provider,
+        freePlan.fallback.model,
+        { system: ANALYSIS_RETRY_SYSTEM_PROMPT, maxTokens: 4096 }
+      );
+      if (retry?.ok) {
+        return parseAnalysisPayload(retry.data);
+      }
+    } catch (retryErr) {
+      console.warn("[runFullAnalysis] 재시도도 실패:", retryErr?.message);
+    }
+
+    // 🛟 그래도 안 되면 게임 기록만으로 기본 총평을 만든다 (사용자를 막다른 길에 두지 않는다)
+    console.warn("[runFullAnalysis] AI 총평을 쓰지 못해 기록 기반 기본 총평으로 대체합니다");
+    return buildLocalAnalysisFallback({ results, turns, startAge, reason: parseErr.message });
+  }
 }
 
 
@@ -9593,68 +9842,117 @@ function DebriefJobBanner({ onOpen }) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// 🎟️ DebriefTierChooser — 디브리핑 화면 맨 위의 3티어 선택 카드
+// 🎟️ DebriefUpgradeCards — 무료 요약 **아래**에 오는 상세(4,900원)·프리미엄(9,900원) 선택 카드
 //
-//   무료(자동) ⊂ 상세(4,900원) ⊂ 프리미엄(9,900원)
-//   위 단계를 고르면 앞 단계 내용이 모두 함께 나온다.
+//   2026-12-06 케빈 님: "첫 페이지에서 디브리핑 하면 요약만 먼저나오고
+//                        다음에 상세랑 프리미엄 나오게"
+//   → 무료 요약은 디브리핑을 누르면 바로 위에 펼쳐지고,
+//     이 카드는 그 요약을 다 본 다음 자리에서 다음 단계를 고르게 한다.
+//   상세 ⊂ 프리미엄 (위 단계를 받으면 앞 단계 내용이 함께 나온다)
 // ─────────────────────────────────────────────────────────────
-const DEBRIEF_PLAN = [
+const DEBRIEF_PAID_PLANS = [
   {
-    tier: 0, title: "무료 (자동)", price: "무료", tone: "#2E7D63", icon: "memo",
-    stack: null,
-    lines: ["기본 브리핑 자동 생성", "게임 요약 · 핵심 인사이트", "전체 분석 리포트 · 성향 궤적"],
-  },
-  {
-    tier: 1, title: "상세", price: "4,900원", tone: "#3A6EA5", icon: "gem",
-    stack: "무료 전부 포함",
+    tier: 1, title: "상세 리포트", price: "4,900원", tone: "#3A6EA5", icon: "gem",
+    stack: "무료 요약 포함",
     lines: ["전 턴 핵심 요약", "최선·최악 선택 수치 비교", "현실 경제 연결 코칭"],
   },
   {
-    tier: 2, title: "프리미엄", price: "9,900원", tone: "#B87A14", icon: "crown",
-    stack: "무료 + 상세 전부 포함",
+    tier: 2, title: "프리미엄 리포트", price: "9,900원", tone: "#B87A14", icon: "crown",
+    stack: "무료 + 상세 포함",
     lines: ["페르소나 진단 · 4축 성향", "카드형 시각화", "Opus 심층 코칭 리포트"],
   },
 ];
 
-function DebriefTierChooser({ selectedTier = 0, onSelect, hasText = {}, loadingTier = null }) {
+// 📝 무료(자동) 기본 브리핑 카드 — 디브리핑을 누르면 가장 먼저 보이는 부분
+function FreeSummaryCard({ text, mode = "full" }) {
+  return (
+    <section
+      style={{
+        padding: "13px 14px", borderRadius: 14,
+        background: "linear-gradient(160deg, #FFFDF7 0%, #F7F2E4 100%)",
+        border: "1px solid #2E7D6330",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, marginBottom: 7 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+          <Doodle name="memo" size={13} tone="#2E7D63" />
+          <span style={{ fontSize: 11.5, fontWeight: 900, color: "#2E7D63" }}>무료 (자동) · 기본 브리핑</span>
+        </div>
+        <span style={{
+          fontSize: 8, fontWeight: 800, color: "#2E7D63", padding: "2px 7px",
+          borderRadius: 999, background: "#2E7D6314", border: "1px solid #2E7D6335",
+        }}>항상 포함</span>
+      </div>
+      {text ? (
+        <div style={{
+          fontSize: 12, lineHeight: 1.72, color: "var(--text-1b)",
+          whiteSpace: "pre-wrap", wordBreak: "break-word",
+        }}>
+          {text}
+        </div>
+      ) : (
+        <div style={{ fontSize: 11, color: "var(--text-3)" }}>무료 요약을 준비하고 있습니다…</div>
+      )}
+      <div style={{ fontSize: 9, color: "var(--text-3b)", marginTop: 8, lineHeight: 1.5 }}>
+        {mode === "preview"
+          ? <>뒤이어 <strong>전체 분석 리포트</strong>와 <strong>성향 궤적</strong>이 도착합니다. 받은 리포트는 자동 저장됩니다.</>
+          : <>
+              <strong>전체 분석 리포트</strong>와 <strong>성향 궤적</strong>까지 함께 기본으로 제공됩니다.
+              요약을 다 보신 뒤 아래에서 <strong>상세·프리미엄</strong>으로 한 단계 더 이어갈 수 있어요.
+            </>}
+      </div>
+    </section>
+  );
+}
+
+function scrollToCoaching() {
+  if (typeof window === "undefined") return;
+  const el = document.getElementById("cf-debrief-coaching");
+  if (!el) return;
+  try {
+    const y = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8);
+    window.scrollTo(0, y);
+  } catch { /* ignore */ }
+  try { el.scrollIntoView({ block: "start" }); } catch { /* ignore */ }
+}
+
+function DebriefUpgradeCards({ activeTier = 0, onSelect, hasText = {}, loadingTier = null, locked = false }) {
+  const allDone = !!hasText.detail && !!hasText.premium;
+
   return (
     <div
+      id="cf-debrief-plans"
       style={{
-        marginTop: 4, marginBottom: 14, padding: "13px 13px 12px", borderRadius: 16,
+        marginTop: 18, padding: "14px 13px 12px", borderRadius: 16,
         background: "linear-gradient(150deg, #FFFDF7 0%, #F8F2E4 100%)",
         border: "1px solid #E7DCC6", boxShadow: "0 8px 22px -20px rgba(60,44,20,0.8)",
+        scrollMarginTop: 12,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 3 }}>
         <Doodle name="gem" size={14} tone="#8C6412" />
-        <div style={{ fontSize: 13, fontWeight: 900, color: "var(--text-1)" }}>코칭 리포트 선택</div>
+        <div style={{ fontSize: 13, fontWeight: 900, color: "var(--text-1)" }}>한 단계 더 — 코칭 리포트</div>
       </div>
       <div style={{ fontSize: 9.5, color: "var(--text-2)", lineHeight: 1.55, marginBottom: 10 }}>
-        <strong style={{ color: "#2E7D63" }}>무료</strong> ⊂ <strong style={{ color: "#3A6EA5" }}>상세</strong> ⊂{" "}
-        <strong style={{ color: "#B87A14" }}>프리미엄</strong> — 위 단계를 고르면 앞 단계 내용이{" "}
-        <strong>모두 함께</strong> 나옵니다.
+        위의 <strong style={{ color: "#2E7D63" }}>무료 요약</strong>은 그대로 두고, 더 깊이 들어갈 단계만 고르면 됩니다.
+        {" "}<strong style={{ color: "#3A6EA5" }}>상세</strong> ⊂ <strong style={{ color: "#B87A14" }}>프리미엄</strong> — 위 단계를 받으면 앞 단계 내용이 함께 나옵니다.
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
-        {DEBRIEF_PLAN.map((plan) => {
-          const isActive = selectedTier === plan.tier;
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 8 }}>
+        {DEBRIEF_PAID_PLANS.map((plan) => {
+          const cacheKey = plan.tier === 1 ? "detail" : "premium";
+          const has = !!hasText[cacheKey];
           const isLoading = loadingTier === plan.tier;
-          const ready = plan.tier === 0 ? true : !!hasText[plan.tier === 1 ? "detail" : "premium"];
+          const shownNow = has && activeTier >= plan.tier;
           return (
-            <button
+            <div
               key={plan.tier}
-              type="button"
-              onClick={() => onSelect?.(plan.tier)}
-              aria-pressed={isActive}
               style={{
-                position: "relative", textAlign: "left", padding: "9px 8px 8px",
-                borderRadius: 11, cursor: loadingTier != null && !isLoading ? "progress" : "pointer",
-                border: `1.5px solid ${isActive ? plan.tone : plan.tone + "38"}`,
-                background: isActive ? plan.tone + "16" : "#FFFFFFAA",
-                boxShadow: isActive ? `0 0 0 2px ${plan.tone}22` : "none",
+                textAlign: "left", padding: "10px 9px 9px", borderRadius: 12,
+                border: `1.5px solid ${plan.tone}38`,
+                background: has ? `${plan.tone}12` : "#FFFFFFAA",
                 display: "flex", flexDirection: "column", gap: 3,
-                opacity: loadingTier != null && !isLoading ? 0.55 : 1,
-                transition: "all .15s ease",
+                opacity: loadingTier != null && !isLoading ? 0.6 : 1,
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
@@ -9666,30 +9964,44 @@ function DebriefTierChooser({ selectedTier = 0, onSelect, hasText = {}, loadingT
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 1.5, marginTop: 1 }}>
                 {plan.lines.map((line) => (
-                  <span key={line} style={{ fontSize: 8.3, color: "var(--text-3)", lineHeight: 1.35 }}>
-                    · {line}
-                  </span>
+                  <span key={line} style={{ fontSize: 8.3, color: "var(--text-3)", lineHeight: 1.35 }}>· {line}</span>
                 ))}
               </div>
-              <div
+              <div style={{ fontSize: 7.5, color: plan.tone, fontWeight: 700, opacity: 0.85 }}>{plan.stack}</div>
+
+              <button
+                type="button"
+                disabled={isLoading || locked}
+                onClick={() => {
+                  if (isLoading || locked) return;
+                  if (has) { if (typeof onSelect === "function") onSelect(plan.tier); scrollToCoaching(); return; }
+                  onSelect?.(plan.tier);
+                }}
                 style={{
-                  marginTop: 3, alignSelf: "flex-start", padding: "1.5px 6px", borderRadius: 999,
-                  fontSize: 7.8, fontWeight: 800,
-                  color: isActive ? "#FFFDF7" : plan.tone,
-                  background: isActive ? plan.tone : plan.tone + "14",
-                  border: `1px solid ${plan.tone}40`,
+                  marginTop: 5, width: "100%", padding: "8px 6px", borderRadius: 9,
+                  border: `1px solid ${plan.tone}55`,
+                  background: has ? `${plan.tone}18` : plan.tone,
+                  color: has ? plan.tone : "#FFFDF7",
+                  fontSize: 10, fontWeight: 900,
+                  opacity: locked ? 0.55 : 1,
+                  cursor: (isLoading || locked) ? "not-allowed" : "pointer",
                 }}
               >
-                {isLoading ? "만드는 중..." : isActive ? "선택됨" : ready ? "보기" : plan.tier === 0 ? "기본" : "잠금 해제"}
-              </div>
-              {plan.stack && (
-                <div style={{ fontSize: 7.5, color: plan.tone, fontWeight: 700, opacity: 0.85 }}>
-                  {plan.stack}
-                </div>
-              )}
-            </button>
+                {locked
+                  ? "전체 리포트가 나오면 열립니다"
+                  : isLoading ? "만드는 중…" : shownNow ? "위에서 보는 중" : has ? "위에서 보기" : `받기 · ${plan.price}`}
+              </button>
+            </div>
           );
         })}
+      </div>
+
+      <div style={{ fontSize: 8.5, color: "var(--text-3b)", marginTop: 8, lineHeight: 1.5 }}>
+        {locked
+          ? "전체 분석 리포트가 도착하면 바로 이어서 받을 수 있습니다."
+          : allDone
+            ? "상세·프리미엄 리포트를 모두 받았습니다. 받은 리포트는 자동 저장되어 프로필에서 다시 볼 수 있습니다."
+            : "비밀번호 확인 후 만들어집니다. 받은 리포트는 자동 저장되어 프로필에서 다시 볼 수 있습니다."}
       </div>
     </div>
   );
@@ -9713,6 +10025,24 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
   const jobRunning = debriefJob?.status === "running";
   const jobDone = debriefJob?.status === "done" && !!debriefJob.analysis;
 
+  // ⏱️ 응답 없는 작업 감시 — 화면을 떠났다 돌아왔을 때 요청이 영영 안 끝나
+  //    "분석 중..."에서 멈춰 있던 상태를 사용자가 직접 풀 수 있게 한다.
+  const [jobStalled, setJobStalled] = useState(false);
+  useEffect(() => {
+    if (!jobRunning) { setJobStalled(false); return; }
+    const check = () => {
+      const started = debriefJob?.startedAt || Date.now();
+      setJobStalled(Date.now() - started > 4 * 60 * 1000);
+    };
+    const iv = setInterval(check, 15000);
+    const onVis = () => { if (document.visibilityState === "visible") check(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      clearInterval(iv);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [jobRunning, debriefJob?.startedAt]);
+
   // 🆕 티어별 피드백 상태
   // { free: "...", detail: "...", premium: "..." } 형태로 캐시
   const [feedbackCache, setFeedbackCache] = useState({});
@@ -9725,24 +10055,36 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
   // (예전 localStorage 입력값/모달은 사용하지 않는다)
   const [startAge] = useState(DEBRIEF_START_AGE);
 
+  // 🧭 컴포넌트가 살아 있는 동안의 마운트 표시 (화면을 떠났다 돌아와도 계산 결과를 버리지 않는다)
+  const aliveRef = useRef(true);
+  useEffect(() => {
+    aliveRef.current = true;
+    return () => { aliveRef.current = false; };
+  }, []);
+
   // 다른 화면에 있다가 돌아온 경우: 이미 끝난 분석 결과를 그대로 표시
   // (무료 4문단은 성향 진단을 붙여 만든다 — 2026-12-06 성향 중심화)
+  // ⚠️ 예전엔 이 effect가 다시 돌 때마다 cleanup이 앞 계산을 취소해,
+  //    "무료 요약을 준비하고 있습니다…"만 남고 영영 채워지지 않았다.
+  //    이제는 결과가 비어 있을 때만 계산하고, 계산이 끝나면 그대로 반영한다.
   useEffect(() => {
     if (!jobDone || analysis) return;
-    let cancelled = false;
+    if (feedbackCache.free) return;
     (async () => {
       try {
         setAnalysis(debriefJob.analysis);
         const free = await generateFreeFeedbackWithPersona(results, turns, gameSnapshot, turnLog);
-        if (cancelled) return;
-        setFeedbackCache(prev => ({ ...prev, free }));
+        if (!aliveRef.current) return;
+        setFeedbackCache(prev => (prev.free ? prev : { ...prev, free }));
         setActiveTier(prev => (prev == null ? 0 : prev));
       } catch (e) { /* ignore */ }
     })();
-    return () => { cancelled = true; };
-  }, [jobDone, analysis, debriefJob, results, turns, gameSnapshot, turnLog]);
+    // deps: 결과가 도착한 시점에만 한 번 돌면 된다 (feedbackCache.free는 가드로 확인)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobDone, analysis]);
 
-  // 🆕 이전에 만들어 둔 상세·프리미엄 코칭이 있으면 불러온다 (다시 결제하지 않고 보기)
+  // 🆕 이전에 만들어 둔 분석·상세·프리미엄 코칭이 있으면 불러온다 (다시 결제하지 않고 보기)
+  //    화면을 떠났다 돌아오며 페이지가 새로 열린 경우에도 이미 받은 리포트가 그대로 보이게 한다.
   useEffect(() => {
     if (!gameKey || typeof localStorage === "undefined") return;
     try {
@@ -9753,6 +10095,11 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
         const fb = payload?.debriefData?.feedback || {};
         for (const k of ["free", "detail", "premium"]) {
           if (fb[k]?.text) hydrated[k] = fb[k].text;
+        }
+        // 저장된 게임에 이미 디브리핑 분석이 있으면 그대로 다시 그린다
+        const storedAnalysis = payload?.debriefData?.analysis;
+        if (storedAnalysis && storedAnalysis.phases) {
+          setAnalysis(prev => prev || storedAnalysis);
         }
       }
       for (const k of ["free", "detail", "premium"]) {
@@ -9947,9 +10294,29 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       setError("턴 기록이 없어 분석을 생성할 수 없습니다.");
       return;
     }
+    // 📝 무료 요약은 이 기기에서 바로 만들린다.
+    //    AI 총평(1~2분)을 기다리지 않고 누른 즉시 요약부터 보여 준다.
+    try {
+      Promise.resolve(generateFreeFeedbackWithPersona(results, turns, gameSnapshot, turnLog))
+        .then((free) => {
+          if (!aliveRef.current || !free) return;
+          setFeedbackCache(prev => (prev.free ? prev : { ...prev, free }));
+        })
+        .catch(() => {});
+    } catch { /* ignore */ }
     const key = gameKey || `inline-debrief:${playSessionId || "current"}`;
     setError("");
     startDebriefJob(key, () => runAnalysisNow(effectiveStartAge)).catch(() => {});
+  };
+
+  // 응답이 멈춘 작업을 버리고 같은 판을 다시 분석한다
+  const retryStalledAnalysis = () => {
+    try {
+      clearDebriefJob(gameKey || `inline-debrief:${playSessionId || "current"}`);
+    } catch { /* ignore */ }
+    setError("");
+    setJobStalled(false);
+    performAnalysis(DEBRIEF_START_AGE);
   };
 
   // 🆕 티어별 피드백 생성 핸들러 (0 = 무료·자동, 1 = 상세·Sonnet, 2 = 프리미엄·Opus)
@@ -10160,6 +10527,75 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
     }
   };
 
+  // 📝 무료 요약만 먼저 도착한 상태 (AI 총평은 아직)
+  //    → 누른 즉시 요약이 먼저 보이고, 상세·프리미엄은 총평이 도착한 뒤에 이어진다.
+  if (!analysis && feedbackCache.free && (loading || jobRunning)) {
+    return (
+      <div id="cf-debrief" style={{ marginTop: 20 }}>
+        <div style={{ fontSize: 12, fontWeight: 700, color: "#7C5AA6", marginBottom: 8 }}>
+          디브리핑 — 무료 요약 먼저
+        </div>
+        <div style={{ fontSize: 10, color: "var(--text-2)", marginBottom: 10 }}>
+          전체 분석 리포트를 만드는 동안, 요약부터 먼저 보여 드립니다
+        </div>
+
+        <FreeSummaryCard text={feedbackCache.free} mode="preview" />
+
+        <div style={{
+          marginTop: 10, padding: "12px 14px", borderRadius: 12,
+          background: "#3A6EA510", border: "1px dashed #3A6EA555", textAlign: "left",
+        }}>
+          <div style={{ fontSize: 11.5, color: "#2F5F8F", fontWeight: 800, marginBottom: 4 }}>
+            전체 분석 리포트를 만드는 중입니다 (약 1~2분)
+          </div>
+          <div style={{ fontSize: 10.5, color: "var(--text-3)", lineHeight: 1.6, marginBottom: 8 }}>
+            전 생애 자산 흐름 · 최상/최악 비교 · 5가지 교훈은 완성되는 대로 아래에 이어 붙습니다.
+            화면을 잠시 비워도 계속 진행됩니다.
+          </div>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+            {onReviewPrompt && (
+              <button
+                onClick={() => onReviewPrompt(playSessionId)}
+                style={{
+                  padding: "8px 12px", borderRadius: 999, border: "none",
+                  background: "linear-gradient(135deg, #B87A14, #C0392B)", color: "#fff",
+                  fontSize: 11, fontWeight: 800, cursor: "pointer",
+                }}
+              >✍ 기다리는 동안 후기 남기기</button>
+            )}
+            <a
+              href="#cf-debrief"
+              style={{
+                padding: "8px 12px", borderRadius: 999, border: "1px solid #3A6EA555",
+                background: "var(--surface)", color: "#2F5F8F",
+                fontSize: 11, fontWeight: 700, textDecoration: "none",
+              }}
+            >디브리핑 화면에 머물기</a>
+          </div>
+          {jobStalled && (
+            <button
+              type="button"
+              onClick={retryStalledAnalysis}
+              style={{
+                marginTop: 8, padding: "8px 12px", borderRadius: 999,
+                border: "1px solid #B87A1455", background: "#B87A1414", color: "#8C6412",
+                fontSize: 11, fontWeight: 800, cursor: "pointer",
+              }}
+            >응답이 4분 넘게 없습니다 · 다시 확인하기</button>
+          )}
+        </div>
+
+        <DebriefUpgradeCards
+          activeTier={0}
+          onSelect={selectTier}
+          hasText={feedbackCache}
+          loadingTier={feedbackLoading}
+          locked
+        />
+      </div>
+    );
+  }
+
   // 분석 결과가 있으면 AnalysisReport 렌더링
   if (analysis) {
     const viewTier = activeTier ?? 0;
@@ -10175,55 +10611,43 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
           이 분석은 자동 저장되어 프로필 탭에서 언제든 다시 볼 수 있습니다
         </div>
 
-        {/* ═══ ① 코칭 리포트 3티어 선택 — 화면 맨 위 ═══ */}
-        <DebriefTierChooser
-          selectedTier={viewTier}
-          onSelect={selectTier}
-          hasText={feedbackCache}
-          loadingTier={feedbackLoading}
-        />
+        {/* AI 응답을 해석하지 못해 기록 기반으로 만든 경우 — 다시 시도 버튼을 함께 둔다 */}
+        {analysis.localFallback && (
+          <div style={{
+            marginBottom: 10, padding: "10px 12px", borderRadius: 12,
+            background: "#B87A1414", border: "1px solid #B87A1445", textAlign: "left",
+          }}>
+            <div style={{ fontSize: 11, color: "#8C6412", fontWeight: 800, lineHeight: 1.55 }}>
+              AI 응답이 오지 않아 게임 기록만으로 기본 리포트를 만들었어요.
+            </div>
+            <div style={{ fontSize: 10, color: "var(--text-3)", lineHeight: 1.55, marginTop: 2 }}>
+              받은 리포트는 그대로 남습니다. AI 심층 분석을 다시 청해 보시려면 아래 버튼을 누르세요.
+            </div>
+            <button
+              type="button"
+              onClick={retryStalledAnalysis}
+              disabled={jobRunning}
+              style={{
+                marginTop: 7, padding: "7px 12px", borderRadius: 999,
+                border: "1px solid #B87A1455", background: jobRunning ? "var(--surface-3)" : "#B87A1420",
+                color: "#8C6412", fontSize: 10.5, fontWeight: 800,
+                cursor: jobRunning ? "not-allowed" : "pointer",
+              }}
+            >{jobRunning ? "다시 분석하는 중…" : "AI 심층 분석 다시 시도"}</button>
+          </div>
+        )}
 
-        {/* ═══ ② 누적 코칭 리포트 — 무료 ⊂ 상세 ⊂ 프리미엄 ═══ */}
+        {/* ═══ ① 무료 요약이 먼저 — 요약을 다 본 뒤 아래에서 상세·프리미엄으로 이어 간다 ═══ */}
         <div
           id="cf-debrief-coaching"
           style={{ display: "flex", flexDirection: "column", gap: 10, scrollMarginTop: 12 }}
         >
           {/* 무료(자동) — 어떤 단계를 골라도 항상 표시 */}
-          <section
-            style={{
-              padding: "13px 14px", borderRadius: 14,
-              background: "linear-gradient(160deg, #FFFDF7 0%, #F7F2E4 100%)",
-              border: "1px solid #2E7D6330",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, marginBottom: 7 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                <Doodle name="memo" size={13} tone="#2E7D63" />
-                <span style={{ fontSize: 11.5, fontWeight: 900, color: "#2E7D63" }}>무료 (자동) · 기본 브리핑</span>
-              </div>
-              <span style={{
-                fontSize: 8, fontWeight: 800, color: "#2E7D63", padding: "2px 7px",
-                borderRadius: 999, background: "#2E7D6314", border: "1px solid #2E7D6335",
-              }}>항상 포함</span>
-            </div>
-            {feedbackCache.free ? (
-              <div style={{
-                fontSize: 12, lineHeight: 1.72, color: "var(--text-1b)",
-                whiteSpace: "pre-wrap", wordBreak: "break-word",
-              }}>
-                {feedbackCache.free}
-              </div>
-            ) : (
-              <div style={{ fontSize: 11, color: "var(--text-3)" }}>무료 요약을 준비하고 있습니다…</div>
-            )}
-            <div style={{ fontSize: 9, color: "var(--text-3b)", marginTop: 8, lineHeight: 1.5 }}>
-              아래 <strong>전체 분석 리포트</strong>와 <strong>성향 궤적</strong>까지 함께 기본으로 제공됩니다.
-            </div>
-          </section>
+          <FreeSummaryCard text={feedbackCache.free} />
 
-          {/* 상세·프리미엄 — 선택한 단계까지 누적 */}
+          {/* 상세·프리미엄 — 받은 단계까지 누적 (아직 안 받은 단계는 아래 선택 카드에서) */}
           {[1, 2]
-            .filter((t) => viewTier >= t)
+            .filter((t) => viewTier >= t && (feedbackCache[tierMeta(t).cacheKey] || feedbackLoading === t))
             .map((t) => {
               const m = tierMeta(t);
               const tone = tierTone[t];
@@ -10317,6 +10741,14 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
             </div>
           )}
         </div>
+
+        {/* ═══ ② 요약 아래 — 상세·프리미엄으로 한 단계 더 ═══ */}
+        <DebriefUpgradeCards
+          activeTier={viewTier}
+          onSelect={selectTier}
+          hasText={feedbackCache}
+          loadingTier={feedbackLoading}
+        />
 
         {/* ═══ ③ 전체 분석 리포트 (무료) ═══ */}
         <div style={{ marginTop: 18 }}>
@@ -10417,16 +10849,29 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       )}
 
       <button
-        onClick={() => performAnalysis(DEBRIEF_START_AGE)}
-        disabled={loading || jobRunning}
+        onClick={() => (jobStalled ? retryStalledAnalysis() : performAnalysis(DEBRIEF_START_AGE))}
+        disabled={loading || (jobRunning && !jobStalled)}
         className="cf-cta"
         style={{
           width: "100%", padding: "13px 20px", borderRadius: 14,
-          fontSize: 13.5, fontWeight: 800, cursor: (loading || jobRunning) ? "not-allowed" : "pointer",
+          fontSize: 13.5, fontWeight: 800, cursor: (loading || (jobRunning && !jobStalled)) ? "not-allowed" : "pointer",
         }}
       >
-        {(loading || jobRunning) ? " 분석 중... (약 1~2분)" : (error ? " 다시 분석하기" : " 디브리핑 분석 시작")}
+        {jobStalled
+          ? "다시 분석 시작"
+          : (loading || jobRunning) ? " 분석 중... (약 1~2분)" : (error ? " 다시 분석하기" : " 디브리핑 분석 시작")}
       </button>
+
+      {jobStalled && (
+        <div style={{
+          marginTop: 10, padding: "10px 12px", borderRadius: 10,
+          background: "#B87A1414", border: "1px solid #B87A1445", textAlign: "left",
+          fontSize: 10.5, color: "#8C6412", lineHeight: 1.6,
+        }}>
+          <strong>응답이 4분 넘게 없습니다.</strong> 화면을 오래 비워 두었거나 네트워크가 끊긴 것 같습니다.
+          위 버튼을 누르면 이번 판을 처음부터 다시 분석합니다(이미 받은 리포트는 그대로 남습니다).
+        </div>
+      )}
 
       {/* 🆕 분석을 기다리는 동안 — 후기 쓰러 가기 + 돌아오기 */}
       {(loading || jobRunning) && (
@@ -10442,7 +10887,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
             끝나면 알려 드립니다.
           </div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {onReviewPrompt && (
+            {onReviewPrompt && !jobStalled && (
               <button
                 onClick={() => onReviewPrompt(playSessionId)}
                 style={{
@@ -10471,6 +10916,20 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
   );
 }
 
+// 🧊 디브리핑 카드는 판이 바뀔 때만 다시 그린다.
+//   (초시계가 1초마다 PlayMode를 다시 그리는데, 그때마다 긴 리포트·성향 지도를
+//    통째로 다시 그리면 아이폰에서 화면이 버벅이다 멈춘다)
+const MemoInlineDebrief = memo(InlineDebriefSection, (prev, next) => (
+  prev.gameKey === next.gameKey &&
+  prev.turnLog === next.turnLog &&
+  prev.results === next.results &&
+  prev.gameSnapshot === next.gameSnapshot &&
+  prev.turns === next.turns &&
+  prev.version === next.version &&
+  prev.ownerId === next.ownerId &&
+  prev.playSessionId === next.playSessionId
+));
+
 
 // ═══════════════════════════════════════════════════
 // 🎨 AnalysisReport: 디브리핑 풀 분석 렌더링 (export, 재사용 가능)
@@ -10480,12 +10939,14 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
 export function AnalysisReport({ analysis: analysisRaw, turns, startAge = DEBRIEF_START_AGE, gameSnapshot = null }) {
 const [bestWorstTab, setBestWorstTab] = useState("cf");
 const phaseColors = ["#2E7D63","#3A6EA5","#6B5AA6","#B87A14","#C0392B"];
-if (!analysisRaw) return null;
+// ⚠️ 분석이 없다고 여기서 바로 return 하면 아래 useMemo가 실행되지 않아
+//    화면마다 훅 개수가 달라진다(React가 트리 전체를 내려 버림).
+//    훅은 항상 다 부르고, 실제 return null은 훅 뒤에서 한다.
 
   // 🆕 financialLevel이 있는데 snapshot이 없으면 자동 보강 (이전 버전 디브리핑 호환)
   // gameSnapshot이 전달됐을 때만 보강 가능. 없으면 진단 근거 데이터 카드는 안 보임.
   let analysis = analysisRaw;
-  if (analysisRaw.financialLevel && !analysisRaw.financialLevel.snapshot && gameSnapshot) {
+  if (analysisRaw?.financialLevel && !analysisRaw.financialLevel.snapshot && gameSnapshot) {
     try {
       const fin = computeFinancialSnapshot(gameSnapshot);
       analysis = {
@@ -10500,8 +10961,8 @@ if (!analysisRaw) return null;
       console.warn("[AnalysisReport] snapshot 보강 실패:", e.message);
     }
   }
-  const bp = analysis.bestPath || [];
-  const wp = analysis.worstPath || [];
+  const bp = analysis?.bestPath || [];
+  const wp = analysis?.worstPath || [];
   // 🆕 사용자 피드백 반영 (2025-05): 그래프 표시 조건 변경
   // 이전: 10턴 이상 + 거래 있어야 표시 → 거래 없으면 그래프 안 보임
   // 이번: 기회 카드 자체가 있으면 표시 (매수=최상 / 패스=최악 비교 가능)
@@ -10596,6 +11057,9 @@ if (!analysisRaw) return null;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bp, wp, turns, startAge]);
   // ↑ getValueAtTurn/ageAtTurnUI/allTurns는 매 렌더 재생성되지만 모두 같은 deps에서 파생되므로 deps에 [bp,wp,turns,startAge]면 충분
+
+  // 훅을 모두 부른 뒤에야 "분석 없음"을 판단한다
+  if (!analysisRaw || !analysis) return null;
 
   return (
     <>
@@ -12047,6 +12511,11 @@ export const PERSONA_META = {
 // 좌측: 큰 이미지 + 그라데이션 배경
 // 우측: 이름/분류/강점/약점/추천 행동/키워드 카드들
 export function PersonaCard({ personaName, personaClass, evidence, meaning, nextStep, traits }) {
+  // ⚠️ 훅은 조건과 상관없이 항상 같은 순서로 불려야 한다.
+  //    (예전엔 이름이 없을 때 먼저 return 했는데, 이름이 생기고 없어지는 순간
+  //     "Rendered more hooks than during the previous render"로 화면 전체가 죽었다)
+  const [imageError, setImageError] = useState(false);
+
   if (!personaName) {
     if (typeof window !== "undefined") {
       console.warn("[PersonaCard] ⚠️ personaName이 비어있어 렌더링 안 함");
@@ -12069,9 +12538,6 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
       hasMeta: !!meta,
     });
   }
-
-  // 🆕 이미지 로드 실패 추적용 state
-  const [imageError, setImageError] = useState(false);
 
   // 메타가 없으면 기본값 (예외 케이스 - 매핑 안 되는 페르소나)
   const m = meta || {

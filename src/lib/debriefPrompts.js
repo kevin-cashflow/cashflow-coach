@@ -126,6 +126,22 @@ ${GAME_CONTEXT_RULES}
 [출력]
 오직 JSON 하나만 출력한다. 마크다운 코드블록, 설명, 인사말, JSON 앞뒤의 어떤 글자도 붙이지 않는다. 첫 글자는 {, 마지막 글자는 }다. 꼬리 쉼표를 쓰지 않는다. 모든 값은 한국어다. 금액은 $100,000처럼 쉼표를 넣은 전체 숫자로 적고, $100K·1.2M처럼 줄여 쓰지 않는다.`;
 
+// ═══════════════════════════════════════════════════════════════════
+// 1단계 · 무료 총평 JSON 재시도용 — 첫 응답이 JSON이 아니었을 때 쓰는 짧은 지시
+//   (2026-12-06 "AI 응답 파싱 실패 (170자)" 대응: 긴 세계관 프롬프트를 빼고
+//    형식만 남겨 한 번 더 청한다)
+// ═══════════════════════════════════════════════════════════════════
+export const ANALYSIS_RETRY_SYSTEM_PROMPT = `당신은 캐쉬플로우 게임 로그를 읽고 JSON 하나만 돌려주는 분석기다.
+
+[출력 — 어기면 실패]
+- 첫 글자는 { 이고 마지막 글자는 } 다. 코드블록·설명·인사말·주석을 붙이지 않는다.
+- 아래 키를 모두 채운다: phases(4~5개), bestPath, worstPath, lessons(5개), finalQuestion, timeAnalysis.
+- 모든 값은 한국어 문자열이다. 숫자는 $100,000처럼 전체 숫자로 쓴다.
+- 응답을 중간에 끊지 않는다. 짧게 써도 되지만 JSON은 반드시 닫는다.
+
+[모양]
+{"phases":[{"title":"구간 이름","age":"25~33세","turns":"T1~T3","cards":"실제 카드와 숫자","verdict":"태도 한 줄"}],"bestPath":[{"turn":1,"age":25,"cf":0,"asset":0,"note":"자리"}],"worstPath":[{"turn":1,"age":25,"cf":0,"asset":0,"note":"자리"}],"lessons":["교훈1","교훈2","교훈3","교훈4","교훈5"],"finalQuestion":"질문 하나","timeAnalysis":{"holdingPeriods":[],"opportunityCost":"한 문장","timeMessage":"한 문단"}}`;
+
 export function buildAnalysisUserPrompt({ version, turns, simText, startAge }) {
   const yearsPerTurn = Math.round((40 / Math.max(turns, 1)) * 10) / 10;
   const start = Number.isFinite(Number(startAge)) ? Number(startAge) : 25;

@@ -192,21 +192,36 @@ function jsonError(request, message, status, extra = {}) {
 }
 
 // ─── OpenAI 호출 ───
-async function callOpenAi({ model, maxTokens, system, messages }) {
-  const response = await fetch(OPENAI_CHAT_URL, {
+async function callOpenAi({ model, maxTokens, system, messages, json = false }) {
+  const send = (useJson) => fetch(OPENAI_CHAT_URL, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
     },
-    body: JSON.stringify(buildOpenAiPayload({ model, maxTokens, system, messages })),
+    body: JSON.stringify(buildOpenAiPayload({ model, maxTokens, system, messages, json: useJson })),
   });
 
+  let response = await send(json);
   let data = null;
   try {
     data = await response.json();
   } catch (_) {
     data = null;
+  }
+
+  // 모델이 response_format을 지원하지 않으면(보통 400) 그 옵션만 빼고 한 번 더 부른다.
+  // json 형식 강제는 "있으면 좋은" 보조 수단이라, 없다고 호출을 실패시키지 않는다.
+  if (json && !response.ok && response.status === 400
+    && /response_format|json_object|json mode/i.test(String(data?.error?.message || ""))) {
+    console.warn("[feedback] 모델이 response_format을 지원하지 않아 옵션 없이 재시도합니다");
+    response = await send(false);
+    data = null;
+    try {
+      data = await response.json();
+    } catch (_) {
+      data = null;
+    }
   }
 
   if (!response.ok) {
@@ -292,7 +307,7 @@ export async function POST(request) {
           { code: "OPENAI_KEY_MISSING", provider: "openai" }
         );
       }
-      const result = await callOpenAi({ model, maxTokens: tokens, system, messages });
+      const result = await callOpenAi({ model, maxTokens: tokens, system, messages, json: body?.json === true });
       if (!result.ok) {
         return jsonError(request, result.message, result.status, { provider: "openai" });
       }

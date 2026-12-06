@@ -54,12 +54,16 @@ export function toOpenAiMessages({ system, messages }) {
 }
 
 /** OpenAI 요청 본문 — 새 모델은 max_completion_tokens를 쓴다 */
-export function buildOpenAiPayload({ model, maxTokens, system, messages }) {
-  return {
+export function buildOpenAiPayload({ model, maxTokens, system, messages, json = false }) {
+  const payload = {
     model,
     max_completion_tokens: maxTokens,
     messages: toOpenAiMessages({ system, messages }),
   };
+  // JSON만 받아야 하는 호출 — 모델이 지원하면 형식을 강제한다.
+  // (지원하지 않는 모델이면 라우트에서 이 옵션만 빼고 한 번 더 부른다)
+  if (json) payload.response_format = { type: "json_object" };
+  return payload;
 }
 
 /** OpenAI 응답 → Anthropic 모양으로 정규화 */
