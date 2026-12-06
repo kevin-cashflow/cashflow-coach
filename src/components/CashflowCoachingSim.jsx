@@ -9681,11 +9681,11 @@ export async function runFullAnalysis({ simText, version, turns, results, startA
     parsed.phases = parsed.phases
       .filter(p => p && typeof p === "object")
       .map(p => ({
-        title: toText(p.title) || "한 구간",
-        age: toText(p.age),
-        turns: toText(p.turns),
-        cards: toText(p.cards),
-        verdict: toText(p.verdict),
+        title: jsonToText(p.title) || "한 구간",
+        age: jsonToText(p.age),
+        turns: jsonToText(p.turns),
+        cards: jsonToText(p.cards),
+        verdict: jsonToText(p.verdict),
       }));
     if (parsed.lessons.length === 0) {
       throw new Error(`AI 응답에 lessons가 없습니다 (${raw.length}자).`);
