@@ -75,7 +75,7 @@ export default function PersonaPreviewPage() {
           summary="열두 판을 지나며 저축가에서 시작해, 경고 4종(관망·단타·빚 늪·거품)을 거쳐 완성형 설계자까지 이동한 예시입니다."
         />
 
-        {/* 12종 캐릭터 삽화 — 이모지 대신 그림체 (2026-12-06) */}
+        {/* 12종 캐릭터 삽화 — SD 만화풍으로 전체 교체 (2026-12-06) */}
         <div
           style={{
             marginTop: 16,
@@ -150,8 +150,8 @@ export default function PersonaPreviewPage() {
               lineHeight: 1.6,
             }}
           >
-            /public/personas/&#123;key&#125;.png · 400×400 · 배경색은 각 성향 대표색, 인물은 같은 톤의 진한 색으로
-            그린 플랫 벡터 삽화입니다. 글자·숫자는 넣지 않았습니다.
+            /public/personas/&#123;key&#125;.png · 512×512 · 12종 모두 같은 그림체의 귀여운 SD(데포르메) 만화풍
+            삽화입니다. 배경은 성향 톤에 맞춘 파스텔 단색이고, 글자·숫자는 넣지 않았습니다.
           </div>
         </div>
 
