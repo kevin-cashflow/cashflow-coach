@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-build-persona-images.py — 12종 성향 삽화 → public/personas → PDF base64 재생성
+build-persona-images.py — 13종 성향 삽화 → public/personas → PDF base64 재생성
 
 용도
-  1) public/personas/{key}.png (512×512, 팔레트 256색 PNG) 을 만든다.
-     - 원본(SD 만화풍 PNG)을 --src-dir 에서 찾아 key 이름으로 리사이즈해 저장한다.
+  1) public/personas/{key 소문자}.png (512×512, 팔레트 256색 PNG) 을 만든다.
+     - 원본(SD 만화풍 PNG)을 --src-dir 에서 찾아 key 소문자 이름으로 리사이즈해 저장한다.
+     (2026-12-06: 기본 8 + 경고 4 + 스페셜 기업가 = 13종)
   2) src/components/pdf/personaImages.js 의 PERSONA_IMAGE_DATA 를
      public/personas PNG 를 160×160 JPEG(q82) 로 줄인 base64 로 다시 채운다.
      (매칭 로직 EN_TO_KEY / KR_TO_KEY / getPersonaCardImage 는 그대로 둔다.)
@@ -45,8 +46,8 @@ def persona_order():
         r"key:\s*'([A-Z_]+)',\s*\n\s*name:\s*'([^']+)',\s*\n\s*nameEn:\s*'([^']+)'", block
     ):
         items.append((m.group(1), m.group(2), m.group(3)))
-    if len(items) != 12:
-        sys.exit(f"성향 12종을 읽지 못했습니다 (읽은 수: {len(items)})")
+    if len(items) != 13:
+        sys.exit(f"성향 13종을 읽지 못했습니다 (읽은 수: {len(items)})")
     return items
 
 
@@ -58,7 +59,7 @@ def bake_pngs(src_dir, mapping):
         im = Image.open(src).convert("RGB").resize((PNG_SIZE, PNG_SIZE), Image.LANCZOS)
         # 만화풍 단색 배경은 팔레트 256색으로 줄여도 눈에 띄지 않고 용량이 절반 이하가 된다.
         im = im.quantize(colors=256, method=Image.MEDIANCUT, dither=Image.NONE)
-        out = os.path.join(PNG_DIR, f"{key}.png")
+        out = os.path.join(PNG_DIR, f"{key.lower()}.png")
         im.save(out, optimize=True)
         print(f"  png {key:24s} {os.path.getsize(out) // 1024:4d} KB")
 
@@ -85,9 +86,9 @@ def rebuild_js(order):
         print(f"  pdf {key:24s} {size / 1024:5.1f} KB")
 
     header = f"""/**
- * personaImages.js (v4 - 12종 SD 만화풍)
+ * personaImages.js (v5 - 13종 SD 만화풍)
  *
- * 12 페르소나(기본 8 + 경고 4) 캐릭터 삽화를 PDF에 그대로 넣기 위한 base64 모음.
+ * 13 페르소나(기본 8 + 경고 4 + 스페셜 기업가 1) 캐릭터 삽화를 PDF에 그대로 넣기 위한 base64 모음.
  *  - 원본: public/personas/{{key}}.png (512×512, 팔레트 PNG)
  *  - 이 파일은 그 PNG를 {PDF_SIZE}×{PDF_SIZE} JPEG(q{PDF_QUALITY})로 줄여 담는다. (장당 약 {min(6, total // 12 // 1024) or 6}~{max(7, max(1, total // 12 // 1024) + 4)}KB)
  *  - 생성: `python3 scripts/build-persona-images.py` (직접 손으로 고치지 말 것)
@@ -111,7 +112,7 @@ const PERSONA_IMAGE_DATA = {{
     contents = header + "\n".join(entries) + tail
     with open(IMAGES_JS, "w", encoding="utf-8") as f:
         f.write(contents)
-    print(f"\npersonaImages.js 재생성 완료 — PDF 삽화 12장 {total / 1024:.0f} KB")
+    print(f"\npersonaImages.js 재생성 완료 — PDF 삽화 {len(entries)}장 {total / 1024:.0f} KB")
 
 
 def main():

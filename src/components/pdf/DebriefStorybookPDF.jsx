@@ -1416,12 +1416,17 @@ const PersonaEmptyPage = ({ playerName, pageNum, total }) => (
 
 const PersonaPage = ({ playerName, persona, pageNum, total }) => {
   const { personaInfo, evidence = [], diagnosis } = persona;
-  const { name, nameEn, classification, isWarning } = personaInfo;
-  // 12종(기본 8 + 경고 4) 모두 캐릭터 삽화를 이름 카드 오른쪽에 넣는다.
+  const { name, nameEn, classification, isWarning, isSpecial } = personaInfo;
+  // 13종(기본 8 + 경고 4 + 스페셜 기업가) 모두 캐릭터 삽화를 이름 카드 오른쪽에 넣는다.
   const avatar = getPersonaCardImage(personaInfo);
+  const label = isWarning
+    ? '재무 페르소나 1/2 · 주의 신호'
+    : isSpecial
+      ? '재무 페르소나 1/2 · 스페셜'
+      : '재무 페르소나 1/2';
 
   return (
-    <PageFrame label={isWarning ? '재무 페르소나 1/2 · 주의 신호' : '재무 페르소나 1/2'} pageNumber={pageNum} totalPages={total} playerName={playerName}>
+    <PageFrame label={label} pageNumber={pageNum} totalPages={total} playerName={playerName}>
       <SectionHead kicker="PERSONA" title="당신의 재무 페르소나" doodle={isWarning ? <DWarning size={26} /> : <DCompass size={26} />} />
 
       {/* 이름 카드 */}
@@ -1452,6 +1457,11 @@ const PersonaPage = ({ playerName, persona, pageNum, total }) => {
               {isWarning && (
                 <Chip color={C.danger} bg={C.terracottaSoft} border={C.terracottaLine}>
                   주의 신호
+                </Chip>
+              )}
+              {isSpecial && (
+                <Chip color={C.gold} bg={C.cardWarm} border={C.goldLine}>
+                  스페셜
                 </Chip>
               )}
               {isWarning ? (

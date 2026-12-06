@@ -3,7 +3,7 @@
  *
  * 판단하지 않고 비추기만 한다.
  *  ① 이번 판에서 가장 결정적이었던 장면 하나 (카드 이름 + 숫자)
- *  ② 그 장면에서 드러난 태도 하나 — 2026-12-06부터 12종 성향의 이름과
+ *  ② 그 장면에서 드러난 태도 하나 — 2026-12-06부터 13종 성향(기본 8 + 경고 4 + 스페셜 기업가)의 이름과
  *     그 이름이 나온 실제 게임 로그 근거가 여기에 함께 붙는다
  *  ③ 넘긴 이유와 쓴 이유가 어긋난 지점 (모순)
  *  ④ 스스로 곱씹을 질문 하나 — 성향마다 다른 문에서 나온다
@@ -63,7 +63,7 @@ const freeDealLabel = (r) => {
 const money0 = (n) => `$${Math.round(Math.abs(Number(n) || 0)).toLocaleString("en-US")}`;
 const pct = (v) => Math.round((Number(v) || 0) * 100);
 
-// ─── 성향 목소리 (12종) ───────────────────────────────
+// ─── 성향 목소리 (13종) ───────────────────────────────
 // 각 성향은 ① 이 판에서 이름이 나온 이유(로그 근거) ② 그 성향의 문에서 나온 질문 하나를 갖는다.
 // 문장은 세계관 바이블의 담담한 ~다체. 채점하지 않고, 시키지 않는다.
 const buyPassLine = (m) => {
@@ -158,6 +158,21 @@ export const FREE_PERSONA_VOICE = {
       return `샀습니다. 그런데 산 것 중 ${share}%가 매달 데려다주는 돈이 0이었습니다. ${cfLine}이 판의 당신에게는 이름이 하나 붙습니다. 🫧 현금흐름 없는 거품 투자자입니다. 시세차익은 한 번이고, 흐름은 매달입니다. ${warnTail}`;
     },
     question: "한 가지만 물어 두겠습니다. 가진 자산 하나를 골라, 이번 달에 얼마를 데려다줬는지 말해 보시겠습니까?",
+  },
+  ENTREPRENEUR: {
+    attitude: (m) => {
+      const rights = m?.bigDealRightsSaleCount || 0;
+      const others = m?.otherTurnBuyCount || 0;
+      const flips = m?.bigDealFlipCount || 0;
+      const moves = rights + others + flips;
+      const parts = [];
+      if (rights > 0) parts.push("빅딜을 먼저 팔았습니다");
+      if (others > 0) parts.push("남의 턴에 기회를 사들였습니다");
+      if (flips > 0) parts.push("사서 되팔았습니다");
+      const what = parts.length ? parts.join(", ") : "기회를 직접 만들었습니다";
+      return `기다리지 않았습니다. ${what}. 그렇게 카드 밖에서 만든 움직임이 ${moves}번입니다. 이 판의 당신에게는 이름이 하나 붙습니다. 💼 기업가입니다. 열두 갈래 밖에 있는 스페셜이고, 시드가 작아도 판이 넓어지는 쪽으로 움직인 사람입니다.`;
+    },
+    question: "한 가지만 물어 두겠습니다. 지금 당신 손에서, 사서 기다릴 것과 먼저 팔아 현금으로 바꿀 것을 가른다면 어느 쪽입니까?",
   },
 };
 

@@ -3,13 +3,16 @@
  * test-multillm-badges.mjs — 2026-12-06 배포 전 단위 테스트
  *
  *  ① 2단 파이프라인 분기(무료/상세/프리미엄)와 프롬프트 조립
- *  ② 12종 성향(기본 8 + 경고 4) 메타·배지·지도 바운더리
+ *  ② 13종 성향(기본 8 + 경고 4 + 스페셜 기업가) 메타·배지·지도 바운더리
  *     — 2026-12-06 케빈 님 B안: 기본 8종 + 경고 4종. 경고 4종은 지도 칸을 늘리지 않고
  *       가까운 바운더리 안에 찍힌다(8칸 면적 10000 그대로). 12종 전부 배지와 지도 축이 일치.
- *  ③ 12종 성향별 실제 게임 로그 시나리오가 각 기대 성향으로 분기되는지
+ *     — 같은 날 저녁 추가: 스페셜 💼 기업가(13번째). 지도 칸은 늘리지 않고 금빛 별 링.
+ *  ③ 13종 성향별 실제 게임 로그 시나리오가 각 기대 성향으로 분기되는지
  *  ④ 두 경계 쌍(저축가 vs 관망자 / 도전가 vs 경고 3종)이 서로 다른 결과로 갈리는지
  *  ⑤ 케빈 님 추가 지시 3케이스 — 여유 있는 레버리지 vs 무리한 빚,
  *     저금리 상환 후 고금리 대출, 주식 1,000주 풀매수
+ *  ⑥ 2026-12-06 2차 지시 — 시장 온도 · 남의 턴 기회 인수 · 출생 · 기부 가중치 ·
+ *     스페셜 기업가(13번째)
  *
  * Next.js/JSX 없이 돌도록, 프롬프트·순수 모듈만 .tmp/ 에 .mjs 사본을 만들어 가져온다.
  * 실행: node scripts/test-multillm-badges.mjs
@@ -47,13 +50,15 @@ async function loadAsModule(srcRel, outName, transform = (s) => s) {
 const pipeline = await loadAsModule("src/lib/feedbackPipeline.js", "feedbackPipeline.mjs");
 const providers = await loadAsModule("src/lib/llmProviders.js", "llmProviders.mjs");
 const prompts = await loadAsModule("src/lib/debriefPrompts.js", "debriefPrompts.mjs");
+// jobFinance 는 직업표(월급·자녀 양육비)를 쓰이므로 스텁 대신 실제 모듈을 같이 옮긴다.
+await loadAsModule("src/lib/jobFinance.js", "jobFinance.mjs");
 const personas = await loadAsModule(
   "src/components/pdf/personaDiagnosis.js",
   "personaDiagnosis.mjs",
   (s) =>
     s.replace(
-      'import { estimateSalary, estimateTotalExpense } from "@/lib/jobFinance";',
-      "const estimateSalary = () => 0;\nconst estimateTotalExpense = () => 0;"
+      /import \{[^}]*\} from "@\/lib\/jobFinance";/,
+      'import { estimateSalary, estimateTotalExpense, findJob } from "./jobFinance.mjs";'
     )
 );
 const personaImages = await loadAsModule("src/components/pdf/personaImages.js", "personaImages.mjs");
@@ -163,7 +168,7 @@ check("1단계 분석이 없어도 프롬프트가 깨지지 않음", noAnalysis
    ④ 12종 성향 메타 · 배지 · 지도 바운더리
       — 기본 8종이 8칸을 그대로 덮고(면적 10000), 경고 4종은 그 안에 찍힌다.
    ──────────────────────────────────────────────── */
-console.log("\n[4] 12종 성향 메타 · 배지 · 지도 바운더리");
+console.log("\n[4] 13종 성향 메타 · 배지 · 지도 바운더리");
 
 const BADGE_KEEP = "고안정";
 const BADGE_MOVE = "저안정";
@@ -173,18 +178,21 @@ const isChallengeSide = (p) => (p.map.x0 + p.map.x1) / 2 >= 50;
 const rows = Object.values(personas.PERSONAS);
 const zones = personas.PERSONA_MAP_ZONES;
 const warnings = rows.filter((p) => p.isWarning);
+const specials = rows.filter((p) => p.isSpecial);
 
-check("성향 12종 (기본 8 + 경고 4)", rows.length === 12, String(rows.length));
-check("기본 8종은 지도 존 8개와 같다", zones.length === 8 && rows.filter((p) => !p.isWarning).length === 8);
-check("경고 4종 표시", warnings.length === 4 && personas.PERSONA_LIST.length === 12, String(warnings.length));
+check("성향 13종 (기본 8 + 경고 4 + 스페셜 1)", rows.length === 13, String(rows.length));
+check("기본 8종은 지도 존 8개와 같다", zones.length === 8 && rows.filter((p) => !p.isWarning && !p.isSpecial).length === 8);
+check("경고 4종 표시", warnings.length === 4 && personas.PERSONA_LIST.length === 13, String(warnings.length));
+check("스페셜 1종 = 💼 기업가(13번째)", specials.length === 1 && specials[0].key === "ENTREPRENEUR" && personas.PERSONA_LIST[12].key === "ENTREPRENEUR");
 
 for (const p of rows) {
   const badge = badgeOf(p);
-  check(`${p.name}: 배지 ${badge || "(없음)"} (X ${p.map.x0}~${p.map.x1})`, badge === BADGE_KEEP || badge === BADGE_MOVE);
+  const okBadge = badge === BADGE_KEEP || badge === BADGE_MOVE;
+  check(`${p.name}: 배지 ${badge || "(없음)"} (X ${p.map.x0}~${p.map.x1})`, okBadge && (!p.isSpecial || badge === BADGE_MOVE));
 }
 
-const keepCount = rows.filter((p) => !p.isWarning && badgeOf(p) === BADGE_KEEP).length;
-const moveCount = rows.filter((p) => !p.isWarning && badgeOf(p) === BADGE_MOVE).length;
+const keepCount = rows.filter((p) => !p.isWarning && !p.isSpecial && badgeOf(p) === BADGE_KEEP).length;
+const moveCount = rows.filter((p) => !p.isWarning && !p.isSpecial && badgeOf(p) === BADGE_MOVE).length;
 check("기본 8종 고안정 4명 · 저안정 4명", keepCount === 4 && moveCount === 4, `${keepCount}/${moveCount}`);
 
 // 지도 좌표 자체가 8명을 겹치지 않게 덮는지 (경고 4종은 여기에 포함하지 않는다)
@@ -193,12 +201,14 @@ check("바운더리 면적 10000 (겹침·빈틈 없음)", Math.round(area) === 
 
 // ① 배지(가운데 값) ↔ 지도 X좌표 — 12종 반대 0건
 const xMismatch = rows
+  .filter((p) => !p.isSpecial)
   .filter((p) => (badgeOf(p) === BADGE_MOVE) !== isChallengeSide(p))
   .map((p) => `${p.name}(${p.key})`);
 check("12종 전부 배지와 지도 X좌표가 일치 (반대 0건)", xMismatch.length === 0, xMismatch.join(", "));
 
-// ② 성취 배지(첫 값) ↔ 지도 Y좌표 — 12종 반대 0건
+// ② 성취 배지(첫 값) ↔ 지도 Y좌표 — 12종 반대 0건 (스페셜은 '스페셜' 표기)
 const yMismatch = rows
+  .filter((p) => !p.isSpecial)
   .filter((p) => (achievementOf(p) === "고성취") !== (p.map.y0 >= 50))
   .map((p) => `${p.name}(${p.key})`);
 check("12종 전부 성취 배지와 지도 Y좌표가 일치 (반대 0건)", yMismatch.length === 0, yMismatch.join(", "));
@@ -213,6 +223,16 @@ for (const p of warnings) {
   check(`${p.name}: classification 이 '저성취 / ... '`, achievementOf(p) === "저성취", p.classification);
 }
 
+// ③-2 스페셜 기업가도 지도 칸을 늘리지 않고 한 칸 안에 찍힌다
+for (const p of specials) {
+  const zone = zones.find((z) => z.key === p.zone);
+  check(
+    `💼 기업가: 지도 칸 ${p.zone} 안에 찍힘 (칸을 늘리지 않음)`,
+    !!zone && zone.map.x0 === p.map.x0 && zone.map.x1 === p.map.x1 && zone.map.y0 === p.map.y0 && zone.map.y1 === p.map.y1
+  );
+  check("💼 기업가: classification 이 '스페셜 / ... '", achievementOf(p) === "스페셜", p.classification);
+}
+
 // ④ 확정된 성향 값 고정
 const PINNED = {
   DILIGENT_SAVER: "저성취 / 고안정 / 거의 안 함",
@@ -223,6 +243,7 @@ const PINNED = {
   IMPULSIVE_TRADER: "저성취 / 저안정 / 충동 회전",
   DEBT_TRAP_DRIFTER: "저성취 / 저안정 / 빚 함정",
   CASHFLOW_BLIND_BUYER: "저성취 / 저안정 / 현금흐름 부재",
+  ENTREPRENEUR: "스페셜 / 저안정 / 기업가정신",
 };
 for (const [key, want] of Object.entries(PINNED)) {
   check(
@@ -247,18 +268,20 @@ check("지도 가로축 라벨이 '안정 → 도전'", fs.readFileSync(path.joi
 check("PDF 칩은 classification을 그대로 씀", fs.readFileSync(path.join(ROOT, "src/components/pdf/DebriefStorybookPDF.jsx"), "utf8").includes("{classification}"));
 check("PDF는 경고 성향에 '주의 신호' 칩을 붙인다", fs.readFileSync(path.join(ROOT, "src/components/pdf/DebriefStorybookPDF.jsx"), "utf8").includes("주의 신호"));
 check("지도는 경고 점에 경고 링(isWarning)을 그린다", fs.readFileSync(path.join(ROOT, "src/components/PersonaQuadrant.jsx"), "utf8").includes("p.isWarning"));
+check("지도는 스페셜 점에 금빛 별 링(isSpecial)을 그린다", fs.readFileSync(path.join(ROOT, "src/components/PersonaQuadrant.jsx"), "utf8").includes("p.isSpecial"));
+check("PDF는 스페셜 성향에 '스페셜' 칩을 붙인다", fs.readFileSync(path.join(ROOT, "src/components/pdf/DebriefStorybookPDF.jsx"), "utf8").includes("스페셜"));
 
-// 미리보기 화면도 12종 기준으로 바뀌었는지
+// 미리보기 화면도 13종 기준으로 바뀌었는지
 const previewSrc = fs.readFileSync(path.join(ROOT, "src/app/preview/persona/page.jsx"), "utf8");
 check("미리보기에 '배지와 위치가 반대' 문구가 남아 있지 않음", !previewSrc.includes("배지와 위치가 반대"));
 check("미리보기는 배지↔지도 일치 개수를 보여줌", previewSrc.includes("badgeMatchesMapLedger") && previewSrc.includes("일치"));
-check("미리보기는 12종 성향을 모두 보여줌", previewSrc.includes("PERSONA_LIST") && previewSrc.includes("12대 성향"));
+check("미리보기는 13종 성향을 모두 보여줌 (스페셜 포함)", previewSrc.includes("PERSONA_LIST") && previewSrc.includes("13대 성향") && previewSrc.includes("ENTREPRENEUR"));
 
 /* ────────────────────────────────────────────────
-   ⑤ 12종 성향별 실제 게임 로그 시나리오
+   ⑤ 13종 성향별 실제 게임 로그 시나리오
       — 각 시나리오가 기대 성향으로 정확히 분기되는지
    ──────────────────────────────────────────────── */
-console.log("\n[5] 12종 성향 시나리오 분기");
+console.log("\n[5] 13종 성향 시나리오 분기");
 
 const buy = (turn, name, cf, down, extra = {}) => ({
   turn, cellType: "OPPORTUNITY", action: "buy",
@@ -285,6 +308,29 @@ const payday = (turn, amount = 2000) => ({ turn, cellType: "PAYDAY", action: nul
 const doodad = (turn, amount = 500) => ({ turn, cellType: "DOODAD", action: null, _amount: amount });
 const extraLoan = (turn, amount = 2000) => ({ turn, cellType: "EXTRA_LOAN", action: null, _loanAction: "borrow", _loanAmount: amount });
 const debtRepay = (turn) => ({ turn, cellType: "DEBT_REPAY", action: null, _debtType: "homeMortgage", _principal: 3000, _payment: 300 });
+// 💼 기업가 시나리오용 — 빅딜 권리 판매 · 남의 턴 기회 인수 · 빅딜 되팔기
+const rights = (turn, name, price, dealType = "BIG DEAL") => ({
+  turn, cellType: "OPPORTUNITY", dealType, action: "rights",
+  card: { sub: name }, _rightsPrice: price,
+});
+const extraBuy = (turn, name, deposit, down, cf, type = "사업체") => ({
+  turn, cellType: "EXTRA_BUY", dealType: "EXTRA_BUY", action: "buy",
+  card: { sub: name, cf: `+$${cf}`, down: `$${down}` },
+  _deposit: deposit, _buyCost: down, _cf: cf, _assetType: type, _assetName: name,
+});
+const bigDealBuy = (turn, name, cf, down, extra = {}) => ({
+  turn, cellType: "OPPORTUNITY", dealType: "BIG DEAL", action: "buy",
+  card: { sub: name, cf: `+$${cf}`, down: `$${down}`, ...(extra.card || {}) },
+  _buyCost: down, _cf: cf, _loan: extra.loan || 0,
+  _assetType: extra.type || "부동산", _assetName: name,
+});
+const marketHold = (turn) => ({ turn, cellType: "MARKET", dealType: "MARKET", action: "hold", card: { sub: "시장" } });
+const otherMarket = (turn) => ({ turn, cellType: "MARKET", dealType: "타인MARKET", action: "na", card: { sub: "타인 마켓" } });
+const baby = (turn) => ({ turn, cellType: "BABY", dealType: "BABY", action: null, card: null });
+const charity = (turn, yes, amount = 500) => ({
+  turn, cellType: "CHARITY", dealType: "CHARITY",
+  action: yes ? "charity_yes" : "charity_no", _donated: yes, _donationAmount: yes ? amount : 0,
+});
 const base = (over = {}) => ({
   escaped: false, escapeTurn: null, passiveIncome: 300, totalExpense: 2000,
   startSalary: 3000, totalAssets: 30000, totalDebt: 5000, cash: 5000, assets: [],
@@ -370,6 +416,19 @@ const SCENARIOS = {
   ], base({
     passiveIncome: 0, totalAssets: 20000, totalDebt: 0, cash: 2000,
     assets: [{ cf: 0, downPay: 6000, type: "주식" }, { cf: 0, downPay: 6000, type: "주식" }, { cf: 0, downPay: 5000, type: "주식" }],
+  })],
+  // 💼 스페셜 — 비서(시작 월급 $2,500)로 출발해 빅딜을 먼저 팔고, 남의 턴 기회를 사들이고,
+  //    빅딜을 사서 되팔아 차익을 남긴 판.
+  ENTREPRENEUR: [[
+    rights(2, "8가구 주택", 12000),
+    extraBuy(5, "세탁소", 3000, 500, 120),
+    bigDealBuy(7, "2가구 주택", 320, 8000),
+    sellTurn(9, "2가구 주택", 320),
+    payday(11), payday(14),
+  ], base({
+    startSalary: 2500, jobName: "비서",
+    passiveIncome: 320, totalAssets: 60000, totalDebt: 20000, cash: 20000,
+    assets: [{ cf: 120, downPay: 500, type: "사업체" }],
   })],
 };
 
@@ -483,9 +542,9 @@ const cashAt = personas.cashTimeline([payday(1, 1000)], 5000);
 check("cashTimeline: 마지막 현금에서 거슬러 복원", cashAt(0) === 4000 && cashAt(1) === 5000, `${cashAt(0)} / ${cashAt(1)}`);
 
 /* ────────────────────────────────────────────────
-   ⑧ 12종 성향 메시지 생성 (진단·의미·다음 시도)
+   ⑧ 13종 성향 메시지 생성 (진단·의미·다음 시도)
    ──────────────────────────────────────────────── */
-console.log("\n[8] 12종 성향 메시지 생성");
+console.log("\n[8] 13종 성향 메시지 생성");
 
 for (const [want, { d }] of Object.entries(diagnosed)) {
   const insight = personas.generatePersonaInsight(d, "테스트");
@@ -501,13 +560,13 @@ const warnInsight = personas.generatePersonaInsight(diagnosed.DEBT_TRAP_DRIFTER.
 check("경고 성향 근거는 경고 신호를 앞에 둔다", warnInsight.evidence[0].includes("추가 대출") || warnInsight.evidence[0].includes("현금이 있었는데"), warnInsight.evidence[0]);
 
 /* ────────────────────────────────────────────────
-   ⑨ 12종 캐릭터 삽화 (기본 8 + 경고 4) — 2026-12-06
+   ⑨ 13종 캐릭터 삽화 (기본 8 + 경고 4 + 스페셜 1) — 2026-12-06
    ──────────────────────────────────────────────── */
-console.log("\n[9] 12종 캐릭터 삽화 매핑");
+console.log("\n[9] 13종 캐릭터 삽화 매핑");
 
-// 12종 키 → 앱에서 쓰는 파일명(소문자)과 같아야 한다.
+// 13종 키 → 앱에서 쓰는 파일명(소문자)과 같아야 한다.
 const PERSONA_KEYS = personas.PERSONA_LIST.map((p) => p.key);
-check("성향 목록 = 12종", PERSONA_KEYS.length === 12, String(PERSONA_KEYS.length));
+check("성향 목록 = 13종", PERSONA_KEYS.length === 13, String(PERSONA_KEYS.length));
 
 const personaDir = path.join(ROOT, "public/personas");
 for (const key of PERSONA_KEYS) {
@@ -518,8 +577,8 @@ for (const key of PERSONA_KEYS) {
   check(`${key} → /personas/${key.toLowerCase()}.png`, exists && isPng && size > 5000, `exists=${exists} png=${isPng} ${Math.round(size / 1024)}KB`);
 }
 
-// PDF 삽화 맵(12종)도 같은 키를 모두 덮어야 한다.
-check("PDF 삽화 맵 = 12종", personaImages.PERSONA_IMAGE_KEYS.length === 12, String(personaImages.PERSONA_IMAGE_KEYS.length));
+// PDF 삽화 맵(13종)도 같은 키를 모두 덮어야 한다.
+check("PDF 삽화 맵 = 13종", personaImages.PERSONA_IMAGE_KEYS.length === 13, String(personaImages.PERSONA_IMAGE_KEYS.length));
 for (const key of PERSONA_KEYS) {
   const uri = personaImages.getPersonaCardImage({ key });
   check(`PDF 삽화 ${key}`, typeof uri === "string" && uri.startsWith("data:image/jpeg;base64,"), uri ? `${Math.round(uri.length / 1024)}KB` : "없음");
@@ -527,7 +586,9 @@ for (const key of PERSONA_KEYS) {
 check("PDF 삽화: 소문자 key·영문명·한글명 모두 매칭",
   !!personaImages.getPersonaCardImage({ key: "paralyzed_observer" }) &&
   !!personaImages.getPersonaCardImage({ nameEn: "Impulsive Trader" }) &&
-  !!personaImages.getPersonaCardImage({ name: "빚에 쫓기는 과잉 도전자" }));
+  !!personaImages.getPersonaCardImage({ name: "빚에 쫓기는 과잉 도전자" }) &&
+  !!personaImages.getPersonaCardImage({ key: "ENTREPRENEUR" }) &&
+  !!personaImages.getPersonaCardImage({ name: "기업가" }));
 
 // 앱 소스가 경고 4종을 이미지 없음으로 막고 있지 않은지(회귀 방지).
 const simSrc = fs.readFileSync(path.join(ROOT, "src/components/CashflowCoachingSim.jsx"), "utf8");
@@ -537,12 +598,12 @@ check("공유 페이지가 소문자 파일명으로 찾는다",
   /String\(share\.persona_key\)\.toLowerCase\(\)/.test(fs.readFileSync(path.join(ROOT, "src/app/share/[token]/page.jsx"), "utf8")));
 
 /* ────────────────────────────────────────────────
-   ⑩ 12종 성향 중심화 — 무료(거울) 본문 · 상세(지도)/프리미엄(처방) 프롬프트
+   ⑩ 13종 성향 중심화 — 무료(거울) 본문 · 상세(지도)/프리미엄(처방) 프롬프트
       (2026-12-06 케빈 님: "디브리핑 내용에도 이 성향이 중요하게 작용해야해")
-     ① 무료 4문단이 일반/경고 성향별로 다른 태도·질문을 반영하는지
+     ① 무료 4문단이 일반/경고/스페셜 성향별로 다른 태도·질문을 반영하는지
      ② 상세·프리미엄 프롬프트 모두 persona 컨텍스트가 중심축으로 들어가는지
    ──────────────────────────────────────────────── */
-console.log("\n[10] 12종 성향 중심화 (무료 본문 · 상세/프리미엄 프롬프트)");
+console.log("\n[10] 13종 성향 중심화 (무료 본문 · 상세/프리미엄 프롬프트)");
 
 const freeDebrief = await loadAsModule("src/lib/freeDebrief.js", "freeDebrief.mjs");
 
@@ -589,7 +650,7 @@ check("무료(거울): 저금리 상환 뒤 고금리 대출 순서도 근거로
 const mirrorBlind = freeDebrief.generateFreeFeedback(freeRows, 12, personaOf("CASHFLOW_BLIND_BUYER", { zeroCashflowRatio: 0.75, avgCashflowPerBuy: 0, buyCount: 3 }));
 check("무료(거울): 거품 성향은 무수익 비중을 숫자로 말한다", mirrorBlind.includes("🫧 현금흐름 없는 거품 투자자") && mirrorBlind.includes("75%"));
 
-// 12종 전부: 이름·태도·질문이 서로 다르고, 모두 4문단
+// 13종 전부: 이름·태도·질문이 서로 다르고, 모두 4문단
 const allKeys = Object.keys(personas.PERSONAS);
 const freeTexts = {};
 for (const key of allKeys) {
@@ -600,9 +661,9 @@ for (const key of allKeys) {
   check(`${p.name}: 무료 본문 4문단`, t.split("\n\n").length === 4, String(t.split("\n\n").length));
 }
 const questionSet = new Set(allKeys.map((k) => freeTexts[k].split("\n\n").slice(-1)[0]));
-check("12종 질문이 모두 다르다", questionSet.size === 12, String(questionSet.size));
+check("13종 질문이 모두 다르다", questionSet.size === 13, String(questionSet.size));
 const attitudeSet = new Set(allKeys.map((k) => freeTexts[k].split("\n\n")[1]));
-check("12종 태도 문단이 모두 다르다", attitudeSet.size === 12, String(attitudeSet.size));
+check("13종 태도 문단이 모두 다르다", attitudeSet.size === 13, String(attitudeSet.size));
 check("무료 본문에 처방·6계단·과제가 없다", allKeys.every((k) => {
   const t = freeTexts[k];
   return !/부의 6계단|계단입니다|다음 판에서 실험|모임에 오세요/.test(t);
@@ -618,7 +679,7 @@ check("상세(지도) 2단계 프롬프트에 persona 컨텍스트", detailWithP
 check("상세(지도) 프레임워크가 성향을 중심축으로 지시", prompts.DETAIL_FRAMEWORK.includes("성향 — 이 지도의 중심축"));
 check("상세(지도)는 성향 소개를 따로 쓰지 말라고 한다", prompts.DETAIL_FRAMEWORK.includes("성향 소개를 따로 쓰지 않는다"));
 check("상세(지도)도 처방·6계단은 금지", prompts.DETAIL_FRAMEWORK.includes("부의 6계단 진단·처방·모임 권유는 쓰지 않는다"));
-check("상세 본문 지침 ④가 성향 습관을 중심축으로", prompts.FEEDBACK_DETAIL[1].includes("성향(12종 중 하나)의 습관이 중심축"));
+check("상세 본문 지침 ④가 성향 습관을 중심축으로", prompts.FEEDBACK_DETAIL[1].includes("성향(13종 중 하나)의 습관이 중심축"));
 
 const premiumWithPersona = prompts.buildPaidUserPrompt({ ...guess, tier: 2, analysisContext: analysisText, personaContext: personaCtx, levelContext: "\n[6계단] 3계단" });
 check("프리미엄 2단계 프롬프트에 persona 컨텍스트", premiumWithPersona.includes(personaCtx));
@@ -628,7 +689,7 @@ check("프리미엄: 고성취 → 다음 단계 확장", prompts.PREMIUM_FRAMEW
 check("프리미엄: 저성취 → 첫 브레이크 해제", prompts.PREMIUM_FRAMEWORK.includes("저성취 4종(경고 아님)") && prompts.PREMIUM_FRAMEWORK.includes("첫 브레이크"));
 check("프리미엄 본문 지침 ③이 성향 처방을 세 갈래로 나눈다", prompts.FEEDBACK_DETAIL[2].includes("경고 4종이면") && prompts.FEEDBACK_DETAIL[2].includes("고성취 4종이면") && prompts.FEEDBACK_DETAIL[2].includes("저성취 4종"));
 check("프리미엄 90일 과제가 성향에서 나온다", prompts.FEEDBACK_DETAIL[2].includes("90일 과제") && prompts.FEEDBACK_DETAIL[2].includes("성향 ③에서 나온 것"));
-check("PAID_SYSTEM_PROMPT: 상세의 중심축이 성향이다", prompts.PAID_SYSTEM_PROMPT.includes("그 설명의 중심축은 이 사람의 12종 성향이다"));
+check("PAID_SYSTEM_PROMPT: 상세의 중심축이 성향이다", prompts.PAID_SYSTEM_PROMPT.includes("그 설명의 중심축은 이 사람의 13종 성향"));
 check("상세 본문 지침이 성향 소개 단락을 금지", prompts.FEEDBACK_DETAIL[1].includes("성향 소개 단락") && !prompts.FEEDBACK_DETAIL[1].includes("성향 진단, 처방"));
 
 // ── 소스: 상세에도 성향 진단이 실행되는지(프리미엄 전용 게이트 제거) ──
@@ -658,6 +719,98 @@ check("PDF AI 코칭 텍스트에 축약 펼침을 적용", pdfSource.includes("
 check("시뮬 화면 인라인 렌더에 축약 펼침을 적용", simSource.includes("text = expandMoneyAbbreviations(text)"));
 check("카드 데이터 down/sell에 K 축약이 남아 있지 않다", !/\b(down|sell|special|amount):"[^"]*\$[\d,]+(?:\.[\d]+)?[KkMm]\b/.test(simSource));
 check("프롬프트가 전체 금액 표기를 지시한다", prompts.WORLDVIEW_RULES.includes("$100K") && prompts.WORLDVIEW_RULES.includes("줄여 쓰지 않는다"));
+
+/* ────────────────────────────────────────────────
+   ⑦ 2026-12-06 2차 지시 — 판의 환경과 스페셜 기업가
+      시장 온도 · 남의 턴 매수 · 출산 · 기부 가중치
+   ──────────────────────────────────────────────── */
+console.log("\n[11] 판의 환경 — 시장 온도 · 남의 턴 · 출산 · 기부");
+
+// 시장 온도 — 같은 판에서 MARKET 카드가 몇 번 나왔는지만 다르다
+const quietLog = [buy(2, "콘도", 200, 5000), payday(4), passCard(6), payday(8), buy(10, "주택 3/2", 120, 3000), payday(12)];
+const hotLog = [buy(2, "콘도", 200, 5000), marketHold(4), passCard(6), marketHold(8), buy(10, "주택 3/2", 120, 3000), otherMarket(12)];
+const dQuiet = personas.diagnosePersona(quietLog, base());
+const dHot = personas.diagnosePersona(hotLog, base());
+check("시장 카드가 드물면 '잠잠'(침체)", dQuiet.metrics.marketTemperature === "잠잠", `${dQuiet.metrics.marketTemperature} ${dQuiet.metrics.marketTurns}/${dQuiet.metrics.totalTurns}`);
+check("시장 카드가 잦으면 '과열'", dHot.metrics.marketTemperature === "과열", `${dHot.metrics.marketTemperature} ${dHot.metrics.marketTurns}/${dHot.metrics.totalTurns}`);
+check("판의 환경 설명문에 잠잠·과열 뜻이 들어감", dQuiet.metrics.marketTemperatureText.includes("잠잠") && dHot.metrics.marketTemperatureText.includes("과열"));
+check("타인 마켓 카드 수를 따로 센다", dHot.metrics.otherMarketCardCount === 1, String(dHot.metrics.otherMarketCardCount));
+
+// 남의 턴 기회 인수 — EXTRA_BUY(권리금) 매수는 '적극적인 투자자'로 잡힌다
+const otherTurnLog = [extraBuy(3, "세탁소", 4000, 1000, 250), extraBuy(7, "B&B", 2000, 500, 180), payday(5), payday(9)];
+const dOther = personas.diagnosePersona(otherTurnLog, base());
+check("남의 턴 기회 인수 2건 기록", dOther.metrics.otherTurnBuyCount === 2, String(dOther.metrics.otherTurnBuyCount));
+check("권리금 지불 건수 기록", dOther.metrics.otherTurnBuyPaidCount === 2, String(dOther.metrics.otherTurnBuyPaidCount));
+check("남의 턴 인수는 도전성을 올린다", dOther.scores.challenge > personas.diagnosePersona([payday(5), payday(9)], base()).scores.challenge, `${dOther.scores.challenge}`);
+
+// 출산 — 고정지출 증가와 함께 잡힌다 (비서 childCost 100)
+const babyLog = [baby(3), payday(5), baby(9), payday(11)];
+const dBaby = personas.diagnosePersona(babyLog, base({ jobName: "비서", babies: 2 }));
+check("아이 카드 2번 기록", dBaby.metrics.babyCount === 2 && dBaby.metrics.babiesTotal === 2);
+check("아이로 늘어난 월 고정지출 $200", dBaby.metrics.babyMonthlyCost === 200, String(dBaby.metrics.babyMonthlyCost));
+check("근거에 출산의 양면이 들어감", personas.generatePersonaInsight(dBaby, "테스트").evidence.some((e) => e.includes("돌봄")), "evidence");
+
+// 기부 — charity_yes / charity_no 가중치와 주사위 2개 3턴
+const charityLog = [charity(3, true, 500), payday(5), charity(9, false), payday(11)];
+const dCharity = personas.diagnosePersona(charityLog, base());
+check("기부 카드 2번 중 1번 기부", dCharity.metrics.charityOffers === 2 && dCharity.metrics.charityYesCount === 1 && dCharity.metrics.charityNoCount === 1);
+check("기부 뒤 주사위 2개 3턴", dCharity.metrics.charityDiceTurns === 3, String(dCharity.metrics.charityDiceTurns));
+check("기부는 도전성에 가산된다", dCharity.scores.challenge > personas.diagnosePersona([payday(5), payday(11)], base()).scores.challenge, `${dCharity.scores.challenge}`);
+check("기부 금액 기록", dCharity.metrics.charityDonatedAmount === 500, String(dCharity.metrics.charityDonatedAmount));
+
+// 프롬프트에 네 가지 환경 규칙이 들어간다
+check("GAME_CONTEXT_RULES 내보냄", typeof prompts.GAME_CONTEXT_RULES === "string" && prompts.GAME_CONTEXT_RULES.includes("[판의 환경을 읽는 법]"));
+check("시장 온도 규칙 (잠잠·침체 / 과열)", prompts.GAME_CONTEXT_RULES.includes("잠잠했거나 침체") && prompts.GAME_CONTEXT_RULES.includes("과열"));
+check("남의 턴 규칙 (적극적인 투자자)", prompts.GAME_CONTEXT_RULES.includes("적극적인 투자자"));
+check("출산 규칙 (축복임은 사실)", prompts.GAME_CONTEXT_RULES.includes("축복임은 사실"));
+check("기부 규칙 (주사위 두 개)", prompts.GAME_CONTEXT_RULES.includes("주사위 두 개"));
+check("상세·프리미엄 시스템 프롬프트에 환경 규칙 포함", prompts.PAID_SYSTEM_PROMPT.includes("[판의 환경을 읽는 법]") && prompts.ANALYSIS_SYSTEM_PROMPT.includes("[판의 환경을 읽는 법]"));
+check("프리미엄 처방에 스페셜 기업가 갈래", prompts.FEEDBACK_DETAIL[2].includes("스페셜 기업가면") && prompts.PREMIUM_FRAMEWORK.includes("스페셜 기업가면"));
+check("성향 규칙이 13종으로 적혀 있다", prompts.FEEDBACK_DETAIL[2].includes("13종") && prompts.DETAIL_FRAMEWORK.includes("13종"));
+check("기업가 컨텍스트·환경 블록이 sim에 있다", simSource.includes("info.isSpecial") && simSource.includes("판의 환경"));
+
+console.log("\n[12] 스페셜 기업가 — 판정 경계");
+const ent = diagnosed.ENTREPRENEUR?.d;
+check("💼 기업가 시나리오 → ENTREPRENEUR", ent?.persona === "ENTREPRENEUR", ent?.persona);
+check("기업가 근거: 작은 시드", ent?.metrics.smallSeedStart === true);
+check("기업가 근거: 빅딜 권리 판매 1건 $12,000", ent?.metrics.bigDealRightsSaleCount === 1 && ent?.metrics.rightsSaleTotal === 12000);
+check("기업가 근거: 남의 턴 1건", ent?.metrics.otherTurnBuyCount === 1);
+check("기업가 근거: 빅딜 되팔기 1건", ent?.metrics.bigDealFlipCount === 1);
+check("기업가 첫 움직임 = T2", ent?.metrics.entrepreneurFirstTurn === 2, String(ent?.metrics.entrepreneurFirstTurn));
+const entInsight = personas.generatePersonaInsight(ent, "테스트");
+check("기업가 메시지에 스페셜 이름과 근거", entInsight.diagnosis.includes("기업가") && entInsight.evidence.some((e) => e.includes("권리금")));
+check("기업가 근거가 맨 앞에 온다", entInsight.evidence[0].includes("저소득") || entInsight.evidence[0].includes("시작 월급"), entInsight.evidence[0]);
+
+// ① 저소득이 아니면 기업가가 아니다
+const entHighIncome = personas.diagnosePersona(diagnosed.ENTREPRENEUR.turnLog, base({
+  startSalary: 4600, jobName: "비즈니스 매니저",
+  passiveIncome: 320, totalAssets: 60000, totalDebt: 20000, cash: 20000,
+  assets: [{ cf: 120, downPay: 500, type: "사업체" }],
+}));
+check("고소득 출발이면 기업가 아님", entHighIncome.persona !== "ENTREPRENEUR", entHighIncome.persona);
+
+// ② 기회를 만든 기록이 없으면 기업가가 아니다
+const noMoves = personas.diagnosePersona(
+  [buy(2, "콘도", 200, 5000), buy(5, "주택 3/2", 120, 3000), payday(8), payday(11)],
+  base({ startSalary: 2500, jobName: "비서" })
+);
+check("기회를 만든 기록이 없으면 기업가 아님", noMoves.persona !== "ENTREPRENEUR", noMoves.persona);
+
+// ③ 기업가 패턴은 관망자(회피) 판정을 덮는다 — 기회를 만든 사람에게 회피는 틀리다
+const observeEnt = personas.diagnosePersona([
+  rights(2, "8가구 주택", 12000), goodPass(4), goodPass(7), payday(9), payday(12),
+], base({ startSalary: 2500, jobName: "비서", passiveIncome: 0, totalAssets: 0, totalDebt: 0, cash: 16000, assets: [] }));
+check("관망자 조건(매수 0~1 + 좋은 기회 2회 포기)이어도 기업가면 기업가", observeEnt.persona === "ENTREPRENEUR", observeEnt.persona);
+check("같은 로그에서 권리 판매가 없으면 관망자", personas.diagnosePersona([
+  goodPass(4), goodPass(7), payday(9), payday(12),
+], base({ startSalary: 2500, jobName: "비서", passiveIncome: 0, totalAssets: 0, totalDebt: 0, cash: 16000, assets: [] })).persona === "PARALYZED_OBSERVER");
+
+// ④ 그래도 빚 늪 같은 위험 신호가 있으면 경고가 먼저다
+const entDebt = personas.diagnosePersona([
+  rights(2, "8가구 주택", 12000), extraBuy(4, "세탁소", 3000, 500, 120),
+  extraLoan(6, 3000), extraLoan(8, 2000), payday(10), payday(13),
+], base({ startSalary: 2500, jobName: "비서", passiveIncome: 120, totalExpense: 2000, totalAssets: 60000, totalDebt: 50000, cash: 100, assets: [{ cf: 120, downPay: 500 }] }));
+check("기업가여도 빚 늪 임계치면 경고가 먼저", entDebt.persona === "DEBT_TRAP_DRIFTER", entDebt.persona);
 
 console.log(`\n결과: ${pass} 통과 · ${failures.length} 실패`);
 if (failures.length) {

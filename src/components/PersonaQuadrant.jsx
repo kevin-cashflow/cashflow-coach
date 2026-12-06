@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PersonaQuadrant.jsx — 다회 플레이 성향 궤적 (성향 지도 · 기본 8칸 + 경고 4종)
+ * PersonaQuadrant.jsx — 다회 플레이 성향 궤적 (성향 지도 · 기본 8칸 + 경고 4종 + 스페셜 기업가)
  *
  * Drawings.jsx와 같은 손그림 톤(크림 종이, 에메랄드·황토·테라코타 잉크)으로 그린 SVG 차트.
  *  · X축 = 안정(0) → 도전(100)   · Y축 = 저성취(0) → 고성취(100)
@@ -127,6 +127,8 @@ const PERSONA_ICON = {
   IMPULSIVE_TRADER: "refresh",
   DEBT_TRAP_DRIFTER: "warning",
   CASHFLOW_BLIND_BUYER: "chart-up",
+  // 💼 스페셜 1종
+  ENTREPRENEUR: "sparkle",
 };
 
 const personaIconOf = (p) =>
@@ -297,7 +299,7 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
       width="100%"
       height={height || undefined}
       role="img"
-      aria-label="다회 플레이 성향 궤적 — 성향 지도(기본 8 + 경고 4) 차트"
+      aria-label="다회 플레이 성향 궤적 — 성향 지도(기본 8 + 경고 4 + 스페셜 기업가) 차트"
       style={{ display: "block", width: "100%", height: height || "auto", overflow: "visible" }}
     >
       <defs>
@@ -467,7 +469,7 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
             key={`pt-${i}`}
             role="button"
             tabIndex={0}
-            aria-label={`${p.roundLabel} ${p.personaName}${p.isWarning ? " (주의 신호)" : ""} · 성취 ${p.A} · 도전 ${challengeOf(p)}`}
+            aria-label={`${p.roundLabel} ${p.personaName}${p.isWarning ? " (주의 신호)" : p.isSpecial ? " (스페셜)" : ""} · 성취 ${p.A} · 도전 ${challengeOf(p)}`}
             onClick={(e) => {
               e.stopPropagation();
               setActiveIdx((prev) => (prev === i ? null : i));
@@ -482,6 +484,29 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
             style={{ cursor: "pointer", outline: "none" }}
           >
             {isLast && <circle cx={p.x} cy={p.y} r={r + 5.2} fill={p.color} opacity="0.12" />}
+            {p.isSpecial && (
+              <g style={{ pointerEvents: "none" }}>
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={r + 3.6}
+                  fill="none"
+                  stroke="#C08A00"
+                  strokeWidth="1.3"
+                  opacity="0.95"
+                />
+                <circle
+                  cx={p.x}
+                  cy={p.y}
+                  r={r + 6.4}
+                  fill="none"
+                  stroke="#C08A00"
+                  strokeWidth="0.8"
+                  strokeDasharray="2.4 2.2"
+                  opacity="0.8"
+                />
+              </g>
+            )}
             {p.isWarning && (
               <circle
                 cx={p.x}
@@ -521,6 +546,21 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
             >
               {p.index}
             </text>
+            {p.isSpecial && (
+              <g style={{ pointerEvents: "none" }}>
+                <circle cx={p.x + r * 0.82} cy={p.y - r * 0.82} r="4.1" fill="#C08A00" stroke="#FFFDF7" strokeWidth="1" />
+                <text
+                  x={p.x + r * 0.82}
+                  y={p.y - r * 0.82 + 2.4}
+                  textAnchor="middle"
+                  fontSize="5.8"
+                  fontWeight="900"
+                  fill="#FFFDF7"
+                >
+                  ★
+                </text>
+              </g>
+            )}
             {p.isWarning && (
               <g style={{ pointerEvents: "none" }}>
                 <circle cx={p.x + r * 0.82} cy={p.y - r * 0.82} r="4.1" fill="#B5553F" stroke="#FFFDF7" strokeWidth="1" />
@@ -537,7 +577,7 @@ export function PersonaQuadrantChart({ points = [], height, defaultActiveIndex }
               </g>
             )}
             <title>
-              {`${p.roundLabel}${p.job ? ` · ${p.job}` : ""} · ${p.turnCount}턴\n${p.personaName}${p.isWarning ? " (주의 신호)" : ""}\n성취 ${p.A} · 도전 ${challengeOf(p)}`}
+              {`${p.roundLabel}${p.job ? ` · ${p.job}` : ""} · ${p.turnCount}턴\n${p.personaName}${p.isWarning ? " (주의 신호)" : p.isSpecial ? " (스페셜)" : ""}\n성취 ${p.A} · 도전 ${challengeOf(p)}`}
             </title>
             {/* 탭 영역 — 작은 점도 손가락으로 누를 수 있게 투명 원을 덮는다 */}
             <circle cx={p.x} cy={p.y} r={Math.max(r + 9, 15)} fill="transparent" stroke="none" />
@@ -706,7 +746,7 @@ export function PersonaTrajectoryCard({
             }}
           >
             {last.isCurrent ? "이번 판" : last.roundLabel} · {last.personaName}
-            {last.isWarning ? " · 주의" : ""}
+            {last.isWarning ? " · 주의" : last.isSpecial ? " · 스페셜" : ""}
           </div>
         )}
       </div>
@@ -761,6 +801,9 @@ export function PersonaTrajectoryCard({
               <span style={{ fontWeight: 800, color: deepen(p.color, 0.15) }}>{p.personaName}</span>
               {p.isWarning && (
                 <span style={{ fontWeight: 800, color: "#B5553F" }}>주의</span>
+              )}
+              {p.isSpecial && (
+                <span style={{ fontWeight: 800, color: "#A97600" }}>스페셜</span>
               )}
               <span>
                 성취 {p.A} · 도전 {challengeOf(p)}

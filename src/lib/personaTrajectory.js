@@ -162,6 +162,7 @@ export function computeTrajectory(games = [], opts = {}) {
       personaId: info.id || null,
       personaName: info.name || "진단 불가",
       isWarning: !!info.isWarning,
+      isSpecial: !!info.isSpecial,
       color: info.color || "#8C6412",
       turnCount: turnLog.length,
       job: gameData.jobLabel || "",

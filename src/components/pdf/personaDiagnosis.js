@@ -1,5 +1,5 @@
 /**
- * 📊 12 페르소나 진단 시스템 (personaDiagnosis.js)
+ * 📊 13 페르소나 진단 시스템 (personaDiagnosis.js)
  *
  * Kevin Jung (정윤후) 강사님의 12년·5,000+ 세션 코칭 경험을 기반으로 설계된
  * 캐쉬플로우 게임 디브리핑용 재무 페르소나 자동 진단 알고리즘.
@@ -8,6 +8,10 @@
  *   · 기본 8종: 지도 위 8개 바운더리를 그대로 쓴다.
  *   · 경고 4종: 자기와 가까운 기본 성향 바운더리 안에 점을 찍고,
  *     화면·PDF에서 '경고 링/주의 신호'로 구분한다(지도 영역은 늘리지 않는다).
+ *
+ * 2026-12-06 晚 케빈 님 추가: 스페셜 성향 1종(💼 기업가) = 13종.
+ *   · 저소득·작은 시드로 출발해 빅딜을 먼저 팔거나 남의 기회를 사서 차익을 만든
+ *     기업가정신 패턴에만 붙는 '스페셜' 배지. 지도 칸은 늘리지 않는다.
  *
  * 경고 4종은 '치명적 실수 임계치'에 닿았을 때만 나온다. 임계치에 닿지 않은
  * 저성취 도전자는 🌱 성장이 필요한 도전가로 남는다(두 경계는 겹치지 않는다).
@@ -25,7 +29,7 @@
  *   const insight = generatePersonaInsight(result, gameLog, playerName);
  */
 
-import { estimateSalary, estimateTotalExpense } from "@/lib/jobFinance";
+import { estimateSalary, estimateTotalExpense, findJob } from "@/lib/jobFinance";
 
 // ═══════════════════════════════════════════════════════════════
 // 1. 페르소나 메타데이터
@@ -33,7 +37,7 @@ import { estimateSalary, estimateTotalExpense } from "@/lib/jobFinance";
 
 //
 // 🗺️ map: 성향 바운더리 맵 좌표 (0~100). 기본 8종이 지도 8칸을 채우고,
-//    경고 4종은 가까운 칸의 좌표를 그대로 쓴다(isWarning).
+//    경고 4종과 스페셜 1종은 가까운 칸의 좌표를 그대로 쓴다(isWarning · isSpecial).
 //    X축 = 안정(0) → 도전(100) · Y축 = 저성취(0) → 고성취(100)
 //    PersonaQuadrant.jsx(웹 차트)·PDF가 이 좌표를 그대로 쓴다.
 //    → 진단 결과(성향)와 화면의 점 위치가 어긋나지 않는다.
@@ -186,12 +190,32 @@ export const PERSONAS = {
     zone: 'OPTIMISTIC_EXPLORER',
     map: { x0: 50, x1: 75, y0: 0, y1: 50 },
   },
+
+  // ─────────────────────────────────────────────────────────
+  // 💼 스페셜 성향 (2026-12-06 케빈 님 지시) — 13번째
+  //    "저소득인데 빅딜을 먼저 열어서 판매하는 패턴 … 기업가정신이 풍부하다"
+  //    · 12종(지도 8칸 + 경고 4종)과 충돌하지 않게 '스페셜' 배지로만 표시한다.
+  //    · 지도 칸은 늘리지 않고, 가장 가까운 칸(전략적 레버리지 = 도전·고성취)에
+  //      금빛 별 링으로 찍는다. 점의 위치와 이름은 그대로 일치한다.
+  // ─────────────────────────────────────────────────────────
+  ENTREPRENEUR: {
+    id: 13,
+    key: 'ENTREPRENEUR',
+    name: '기업가',
+    nameEn: 'Entrepreneur',
+    classification: '스페셜 / 저안정 / 기업가정신',
+    icon: '💼',
+    color: '#ca8a04', // gold
+    isSpecial: true,
+    zone: 'STRATEGIC_BUILDER',
+    map: { x0: 50, x1: 75, y0: 50, y1: 100 },
+  },
 };
 
 /** 경고 성향인지 */
 export const isWarningPersona = (key) => !!PERSONAS[key]?.isWarning;
 
-/* ── 12종 표시 순서 (지도 8존 → 경고 4종) ──────────────── */
+/* ── 13종 표시 순서 (지도 8존 → 경고 4종 → 스페셜 1종) ──────────────── */
 export const PERSONA_LIST = [
   PERSONAS.DILIGENT_SAVER,
   PERSONAS.SAFE_HAVEN_KEEPER,
@@ -205,7 +229,11 @@ export const PERSONA_LIST = [
   PERSONAS.IMPULSIVE_TRADER,
   PERSONAS.DEBT_TRAP_DRIFTER,
   PERSONAS.CASHFLOW_BLIND_BUYER,
+  PERSONAS.ENTREPRENEUR,
 ];
+
+/** 스페셜 성향인지 (12종 지도·분류와 별도 표시) */
+export const isSpecialPersona = (key) => !!PERSONAS[key]?.isSpecial;
 
 /** 성향이 찍히는 바운더리 key (경고 성향은 zone, 기본 성향은 자기 key) */
 export const zoneKeyOf = (key) => PERSONAS[key]?.zone || key;
@@ -228,6 +256,10 @@ const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
  * 도전성(0~100) — X축 "안정 → 도전"의 근거 점수.
  * 활동 밀도·자산 회전·레버리지·주식 대담성을 합쳐 "얼마나 과감하게 움직였나"를 본다.
  * (성향 판정에는 쓰지 않고, 판정된 바운더리 안에서 점의 상대 위치만 정한다)
+ *
+ * 2026-12-06 케빈 님 추가 — '기회를 기다리지 않고 만든' 움직임(남의 턴 기회 인수 ·
+ *   빅딜 권리 판매 · 기부)은 도전성에 더한다. 기존 4항목의 비중은 그대로 두고
+ *   가산점만 얹어, 이 움직임이 없는 판의 점수는 예전과 똑같이 유지한다.
  */
 export function calculateChallengeScore(m = {}) {
   const act = classifyActivity(m).score; // 0~100 (매수 밀도 + 기회 활용률)
@@ -239,7 +271,13 @@ export function calculateChallengeScore(m = {}) {
   // 1,000주 기준 수량 비중도 '대담성'에 반영한다 (한 번에 1,000주를 채우면 만점)
   const bold = Math.max(boldLevel, Math.round(clamp01(m.stockQuantityRatio || 0) * 100));
   const score = act * 0.45 + lev * 0.25 + turn * 0.2 + bold * 0.1;
-  return Math.round(Math.max(0, Math.min(100, score)));
+
+  // 스스로 만든 기회(남의 턴 인수·권리 판매) 최대 +8, 기부 최대 +6
+  const selfMade = (m.otherTurnBuyCount || 0) + (m.rightsSaleCount || 0) + (m.bigDealFlipCount || 0);
+  const proactive = clamp01(selfMade / 3) * 8;
+  const giving = Math.min(6, (m.charityYesCount || 0) * 3);
+
+  return Math.round(Math.max(0, Math.min(100, score + proactive + giving)));
 }
 
 /**
@@ -500,6 +538,110 @@ export function calculateMetrics(turnLog, gameData = {}) {
   const repayThenExtraLoan = repayThenExtraLoanCount > 0;
   const inefficientDebtOrderCount = repayThenExtraLoanCount;
 
+  // ─────────────────────────────────────────────────────
+  // 2026-12-06 (2차) — 판의 환경 지표
+  //   시장 온도 · 남의 턴 기회 인수 · 빅딜 권리 판매/되팔기 · 출산 · 기부
+  //   (케빈 님: "마켓이 적게 나오면 시장이 잠잠·침체, 자주 나오면 과열")
+  // ─────────────────────────────────────────────────────
+
+  // E1. 시장 온도 — MARKET 계열 카드(타인 마켓 포함)가 몇 턴에 나왔나
+  const marketTurnSet = new Set();
+  let otherMarketCardCount = 0;
+  for (const t of turnLog) {
+    const dt = String(t?.dealType || '');
+    if (
+      t?.cellType === 'MARKET' || t?.cellType === 'EXT_SELL' ||
+      dt === 'MARKET' || dt === '타인MARKET'
+    ) {
+      marketTurnSet.add(Number(t.turn) || 0);
+    }
+    if (dt === '타인MARKET') otherMarketCardCount += 1;
+  }
+  const marketTurns = marketTurnSet.size;
+  const marketRatio = totalTurns > 0 ? marketTurns / totalTurns : 0;
+  const marketTemperature = marketRatio >= 0.18 ? '과열' : marketRatio <= 0.06 ? '잠잠' : '보통';
+  const marketTemperatureText = {
+    과열: '시장 카드가 자주 떠서 시장이 과열된 판 — 팔 기회가 자주 왔다',
+    보통: '시장 카드가 평소만큼 떠서 시장이 무난했던 판',
+    잠잠: '시장 카드가 거의 뜨지 않아 시장이 잠잠했거나 침체된 판 — 팔 기회가 드물었다',
+  }[marketTemperature];
+
+  // E2. 다른 사람의 턴에 기회를 사들임 (권리금을 주고 인수한 EXTRA_BUY)
+  const otherDealBuyTurns = turnLog.filter(
+    (t) => t.cellType === 'EXTRA_BUY' && t.action === 'buy'
+  );
+  const otherTurnBuyCount = otherDealBuyTurns.length;
+  const otherTurnBuyPaidCount = otherDealBuyTurns.filter(
+    (t) => (Number(t._deposit) || 0) > 0
+  ).length;
+  const otherTurnBuySpend = otherDealBuyTurns.reduce(
+    (s, t) => s + (Number(t._deposit) || 0) + (Number(t._buyCost) || 0),
+    0
+  );
+
+  // E3. 빅딜을 먼저 열어 판매 — 권리 판매(action: rights) · 빅딜 되팔기
+  const isBigDealTurn = (t) =>
+    /BIG\s*DEAL|빅딜|deal2/i.test(String(t?.dealType || t?.card?.dealType || ''));
+  const rightsSaleTurns = turnLog.filter((t) => t.action === 'rights');
+  const rightsSaleCount = rightsSaleTurns.length;
+  const rightsSaleTotal = rightsSaleTurns.reduce(
+    (s, t) => s + (Number(t._rightsPrice) || 0),
+    0
+  );
+  const bigDealRightsSaleTurns = rightsSaleTurns.filter(isBigDealTurn);
+  const bigDealRightsSaleCount = bigDealRightsSaleTurns.length;
+
+  const bigDealBuys = buyTurns.filter(isBigDealTurn);
+  const bigDealFlips = [];
+  for (const b of bigDealBuys) {
+    const sell = sellTurns.find(
+      (s) =>
+        s.card?.sub && b.card?.sub && s.card.sub === b.card.sub &&
+        (Number(s.turn) || 0) >= (Number(b.turn) || 0)
+    );
+    if (sell) bigDealFlips.push({ buy: b, sell });
+  }
+  const bigDealFlipCount = bigDealFlips.length;
+  const bigDealFlipGain = bigDealFlips.reduce((sum, { buy: b, sell }) => {
+    const inCost = Number(b._buyCost ?? b.buyCost ?? 0) || 0;
+    const out = Number(sell._sellPrice ?? 0) || 0;
+    const loan = Number(sell._assetLoan ?? 0) || 0;
+    return sum + Math.max(0, out - loan - inCost);
+  }, 0);
+
+  // E4. 기업가정신의 첫 장면 + 작은 시드 출발
+  const entrepreneurTurns = [
+    ...bigDealRightsSaleTurns,
+    ...otherDealBuyTurns,
+    ...bigDealFlips.map(({ buy: b }) => b),
+  ]
+    .map((t) => Number(t.turn) || 0)
+    .filter((n) => n > 0);
+  const entrepreneurFirstTurn = entrepreneurTurns.length ? Math.min(...entrepreneurTurns) : null;
+  const LOW_INCOME_JOBS = ['관리인', '비서', '정비공', '트럭운전사', '배송기사'];
+  const jobNameText = String(gameData.jobName || gameData.jobLabel || '');
+  const lowIncomeJob = LOW_INCOME_JOBS.some((j) => jobNameText.includes(j));
+  const smallSeedStart = lowIncomeJob || (startSalary > 0 && startSalary <= 2900);
+
+  // E5. 출산 — 예상치 못한 고정지출이지만 축복인 생활 변화
+  const babyTurns = turnLog.filter((t) => t.cellType === 'BABY');
+  const babyCount = babyTurns.length;
+  const babiesTotal = Math.max(Number(gameData.babies) || 0, babyCount);
+  const babyMonthlyCost = (findJob(jobNameText)?.childCost || 0) * babyCount;
+
+  // E6. 기부 — charity_yes / charity_no 가중치 (기부 뒤 3턴 주사위 2개)
+  const charityTurns = turnLog.filter((t) => t.cellType === 'CHARITY');
+  const charityYesCount = charityTurns.filter(
+    (t) => t._donated === true || t.action === 'charity_yes'
+  ).length;
+  const charityNoCount = charityTurns.length - charityYesCount;
+  const charityDonatedAmount = charityTurns.reduce(
+    (s, t) =>
+      s + (t._donated === true || t.action === 'charity_yes' ? Number(t._donationAmount) || 0 : 0),
+    0
+  );
+  const charityDiceTurns = Math.min(3 * charityYesCount, Math.max(0, totalTurns));
+
   return {
     // 분류 결정 지표
     utilizationRate,
@@ -551,6 +693,32 @@ export function calculateMetrics(turnLog, gameData = {}) {
     repayThenExtraLoanCount,
     inefficientDebtOrderCount,
 
+    // 판의 환경 지표 (2026-12-06 2차)
+    marketTurns,
+    marketRatio,
+    marketTemperature,
+    marketTemperatureText,
+    otherMarketCardCount,
+    otherTurnBuyCount,
+    otherTurnBuyPaidCount,
+    otherTurnBuySpend,
+    rightsSaleCount,
+    rightsSaleTotal,
+    bigDealRightsSaleCount,
+    bigDealFlipCount,
+    bigDealFlipGain,
+    entrepreneurFirstTurn,
+    smallSeedStart,
+    lowIncomeJob,
+    babyCount,
+    babiesTotal,
+    babyMonthlyCost,
+    charityOffers: charityTurns.length,
+    charityYesCount,
+    charityNoCount,
+    charityDonatedAmount,
+    charityDiceTurns,
+
     // 기본 카운트
     buyCount: buyTurns.length,
     sellCount: sellTurns.length,
@@ -592,6 +760,13 @@ function getEmptyMetrics() {
     stockCashShare: 0, stockInvestedCash: 0,
     postDebtCashflowMargin: 0, postDebtCashBuffer: 0, monthlyDebtService: 0, monthlySurplus: 0,
     repayThenExtraLoan: false, repayThenExtraLoanCount: 0, inefficientDebtOrderCount: 0,
+    marketTurns: 0, marketRatio: 0, marketTemperature: '보통', marketTemperatureText: '',
+    otherMarketCardCount: 0, otherTurnBuyCount: 0, otherTurnBuyPaidCount: 0, otherTurnBuySpend: 0,
+    rightsSaleCount: 0, rightsSaleTotal: 0, bigDealRightsSaleCount: 0,
+    bigDealFlipCount: 0, bigDealFlipGain: 0, entrepreneurFirstTurn: null,
+    smallSeedStart: false, lowIncomeJob: false,
+    babyCount: 0, babiesTotal: 0, babyMonthlyCost: 0,
+    charityOffers: 0, charityYesCount: 0, charityNoCount: 0, charityDonatedAmount: 0, charityDiceTurns: 0,
     buyCount: 0, sellCount: 0, passCount: 0, rightsCount: 0, totalTurns: 0,
     opportunityCount: 0, buyRate: 0, avgAssetPrice: 0, bigBetCount: 0,
   };
@@ -970,7 +1145,7 @@ function countBusinesses(assets) {
 // ═══════════════════════════════════════════════════════════════
 
 /**
- * 게임 로그를 기반으로 12 페르소나(기본 8 + 경고 4) 중 하나로 진단.
+ * 게임 로그를 기반으로 13 페르소나(기본 8 + 경고 4 + 스페셜 기업가 1) 중 하나로 진단.
  * @param {Array} turnLog - 게임 턴 로그
  * @param {Object} gameData - 게임 메타데이터
  * @returns {Object} { persona: string, metrics: Object, scores: Object }
@@ -1151,6 +1326,14 @@ function classifyPersona({ isHighA, isHighS, activity, metrics }) {
   const m = metrics;
 
   // ─────────────────────────────────────────
+  // 💼 스페셜 '기업가'를 먼저 판정한다 (2026-12-06 케빈 님 지시 · 13번째)
+  //   저소득·작은 시드로 출발해 빅딜을 먼저 팔거나 남의 기회를 사서 차익을 만든 판.
+  //   · 위험한 습관(단타·빚 늪·거품)이 함께 잡히면 아래에서 경고를 먼저 알린다.
+  //   · 다만 기업가는 '결정을 미루는 회피'와 정반대이므로 관망자 판정은 건너뛴다.
+  // ─────────────────────────────────────────
+  const entrepreneur = classifyEntrepreneur(m);
+
+  // ─────────────────────────────────────────
   // ⚠️ 경고 4종을 먼저 본다 (2026-12-06 B안)
   //   치명적 실수 임계치에 닿았을 때만 나온다. 닿지 않으면 아래 8종으로 간다.
   //   · 🧊 관망자   = 현금 여력이 있는데도 '좋은 기회'를 2회 이상 놓침 + 매수 0~1회
@@ -1159,8 +1342,11 @@ function classifyPersona({ isHighA, isHighS, activity, metrics }) {
   //   · 🫧 거품     = 현금흐름 0 이하 자산에 60%↑ 몰림 (매수 3건↑)
   //   🌱 성장이 필요한 도전가는 이 네 임계치에 '안 걸린' 저성취 도전자만 남는다.
   // ─────────────────────────────────────────
-  const warning = classifyWarningPersona({ isHighA, metrics: m });
+  const warning = classifyWarningPersona({ isHighA, metrics: m, skipObserver: !!entrepreneur });
   if (warning) return warning;
+
+  // 스페셜 기업가 — 경고가 없을 때만 (12종 지도·분류와 겹치지 않게 스페셜 배지로 표시)
+  if (entrepreneur) return entrepreneur;
 
   // ─────────────────────────────────────────
   // 활동성 LOW — "거의 안 함"
@@ -1226,7 +1412,49 @@ function classifyPersona({ isHighA, isHighS, activity, metrics }) {
 }
 
 /**
+ * 💼 스페셜 '기업가' 판정 — 2026-12-06 케빈 님 지시
+ *
+ * "저소득인데 빅딜을 먼저 열어서 판매하는 패턴 … 내가 기회를 기다리는 것보다
+ *  찾아서 판매하고 그 차익으로 빠르게 부를 일구는데 기업가정신이 풍부하다"
+ *
+ * 조건 (모두 만족):
+ *   ① 작은 시드 출발 — 저소득 직업군(관리인·비서·정비공·트럭운전사·배송기사)이거나
+ *      시작 월급 $2,900 이하.
+ *   ② 스스로 만든 기회 — 빅딜 권리 판매 · 다른 사람의 턴 기회 인수 · 빅딜 되팔기 중 1건 이상.
+ *   ③ 차익이나 반복 — 권리 판매액 $3,000 이상 / 되팔아 남긴 차익·탈출 / 2건 이상의 움직임 중 하나.
+ *   ④ 판 초반(앞 40%)에 시작 — 2건 이상이면 늦어도 인정(후반에 반복한 경우).
+ *
+ * 반환값이 있으면 그 성향으로 확정한다(경고 3종이 먼저, 관망자는 건너뛴다).
+ */
+export function classifyEntrepreneur(m = {}) {
+  if (!m) return null;
+  if (!m.smallSeedStart) return null;
+
+  const moves =
+    (m.bigDealRightsSaleCount || 0) +
+    (m.otherTurnBuyCount || 0) +
+    (m.bigDealFlipCount || 0);
+  if (moves < 1) return null;
+
+  const gained =
+    (m.rightsSaleTotal || 0) >= 3000 ||
+    (m.bigDealFlipGain || 0) >= 5000 ||
+    (m.escaped && moves >= 1);
+  if (!(moves >= 2 || gained)) return null;
+
+  const turns = Math.max(1, m.totalTurns || 0);
+  const earlyWindow = Math.max(3, Math.ceil(turns * 0.4));
+  const early = m.entrepreneurFirstTurn != null && m.entrepreneurFirstTurn <= earlyWindow;
+  if (!early && moves < 2) return null;
+
+  return 'ENTREPRENEUR';
+}
+
+/**
  * 경고 4종 판정 — 케빈 님 확정 경계 (2026-12-06)
+ *
+ * skipObserver: 기업가정신 패턴이 잡힌 판에서 관망자 판정을 건너뛴다
+ *               (기회를 만들어 낸 사람에게 '결정을 미뤘다'는 표시는 맞지 않는다).
  *
  * 반환값이 있으면 그 성향으로 확정하고, null이면 기본 8종 로직이 이어진다.
  * 두 쌍의 경계를 절대 겹치지 않게 고정한다.
@@ -1243,14 +1471,14 @@ function classifyPersona({ isHighA, isHighS, activity, metrics }) {
  *     · 도전가는 그 임계치에 안 걸린 채 과감하게 도전(challenge↑)하다
  *       아직 저성취(A<60)에 머문 경우에만 남는다.
  */
-export function classifyWarningPersona({ isHighA, metrics }) {
+export function classifyWarningPersona({ isHighA, metrics, skipObserver = false }) {
   const m = metrics || {};
 
   // 저성취에서만 경고가 나온다 — 잘 하고 있는 사람에게 경고를 붙이지 않는다.
   if (isHighA) return null;
 
   // 🧊 현금만 쥐고 망설이는 관망자 — '살 수 있었던 좋은 기회' 2회 이상 포기
-  if ((m.buyCount || 0) <= 1 && (m.missedGoodDealCount || 0) >= 2) {
+  if (!skipObserver && (m.buyCount || 0) <= 1 && (m.missedGoodDealCount || 0) >= 2) {
     return 'PARALYZED_OBSERVER';
   }
 
@@ -1768,6 +1996,62 @@ ${m.doodadLoanCount > 0
 다음 판에서는 **현금흐름이 있는 자산 2건**을 먼저 만들어 보세요. 그것이 쥐경주 탈출의 시작입니다.`;
     },
   },
+
+  // ── 💼 스페셜 '기업가' (2026-12-06 케빈 님 지시) ──
+  ENTREPRENEUR: {
+    diagnosis: (m, name) => {
+      const rightsCount = m.bigDealRightsSaleCount || 0;
+      const rightsTotal = Math.round(m.rightsSaleTotal || 0);
+      const otherBuys = m.otherTurnBuyCount || 0;
+      const otherSpend = Math.round(m.otherTurnBuySpend || 0);
+      const flipCount = m.bigDealFlipCount || 0;
+      const flipGain = Math.round(m.bigDealFlipGain || 0);
+      const firstTurn = m.entrepreneurFirstTurn;
+
+      const dealLines = [];
+      if (rightsCount > 0) {
+        dealLines.push(`빅딜 카드를 직접 사지 않고 **먼저 팔았습니다**. 권리 판매 ${rightsCount}건, $${rightsTotal.toLocaleString("en-US")}입니다.`);
+      }
+      if (otherBuys > 0) {
+        dealLines.push(`다른 사람의 턴에 기회를 **${otherBuys}건 사들였습니다**. 권리금과 착수금으로 $${otherSpend.toLocaleString("en-US")}을 썼어요.`);
+      }
+      if (flipCount > 0) {
+        dealLines.push(`빅딜 ${flipCount}건은 사서 되팔아 $${flipGain.toLocaleString("en-US")}의 차익을 남겼습니다.`);
+      }
+
+      const head =
+        `${name}님은 이번 판에서 **판 위의 카드를 기다리지 않았습니다**. ` +
+        `${m.smallSeedStart ? "작은 시드로 시작했는데, " : ""}` +
+        (firstTurn ? `첫 움직임이 T${firstTurn}이었습니다. ` : "") +
+        "그 자리에서 이름이 하나 붙습니다. **💼 기업가**입니다.";
+
+      return `${head}
+
+${dealLines.join(" ")}
+
+기본 열두 성향은 카드가 왔을 때 **사느냐 마느냐**로 사람을 읽습니다. 이 판은 그 앞 단계가 달랐어요. **카드가 오기 전에 기회를 만들었습니다.** 빅딜을 열어 판 권리금, 남의 턴에 사들인 물건, 사서 되판 차익 — 모두 내 통장에서 나온 돈이 아니라 **판에서 만든 돈**입니다.`;
+    },
+
+    meaning: (m, name) => {
+      return `기업가의 자산은 부동산이 아니라 **거래 그 자체**입니다. 같은 카드가 와도 기업가는 "내가 살 수 있나"를 먼저 묻지 않고 "누구에게 팔 수 있나"를 먼저 묻죠. 그래서 시드가 작아도 판이 커집니다.
+
+이건 운이 아닙니다. 상대가 이 카드를 얼마에 살지 계산하고, 그 계산이 맞을 때 손을 내미는 일이에요. 대부분의 사람은 카드를 받으면 자기 통장부터 봅니다. ${name}님은 상대의 통장을 봤습니다.
+
+다만 한 가지는 분명히 짚어 둘게요. 이 방식은 **현금이 묶이지 않는다는 게 장점이고, 남는 자산이 없다는 게 약점**입니다. 판이 끝났을 때 손에 현금과 현금흐름 자산이 남아 있지 않으면, 만든 차익은 다음 판의 시드로만 쓰입니다.`;
+    },
+
+    nextStep: (m, name) => {
+      return `${name}님에게 필요한 건 속도를 줄이라는 말이 아닙니다. **만든 차익을 자산으로 바꾸는 순서**입니다.
+
+**첫째, 차익의 절반은 현금흐름 자산으로 바꾸세요.** 권리금이나 차익으로 $10,000이 들어오면 그중 절반은 매달 돈을 주는 자산에 넣습니다. 나머지 절반은 다음 기회의 시드로 남겨요. 만든 돈이 다시 만들어지는 구조가 여기서 생깁니다.
+
+**둘째, 판 초반의 한 번을 일부러 남겨 두세요.** 지금은 기회가 보이면 바로 팔아 현금을 만드는데, 그 현금이 필요한 자산이 아직 안 왔을 때는 조금 기다리는 것도 전략입니다. "판다"와 "들고 있는다"를 카드마다 정해 두면 흔들리지 않아요.
+
+**셋째, 현실에서는 계약서가 카드를 대신합니다.** 게임에서는 권리금이 바로 들어오지만, 현실에서는 미수금·중도금이 남습니다. 다음 판에서는 "이 돈이 언제 들어오는가"를 한 줄로 적어 보세요.
+
+기업가정신은 이 세계에서 드문 이름입니다. **그 드문 이름을 오래 가져가는 방법은, 만든 돈을 자산으로 남기는 것입니다.**`;
+    },
+  },
 };
 
 // ═══════════════════════════════════════════════════════════════
@@ -1799,7 +2083,7 @@ export function generatePersonaInsight(diagnosis, playerName = '당신') {
     nextStep: template.nextStep(metrics, playerName),
     persona,
     personaInfo: PERSONAS[persona],
-    evidence: extractEvidence(metrics, !!PERSONAS[persona]?.isWarning),
+    evidence: extractEvidence(metrics, !!PERSONAS[persona]?.isWarning, persona),
     metrics,
   };
 }
@@ -1807,9 +2091,38 @@ export function generatePersonaInsight(diagnosis, playerName = '당신') {
 /**
  * 페르소나 진단의 핵심 증거 데이터 추출 (PDF 진단 근거 박스용)
  */
-function extractEvidence(m, isWarning = false) {
+function extractEvidence(m, isWarning = false, personaKey = null) {
   const evidence = [];
   const warningEvidence = [];
+
+  // 💼 스페셜 기업가 — 이 이름이 나온 이유를 맨 앞에 둔다
+  if (personaKey === 'ENTREPRENEUR') {
+    if (m.smallSeedStart) {
+      evidence.push(
+        m.lowIncomeJob
+          ? '저소득 직업군에서 출발 (시드가 작은 판)'
+          : '시작 월급이 작은 판 (작은 시드 출발)'
+      );
+    }
+    if (m.bigDealRightsSaleCount > 0) {
+      evidence.push(
+        `빅딜 카드를 먼저 팔아 권리금 $${Math.round(m.rightsSaleTotal).toLocaleString('en-US')} 확보 (${m.bigDealRightsSaleCount}건)`
+      );
+    }
+    if (m.otherTurnBuyCount > 0) {
+      evidence.push(
+        `다른 사람의 턴에 기회 ${m.otherTurnBuyCount}건 인수 (권리금 포함 $${Math.round(m.otherTurnBuySpend).toLocaleString('en-US')})`
+      );
+    }
+    if (m.bigDealFlipCount > 0) {
+      evidence.push(
+        `빅딜 ${m.bigDealFlipCount}건을 사서 되팔아 차익 $${Math.round(m.bigDealFlipGain).toLocaleString('en-US')}`
+      );
+    }
+    if (m.entrepreneurFirstTurn) {
+      evidence.push(`첫 기업가 행동 T${m.entrepreneurFirstTurn} (판 초반)`);
+    }
+  }
 
   // ⚠️ 경고 성향은 근거를 앞에 둔다 (PDF는 앞 6개만 보여준다)
   if (m.missedGoodDealCount > 0) {
@@ -1867,6 +2180,28 @@ function extractEvidence(m, isWarning = false) {
   if (m.hasInflationProof) {
     evidence.push('인플레이션 면역 자산(올캐시 매입) 보유');
   }
+
+  // ── 판의 환경 (2026-12-06 2차) — 시장 온도 · 남의 턴 · 출산 · 기부 ──
+  if (m.marketTurns > 0) {
+    evidence.push(`시장 온도: ${m.marketTemperature} — 시장 카드 ${m.marketTurns}번 (판의 ${Math.round((m.marketRatio || 0) * 100)}%)`);
+  }
+  if (personaKey !== 'ENTREPRENEUR' && m.otherTurnBuyCount > 0) {
+    evidence.push(`다른 사람의 턴에 기회 인수 ${m.otherTurnBuyCount}건 (적극적 투자자)`);
+  }
+  if (m.babyCount > 0) {
+    evidence.push(
+      m.babyMonthlyCost > 0
+        ? `아이 카드 ${m.babyCount}번 — 고정지출 월 $${m.babyMonthlyCost.toLocaleString('en-US')} 늘고, 돌봄이 필요한 생활 변화`
+        : `아이 카드 ${m.babyCount}번 — 고정지출이 늘고 돌봄이 필요한 생활 변화`
+    );
+  }
+  if ((m.charityOffers || 0) > 0) {
+    evidence.push(
+      `기부 카드 ${m.charityOffers}번 중 ${m.charityYesCount}번 기부` +
+        (m.charityDiceTurns > 0 ? ` (주사위 2개 ${m.charityDiceTurns}턴)` : '')
+    );
+  }
+
   evidence.push(`레버리지 비율 ${Math.round(m.leverageRatio * 100)}%`);
   evidence.push(`현금 비중 ${Math.round(m.cashRatio * 100)}%`);
 
@@ -1889,7 +2224,7 @@ export function diagnoseAndGenerate(game) {
   const assets = game.assets || game.finalAssets || [];
   const bankLoan = game.bankLoan || 0;
   const babies = game.babies || 0;
-  const jobName = game.job || game.jobAtEscape || '';
+  const jobName = game.job || game.jobAtEscape || game.jobData?.name || '';
 
   // 🔧 저장된 게임에는 totalExpense/startSalary가 없는 경우가 많다.
   //    예전에는 1로 대체해 P/E·순자산 배수가 수십 배로 부풀었다(전원 '고성취').
@@ -1917,6 +2252,8 @@ export function diagnoseAndGenerate(game) {
     totalDebt: game.totalDebt || bankLoan,
     cash: game.cash || 0,
     assets,
+    jobName,
+    jobLabel: jobName,
   };
 
   const diagnosis = diagnosePersona(turnLog, gameData);

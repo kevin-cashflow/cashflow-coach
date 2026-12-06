@@ -10261,7 +10261,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
               points={debriefTrajectory}
               summary={debriefTrajectorySummary}
               title="성향 궤적"
-              subtitle="지난 판들과 이번 판을 성향 지도(기본 8 + 경고 4)에 이어 그렸습니다 · X축 안정 → 도전 · Y축 저성취 → 고성취"
+              subtitle="지난 판들과 이번 판을 성향 지도(기본 8 + 경고 4 + 스페셜 기업가)에 이어 그렸습니다 · X축 안정 → 도전 · Y축 저성취 → 고성취"
             />
           </div>
         )}
@@ -11201,6 +11201,42 @@ function buildPersonaContext(persona, tier = 2) {
 
   // 🆕 4축 성향 점수 표시 (있을 때만)
   const t = persona.traits;
+
+  // 🆕 판의 환경 — 시장 온도 · 남의 턴 · 출산 · 기부 (2026-12-06 케빈 님 기준)
+  const mm = persona.metrics || {};
+  const env = [];
+  if (mm.marketTurns != null) {
+    env.push(
+      `   · 시장 온도: ${mm.marketTemperature} — 시장 카드 ${mm.marketTurns}번 (판의 ${Math.round((mm.marketRatio || 0) * 100)}%). ${mm.marketTemperatureText || ""}`
+    );
+  }
+  if (mm.otherTurnBuyCount > 0) {
+    env.push(
+      `   · 남의 턴 기회 인수: ${mm.otherTurnBuyCount}건 — 권리금 $${Math.round(mm.otherTurnBuySpend || 0).toLocaleString("en-US")}` +
+        ` (적극적인 투자자: 기회를 기다리지 않고 만들었음)`
+    );
+  }
+  if (mm.bigDealRightsSaleCount > 0 || mm.bigDealFlipCount > 0) {
+    env.push(
+      `   · 만든 기회: 빅딜 권리 판매 ${mm.bigDealRightsSaleCount || 0}건 $${Math.round(mm.rightsSaleTotal || 0).toLocaleString("en-US")}` +
+        ` · 빅딜 되팔기 ${mm.bigDealFlipCount || 0}건 차익 $${Math.round(mm.bigDealFlipGain || 0).toLocaleString("en-US")}`
+    );
+  }
+  if (mm.babyCount > 0) {
+    env.push(
+      `   · 출산: 아이 카드 ${mm.babyCount}번 — 고정지출이 늘고 돌봄이 필요한 큰 생활 변화. 축복임도 사실로 함께 다룬다${mm.babyMonthlyCost > 0 ? ` (월 $${Math.round(mm.babyMonthlyCost).toLocaleString("en-US")} 증가)` : ""}`
+    );
+  }
+  if ((mm.charityOffers || 0) > 0) {
+    env.push(
+      `   · 기부: 카드 ${mm.charityOffers}번 중 ${mm.charityYesCount}번 기부 (${mm.charityNoCount}번 거절)` +
+        (mm.charityDiceTurns > 0 ? ` — 기부 뒤 주사위 2개 ${mm.charityDiceTurns}턴으로 월급을 빨리 돌아 시드를 모음` : "")
+    );
+  }
+  const envText = env.length
+    ? `\n 판의 환경 (숫자를 먼저 뜻으로 읽고, 있으면 본문에서 하나는 짚는다):\n${env.join("\n")}\n`
+    : "";
+
   const traitsText = t ? `
 
  4축 성향 점수 (MBTI 스타일 분석):
@@ -11212,19 +11248,19 @@ function buildPersonaContext(persona, tier = 2) {
 
   return `
 ═══════════════════════════════════════════════════
- 12 페르소나 진단 결과 (기본 8종 + 경고 4종) — 이 리포트의 중심축
+ 13 페르소나 진단 결과 (기본 8종 + 경고 4종 + 스페셜 기업가) — 이 리포트의 중심축
 ═══════════════════════════════════════════════════
-이 진단은 플레이어의 실제 의사결정 패턴을 10가지 지표 + 경고 8지표로 분석한 결과입니다.
+이 진단은 플레이어의 실제 의사결정 패턴을 10가지 지표 + 경고 8지표 + 기업가정신 지표로 분석한 결과입니다.
 ${isPremium
     ? "프리미엄(처방과 동행) 리포트입니다. 이 성향을 본문의 중심축으로 삼아, 판의 장면 → 성향의 습관 → 현실 처방 → 다음 과제가 한 줄로 이어지게 쓰세요."
     : "상세(지도) 리포트입니다. 이 성향을 장식이 아니라 중심축으로 삼아, 갈림길과 돈의 흐름을 설명할 때 이 습관이 결정 순간마다 어떻게 작동했는지 짚으세요. 처방·부의 6계단·다음 판 과제는 쓰지 않습니다."}
-${info.isWarning ? "\n⚠️ 이번 진단은 '경고 신호' 성향입니다. 사람을 평가하지 말고, 게임 로그에 드러난 결정 패턴만 직설적으로 짚어 주세요. 사람의 이름이 아니라 이번 판의 움직임에 붙은 표시라는 점도 한 번은 담담히 말해 주세요.\n" : ""}
+${info.isWarning ? "\n⚠️ 이번 진단은 '경고 신호' 성향입니다. 사람을 평가하지 말고, 게임 로그에 드러난 결정 패턴만 직설적으로 짚어 주세요. 사람의 이름이 아니라 이번 판의 움직임에 붙은 표시라는 점도 한 번은 담담히 말해 주세요.\n" : ""}${info.isSpecial ? "\n💼 이번 진단은 12갈래 밖의 '스페셜' 성향입니다. 저소득·작은 시드로 출발해 빅딜을 먼저 팔거나 남의 기회를 사서 차익을 만든 기업가정신 패턴입니다. 칭찬으로 끝내지 말고, 만든 차익이 자산으로 남았는지까지 짚어 주세요.\n" : ""}
  진단된 페르소나: ${info.icon || ""} ${info.name || "-"} (${info.nameEn || "-"})
  분류: ${info.classification || "-"}
 
  진단 근거 (구체적 게임 데이터):
 ${evidenceText}
-${traitsText}
+${envText}${traitsText}
  핵심 진단 (관찰): 
 ${persona.diagnosis || "(진단 내용 미확보)"}
 
@@ -11577,7 +11613,7 @@ ${humanizedNextStep || "(권장 사항 미확보)"}
 }
 
 // 🆕 페르소나 이름에서 이미지 URL 매핑
-// 12개(기본 8 + 경고 4) 페르소나 PNG 파일 경로를 반환. /public/personas/{key}.png 형태.
+// 13개(기본 8 + 경고 4 + 스페셜 1) 페르소나 PNG 파일 경로를 반환. /public/personas/{key}.png 형태.
 // 2026-12-06: 경고 4종도 캐릭터 삽화를 넣어 이모지 대신 그림으로 보여준다.
 function getPersonaImageUrl(nameLine) {
   if (!nameLine || typeof window === "undefined") return null;
@@ -11625,6 +11661,9 @@ export function getPersonaKey(nameLine) {
     "현금흐름 없는 거품 투자자": "cashflow_blind_buyer",
     "거품 투자자": "cashflow_blind_buyer",
     "Cashflow-Blind Buyer": "cashflow_blind_buyer",
+    // 💼 스페셜 1종 (2026-12-06)
+    "기업가": "entrepreneur",
+    "Entrepreneur": "entrepreneur",
   };
   for (const [name, key] of Object.entries(PERSONA_KEY_MAP)) {
     if (nameLine.includes(name)) return key;
@@ -11632,7 +11671,7 @@ export function getPersonaKey(nameLine) {
   return null;
 }
 
-// 🆕 12 페르소나 메타데이터 (기본 8 + 경고 4) (강점 / 약점 / 추천 행동 / 임팩트 키워드)
+// 🆕 13 페르소나 메타데이터 (기본 8 + 경고 4 + 스페셜 1) (강점 / 약점 / 추천 행동 / 임팩트 키워드)
 //
 // 각 페르소나의 본질을 보여주는 고정 데이터.
 // PersonaCard에서 시각적으로 표시.
@@ -11902,6 +11941,28 @@ export const PERSONA_META = {
       "무수익 자산은 한 판에 1건까지만",
     ],
   },
+  // 💼 스페셜 '기업가' (2026-12-06 케빈 님 지시 · 13번째)
+  entrepreneur: {
+    icon: "💼",
+    color: "#C08A00",        // 골드
+    accentColor: "#8A6200",
+    gradient: "linear-gradient(135deg, #C08A0020, #A9760015)",
+    keywords: ["기업가정신", "기회 설계", "권리 판매", "차익 실현", "작은 시드"],
+    strengths: [
+      "카드를 기다리지 않고 빅딜을 먼저 팔아 시드를 만듬",
+      "다른 사람의 턴에 기회를 사들여 판을 넓힘",
+      "작은 시드로도 거래 자체에서 차익을 만듬",
+    ],
+    weaknesses: [
+      "만든 차익이 자산으로 남지 않으면 다음 판의 시드로만 쓰임",
+      "속도가 빨라 현금 여력을 잃기 쉬움",
+    ],
+    nextActions: [
+      "차익의 절반은 현금흐름 자산으로 전환",
+      "카드마다 '판다/들고 있는다'를 미리 정하기",
+      "현실에서는 입금 시점(미수금)을 한 줄로 적기",
+    ],
+  },
 };
 
 // 🆕 PersonaCard 컴포넌트 - 프리미엄 페르소나 카드
@@ -11919,7 +11980,7 @@ export function PersonaCard({ personaName, personaClass, evidence, meaning, next
 
   const key = getPersonaKey(personaName);
   const meta = key ? PERSONA_META[key] : null;
-  // 12종 모두 캐릭터 삽화가 있다 (경고 4종 포함, 2026-12-06)
+  // 13종 모두 캐릭터 삽화가 있다 (경고 4종·스페셜 기업가 포함, 2026-12-06)
   const imageUrl = key ? `https://cashflow-coach.vercel.app/personas/${key}.png` : null;
 
   // 🆕 디버깅: 페르소나 매핑 결과 콘솔 로그
