@@ -1115,7 +1115,12 @@ const SixLevelsPage = ({ playerName, level, metrics, financialLevel, pageNum, to
                     </Text>
                   ) : (
                     <Text style={{ marginLeft: 5, fontSize: 6.5, color: C.faint }}>
-                      {n}계단 · {lv.ko}
+                      {lv.ko}
+                    </Text>
+                  )}
+                  {!isCurrent && n === cur + 1 && (
+                    <Text style={{ marginLeft: 5, fontSize: 6.2, fontWeight: 700, color: '#8C6412', backgroundColor: '#FBF1DC', borderWidth: 0.8, borderColor: '#C9A24B', borderRadius: 999, paddingVertical: 1, paddingHorizontal: 4 }}>
+                      다음 목표
                     </Text>
                   )}
                 </View>

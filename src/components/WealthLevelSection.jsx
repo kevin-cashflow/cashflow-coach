@@ -207,6 +207,16 @@ export function WealthLevelSection({ financialLevel }) {
                       {L.official}
                     </span>
                   )}
+                  {!isCurrent && L.n === current + 1 && (
+                    <span style={{
+                      padding: "1.5px 6px", borderRadius: 999,
+                      border: "1px solid #C9A24B", color: "#8C6412",
+                      background: "#FBF1DC", fontSize: 8, fontWeight: 900,
+                      whiteSpace: "nowrap",
+                    }}>
+                      다음 목표
+                    </span>
+                  )}
                 </div>
                 <div style={{
                   fontSize: isCurrent ? 11.5 : 10.5,
@@ -254,7 +264,7 @@ export function WealthLevelSection({ financialLevel }) {
               나가는 돈 <b>${fmt(snap.totalExpense)}</b>/월
             </span>
             <span style={{ padding: "4px 8px", borderRadius: 7, background: `${color}14`, border: `1px solid ${color}33`, color }}>
-              생활비의 <b>{Math.round(coverage * 100)}%</b>
+              생활비의 <b>{Math.round(coverage * 100)}% 충당</b>
             </span>
           </div>
         ) : null}
