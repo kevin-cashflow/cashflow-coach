@@ -74,6 +74,10 @@ function runJob(job) {
         job.errorCode = null;
         job.errorRetryable = false;
         job.finishedAt = Date.now();
+        // 끝난 순간 화면이 뒤에 있었는지(설문·다른 탭) — 돌아왔을 때 안내 창을 띄울지 정한다
+        try {
+          job.finishedHidden = typeof document !== "undefined" && document.visibilityState === "hidden";
+        } catch { job.finishedHidden = false; }
         emit();
         return analysis;
       },
@@ -114,6 +118,7 @@ export function startDebriefJob(key, runner) {
     errorRetryable: false,
     startedAt: Date.now(),
     finishedAt: null,
+    finishedHidden: false,
     notified: false,
     autoRetried: 0,
     autoRetry: 1,           // 자동 재시도는 작업당 1회까지만 (요금·중복 호출 방지)

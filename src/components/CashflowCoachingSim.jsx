@@ -9987,8 +9987,10 @@ function DebriefReadyModal({ onOpen }) {
   if (finished.length === 0) return null;
   const job = finished[finished.length - 1];
 
-  // 이미 그 디브리핑을 보고 있으면 알림을 띄우지 않고 완료 처리만 한다
-  if (isDebriefOnScreen(job.key)) {
+  // 이미 그 디브리핑을 보고 있으면 알림을 띄우지 않고 완료 처리만 한다.
+  //  단, 완성되는 순간 화면이 뒤에 있었으면(설문·후기 창에 다녀오는 사이)
+  //  돌아왔을 때 "디브리핑이 나왔습니다" 창을 띄운다 — 케빈 님 지시.
+  if (!job.finishedHidden && isDebriefOnScreen(job.key)) {
     if (!notifiedRef.current[job.key]) {
       notifiedRef.current[job.key] = true;
       markJobNotified(job.key);
