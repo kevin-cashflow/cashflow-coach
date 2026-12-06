@@ -195,34 +195,24 @@ const S = StyleSheet.create({
 // 6 Levels of Wealth — 크림 톤 팔레트
 // ─────────────────────────────────────────────────────────────
 const LEVELS = [
-  { idx: 0, en: 'Struggle', ko: '경제적 의존', desc: '수입이 지출과 비슷하거나 적어, 소득이 생기면 곧장 비용으로 나가는 상태', threshold: '자산 미보유', fill: '#C98A6F', tint: '#F7E4DA' },
-  { idx: 1, en: 'Survival', ko: '경제적 생존', desc: '근로소득으로 지출을 충당하나 자산 형성은 아직 미진한 단계', threshold: '첫 자산', fill: '#C86D51', tint: '#F8E5DD' },
-  { idx: 2, en: 'Comfort', ko: '경제적 안정', desc: '자산 형성이 시작되어 매달 잉여가 조금씩 쌓이는 단계', threshold: 'P/E ≥ 0.25', fill: '#B99A5B', tint: '#F6EEDA' },
-  { idx: 3, en: 'Security', ko: '경제적 보안', desc: '패시브 인컴이 월 지출의 절반 이상을 커버하는 단계', threshold: 'P/E ≥ 0.50', fill: '#8FA787', tint: '#EAF0E4' },
-  { idx: 4, en: 'Freedom', ko: '경제적 자유', desc: '패시브 인컴이 월 지출을 완전히 충당하는 단계', threshold: 'P/E ≥ 1.00', fill: '#2E6F5E', tint: '#E3EFE9' },
-  { idx: 5, en: 'Abundance', ko: '경제적 풍요', desc: '잉여 자본으로 사회적 환원과 유산 설계가 가능한 단계', threshold: 'P/E ≥ 3.00', fill: '#245A4C', tint: '#DCEAE3' },
+  { idx: 0, en: 'Dependence', ko: '경제적 의존', easy: '월급에 기대는 삶', plain: '일해서 번 돈으로 삽니다. 일을 멈추면 바로 멈춥니다.', gate: '생활비 3개월치 비상금 만들기', desc: '수입이 지출과 비슷하거나 적어, 소득이 생기면 곧장 비용으로 나가는 상태', threshold: '노동 100%', fill: '#B5654A', tint: '#F8E9E2' },
+  { idx: 1, en: 'Survival', ko: '경제적 생존', easy: '비상금이 있는 삶', plain: '몇 달은 버틸 수 있는 현금이 있습니다.', gate: '그 현금으로 첫 자산 사기', desc: '근로소득으로 지출을 충당하나 자산 형성은 아직 미진한 단계', threshold: '비상금 3개월', fill: '#B98A2E', tint: '#FAF0D9' },
+  { idx: 2, en: 'Stability', ko: '재정적 안정', easy: '첫 자산이 있는 삶', plain: '돈을 벌어다 주는 물건을 하나 가졌습니다. 아직 일에 기댑니다.', gate: '자산이 버는 돈을 생활비의 절반까지 키우기', desc: '첫 자산이 있고 매달 잉여가 조금씩 쌓이는 단계', threshold: '첫 자산', fill: '#7C8F5B', tint: '#EEF1E0' },
+  { idx: 3, en: 'Security', ko: '금융 안정성', easy: '반은 자산이 버는 삶', plain: '생활비의 절반을 자산이 벌어다 줍니다.', gate: '자산이 버는 돈을 생활비의 2배까지 키우기', desc: '자산이 버는 돈이 월 지출의 절반 이상을 덮는 단계', threshold: '지출의 0.5배', fill: '#2E6F5E', tint: '#E4EFE9' },
+  { idx: 4, en: 'Freedom', ko: '경제적 자유', easy: '일이 선택이 되는 삶', plain: '일을 안 해도 생활비가 나옵니다.', gate: '생활비의 5배까지 키우기', desc: '자산이 버는 돈이 월 지출의 두 배 이상인 단계. 일이 선택이 된다', threshold: '지출의 2배', fill: '#2F4C6B', tint: '#E6ECF3' },
+  { idx: 5, en: 'Abundance', ko: '재정적 풍요', easy: '남기는 삶', plain: '자산이 버는 돈이 생활비를 크게 넘습니다.', gate: '지키기, 그리고 남기는 일로 넓히기', desc: '잉여 자본으로 사회적 환원과 유산 설계가 가능한 단계', threshold: '지출의 5배', fill: '#1F3A54', tint: '#DEE7F0' },
 ];
 
 const diagnoseLevelIndex = (passive, expense, asset) => {
   const ratio = expense > 0 ? passive / expense : 0;
-  if (ratio >= 3) return 5;
-  if (ratio >= 1) return 4;
-  if (ratio >= 0.5) return 3;
-  if (ratio >= 0.25) return 2;
+  if (ratio >= 5) return 5;
+  if (ratio >= 2) return 4;
+  if (ratio >= 1) return 3;
+  if (ratio >= 0.5) return 2;
   if (asset > 0) return 1;
   return 0;
 };
 
-const nextStepGuidance = (level) => {
-  switch (level.idx) {
-    case 5: return '필요를 넘어선 단계입니다. 자산 보전과 사회적 환원, 다음 세대 설계로 시선을 옮길 때입니다.';
-    case 4: return '월 지출 전부를 패시브 인컴으로 충당하는 단계입니다. 자산 다각화와 인플레이션 대비가 다음 과제입니다.';
-    case 3: return '패시브 인컴이 지출의 절반을 넘었습니다. 자산 한 두 개를 더하면 L5 경제적 자유에 닿습니다.';
-    case 2: return '자산 형성 초기입니다. 한 번의 큰 매수보다 꾸준한 매수와 지출 통제가 다음 단계를 엽니다.';
-    case 1: return '근로소득 의존도가 높은 단계입니다. 월 현금흐름이 +로 남는 첫 자산을 만드는 것이 우선입니다.';
-    default: return '자산 형성의 시작점입니다. 첫 자산 매수가 이 곡선의 방향을 정합니다.';
-  }
-};
 
 // ─────────────────────────────────────────────────────────────
 // 유틸
@@ -1058,141 +1048,186 @@ const SixLevelsPage = ({ playerName, level, metrics, financialLevel, pageNum, to
   const coverage = metrics.expense > 0 ? metrics.passiveIncome / metrics.expense : 0;
   const guidance = financialLevel?.guidance || [];
   const kpi = financialLevel?.kpi;
+  const cur = level.idx + 1;
+  const tone = level.fill;
 
   return (
-    <PageFrame label="6 Levels of Wealth" pageNumber={pageNum} totalPages={total} playerName={playerName}>
-      <SectionHead kicker="LEVELS OF WEALTH" title="6단계의 부의 단계" doodle={<DCrown size={26} />} />
+    <PageFrame label="부의 6계단" pageNumber={pageNum} totalPages={total} playerName={playerName}>
+      <SectionHead kicker="부의 6계단" title="지금 내 위치" doodle={<DCrown size={26} />} />
 
-      <Text style={[S.bodySoft, { marginBottom: 4 }]}>
-        패시브 인컴이 월 지출을 얼마나 덮는지로 단계를 나눕니다. 지금 서 있는 칸을 색으로 표시했습니다.
+      <Text style={[S.bodySoft, { marginBottom: 3 }]}>
+        생활비를 ‘자산이 벌어다 주는 돈’이 얼마나 덮는지로 나눈 여섯 칸입니다.
       </Text>
-      <Text style={{ fontSize: 8, color: C.faint, marginBottom: 14 }}>
-        P/E 비율 = 패시브 인컴 ÷ 월 지출 (1.0이면 자산이 생활비를 전부 감당)
+      <Text style={{ fontSize: 8, color: C.faint, marginBottom: 12 }}>
+        위로 갈수록 자산이 더 많이 벌어다 줍니다 · ✓ 지나온 칸 · ● 지금 · ○ 남은 칸
       </Text>
 
-      {/* 단계 바 (L6 → L1 위에서 아래로) */}
-      <View style={{ marginBottom: 14 }}>
+      {/* 계단 — 아래가 1계단, 위가 6계단. 오른쪽으로 한 칸씩 올라간다 */}
+      <View style={{ marginBottom: 12 }}>
         {[...LEVELS].reverse().map((lv) => {
-          const isCurrent = lv.idx === level.idx;
-          const isPast = lv.idx < level.idx;
-          const barWidth = 34 + lv.idx * 10; // % — 위로 갈수록 길게
+          const n = lv.idx + 1;
+          const isCurrent = n === cur;
+          const isPast = n < cur;
           return (
-            <View key={lv.idx} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-              <Text
+            <View
+              key={lv.idx}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                marginLeft: (n - 1) * 9,
+                marginBottom: 4,
+              }}
+            >
+              <View
                 style={{
-                  width: 22,
-                  fontSize: isCurrent ? 9.5 : 8.5,
-                  fontWeight: 700,
-                  color: isCurrent ? lv.fill : C.faint,
+                  width: 18, height: 18, borderRadius: 9, marginRight: 6,
+                  alignItems: 'center', justifyContent: 'center',
+                  backgroundColor: isPast || isCurrent ? lv.fill : '#FFFFFF',
+                  borderWidth: 1.3,
+                  borderColor: isPast || isCurrent ? lv.fill : lv.fill + '66',
                 }}
               >
-                L{lv.idx + 1}
-              </Text>
-
-              <View style={{ flex: 1, position: 'relative' }}>
-                <View
-                  style={{
-                    width: `${barWidth}%`,
-                    height: isCurrent ? 26 : 20,
-                    borderRadius: 9,
-                    backgroundColor: isCurrent ? lv.fill : lv.tint,
-                    borderWidth: isCurrent ? 1.6 : 1,
-                    borderColor: isCurrent ? lv.fill : C.borderSoft,
-                    justifyContent: 'center',
-                    paddingHorizontal: 9,
-                    opacity: isPast ? 0.55 : 1,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: isCurrent ? 9.5 : 8.5,
-                      fontWeight: isCurrent ? 700 : 500,
-                      color: isCurrent ? '#FFFFFF' : C.text,
-                    }}
-                  >
-                    {lv.ko}
-                  </Text>
-                </View>
-
-                {isCurrent && (
-                  <View style={{ position: 'absolute', right: 0, top: -2, flexDirection: 'row', alignItems: 'center', gap: 3 }}>
-                    <Text style={{ fontFamily: 'Gaegu', fontSize: 9, color: C.terracotta }}>지금 여기</Text>
-                    <DFlag size={16} />
-                  </View>
-                )}
+                <Text style={{ fontSize: 8, fontWeight: 700, color: isPast || isCurrent ? '#FFFFFF' : lv.fill }}>
+                  {isPast ? '✓' : n}
+                </Text>
               </View>
 
-              <Text style={{ width: 62, textAlign: 'right', fontSize: 7.5, color: isCurrent ? lv.fill : C.faint }}>
-                {lv.threshold}
-              </Text>
+              <View
+                style={{
+                  flex: 1,
+                  borderRadius: 9,
+                  paddingVertical: isCurrent ? 7 : 5,
+                  paddingHorizontal: 9,
+                  backgroundColor: isCurrent ? lv.tint : isPast ? '#FFFFFF' : 'transparent',
+                  borderWidth: isCurrent ? 1.8 : 1,
+                  borderColor: isCurrent ? lv.fill : C.borderSoft,
+                  borderStyle: isCurrent || isPast ? 'solid' : 'dashed',
+                  opacity: isPast ? 0.74 : 1,
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Text style={{ fontSize: isCurrent ? 10.5 : 9, fontWeight: 700, color: isCurrent ? lv.fill : isPast ? C.muted : C.text }}>
+                    {lv.easy}
+                  </Text>
+                  {isCurrent ? (
+                    <Text style={{ marginLeft: 6, fontSize: 6.8, fontWeight: 700, color: '#FFFFFF', backgroundColor: lv.fill, paddingVertical: 1.5, paddingHorizontal: 5, borderRadius: 999 }}>
+                      지금 내 위치
+                    </Text>
+                  ) : (
+                    <Text style={{ marginLeft: 5, fontSize: 6.5, color: C.faint }}>
+                      {n}계단 · {lv.ko}
+                    </Text>
+                  )}
+                </View>
+                <Text style={{ fontSize: isCurrent ? 8.4 : 7.6, color: isCurrent ? C.inkSoft : C.muted, lineHeight: 1.45, marginTop: 1 }}>
+                  {lv.plain}
+                </Text>
+              </View>
             </View>
           );
         })}
       </View>
 
-      {/* 진단 요약 */}
+      {/* 지금 내 위치 */}
       <View
         style={{
-          flexDirection: 'row',
-          gap: 10,
           backgroundColor: level.tint,
-          borderRadius: 16,
+          borderRadius: 14,
           borderWidth: 1.2,
-          borderColor: level.fill,
-          paddingVertical: 12,
-          paddingHorizontal: 14,
-          marginBottom: 12,
+          borderColor: tone,
+          borderLeftWidth: 4,
+          paddingVertical: 10,
+          paddingHorizontal: 12,
+          marginBottom: 9,
         }}
       >
-        <View style={{ width: 44, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontSize: 24, fontWeight: 700, color: level.fill }}>{level.idx + 1}</Text>
-          <Text style={{ fontSize: 7, color: C.muted }}>LEVEL</Text>
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 11, fontWeight: 700, color: level.fill, marginBottom: 2 }}>
-            {level.ko} · {level.en}
+        <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+          <Text style={{ fontSize: 8, fontWeight: 700, color: tone, letterSpacing: 0.4 }}>지금 내 위치</Text>
+          <Text style={{ marginLeft: 6, fontSize: 12.5, fontWeight: 700, color: C.ink }}>
+            {cur}계단 · {level.easy}
           </Text>
-          <Text style={{ fontSize: 9, color: C.inkSoft, lineHeight: 1.65 }}>
-            {financialLevel?.status || level.desc}
-          </Text>
-          <Text style={{ fontSize: 8.5, color: C.text, marginTop: 4 }}>
-            지금 P/E 비율 <Text style={{ fontWeight: 700 }}>{coverage.toFixed(2)}</Text> · {nextStepGuidance(level)}
+          <Text style={{ marginLeft: 6, fontSize: 7.5, color: C.muted }}>
+            {level.ko}
           </Text>
         </View>
+
+        <View style={{ flexDirection: 'row', marginTop: 6 }}>
+          {[
+            { label: '자산이 버는 돈', value: `${fmtCF(metrics.passiveIncome)}/월`, color: tone },
+            { label: '나가는 돈', value: `${fmtMoney(metrics.expense)}/월`, color: C.ink },
+            { label: '생활비의', value: `${coverage.toFixed(2)}배`, color: tone },
+          ].map((m) => (
+            <View
+              key={m.label}
+              style={{
+                flex: 1, marginRight: 5, paddingVertical: 4, paddingHorizontal: 7,
+                backgroundColor: '#FFFFFFAA', borderRadius: 6, borderWidth: 1, borderColor: C.borderSoft,
+              }}
+            >
+              <Text style={{ fontSize: 6.5, color: C.muted }}>{m.label}</Text>
+              <Text style={{ fontSize: 9.5, fontWeight: 700, color: m.color }}>{m.value}</Text>
+            </View>
+          ))}
+        </View>
+
+        <Text style={{ fontSize: 8.5, color: C.inkSoft, lineHeight: 1.55, marginTop: 5 }}>
+          {financialLevel?.status || level.desc}
+        </Text>
       </View>
 
-      {/* 지금 할 일 / 다음 관문 */}
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={[S.card, { flex: 1.25, paddingVertical: 11 }]}>
-          <Text style={{ fontFamily: 'Gaegu', fontSize: 10, color: C.emerald, marginBottom: 4 }}>
-            이 단계에서 할 일
+      {/* 다음 칸으로 가는 한 가지 기준 */}
+      <View
+        style={{
+          backgroundColor: '#FBF1DC',
+          borderRadius: 14,
+          borderWidth: 1.2,
+          borderColor: '#E6CB91',
+          paddingVertical: 10,
+          paddingHorizontal: 12,
+          marginBottom: 10,
+        }}
+      >
+        <Text style={{ fontSize: 7.6, fontWeight: 700, color: '#8C6412', letterSpacing: 0.4 }}>
+          다음 칸으로 가려면 — 이것 하나
+        </Text>
+        <Text style={{ fontSize: 12, fontWeight: 700, color: C.ink, lineHeight: 1.4, marginTop: 2 }}>
+          {level.gate}
+        </Text>
+        {cur < 6 && (
+          <Text style={{ fontSize: 7.6, color: '#8A6A2E', marginTop: 2 }}>
+            지금: {kpi?.current || '이번 판 기록 기준'}
           </Text>
-          {(guidance.length > 0 ? guidance.slice(0, 3) : [nextStepGuidance(level)]).map((g, i) => (
-            <View key={i} style={{ flexDirection: 'row', gap: 5, marginBottom: 3 }}>
-              <Text style={{ fontSize: 8, color: C.emerald }}>·</Text>
-              <Text style={{ flex: 1, fontSize: 8.5, color: C.text, lineHeight: 1.6 }}>
+        )}
+        {financialLevel?.nextStep && (
+          <Text style={{ fontSize: 8, color: '#6E5A33', lineHeight: 1.55, marginTop: 4 }}>
+            {String(financialLevel.nextStep).replace(/\*\*/g, '')}
+          </Text>
+        )}
+      </View>
+
+      {/* 이 계단에서 할 일 */}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={[S.card, { flex: 1.4, paddingVertical: 9, paddingHorizontal: 11 }]}>
+          <Text style={{ fontFamily: 'Gaegu', fontSize: 9.5, color: C.emerald, marginBottom: 4 }}>
+            이 계단에서 할 일
+          </Text>
+          {(guidance.length > 0 ? guidance.slice(0, 3) : [level.plain]).map((g, i) => (
+            <View key={i} style={{ flexDirection: 'row', gap: 4, marginBottom: 2 }}>
+              <Text style={{ fontSize: 7.5, color: C.emerald }}>·</Text>
+              <Text style={{ flex: 1, fontSize: 8, color: C.text, lineHeight: 1.55 }}>
                 {String(g).replace(/\*\*/g, '')}
               </Text>
             </View>
           ))}
         </View>
 
-        <View style={[S.card, { flex: 1, paddingVertical: 11 }]}>
-          <Text style={{ fontFamily: 'Gaegu', fontSize: 10, color: C.gold, marginBottom: 4 }}>
+        <View style={[S.card, { flex: 1, paddingVertical: 9, paddingHorizontal: 11 }]}>
+          <Text style={{ fontFamily: 'Gaegu', fontSize: 9.5, color: C.gold, marginBottom: 4 }}>
             다음 관문
           </Text>
-          {kpi ? (
-            <View>
-              <Text style={{ fontSize: 8.5, color: C.text, lineHeight: 1.6 }}>현재: {kpi.current}</Text>
-              <Text style={{ fontSize: 8.5, color: C.terracotta, lineHeight: 1.6, marginTop: 2 }}>
-                목표: {kpi.target}
-              </Text>
-            </View>
-          ) : (
-            <Text style={{ fontSize: 8.5, color: C.text, lineHeight: 1.6 }}>
-              패시브 인컴을 한 칸 더 키우면 다음 단계가 열립니다.
-            </Text>
-          )}
+          <Text style={{ fontSize: 8.2, color: C.text, lineHeight: 1.55 }}>
+            {cur >= 6 ? level.gate : (kpi?.target || level.gate)}
+          </Text>
         </View>
       </View>
     </PageFrame>

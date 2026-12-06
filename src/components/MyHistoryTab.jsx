@@ -26,6 +26,7 @@ import { dedupeGameRecords } from "@/lib/gameDedupe";
 import { PersonaTrajectoryCard } from "./PersonaQuadrant";
 import { Illustration } from "./Illustration";
 import { Doodle } from "./Drawings";
+import { WEALTH_LADDER } from "./WealthLevelSection";
 
 /**
  * 🆕 (2025-05) 저장 진단 패널
@@ -1419,7 +1420,7 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
             model: "Sonnet",
             chars: "2,000~2,500자",
             time: "약 1분",
-            desc: "전 턴 핵심 요약 + 최선/최악 선택 수치 비교\n6 Levels 현재 단계 진단 + 현실 경제 연결\n\n한 번 생성되면 영구 저장되어 이후 재호출 없이\n언제든 다시 보실 수 있습니다.",
+            desc: "전 턴 핵심 요약 + 최선/최악 선택 수치 비교\n부의 6계단 지금 위치 + 현실 경제 연결\n\n한 번 생성되면 영구 저장되어 이후 재호출 없이\n언제든 다시 보실 수 있습니다.",
           }
         : {
             name: "프리미엄 피드백",
@@ -2797,56 +2798,56 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [], feedbackMap
         analysisHtml += `</ol></div>`;
       }
 
-      // 4) 💰 6 Levels of Wealth — 당신의 현 위치
+      // 4) 부의 6계단 — 지금 내 위치 (2026-12-06 개편 · 웹 화면과 같은 구조)
       if (analysis.financialLevel) {
         const fl = analysis.financialLevel;
-        const levels = [
-          { n: 1, name: "의존", icon: "" },
-          { n: 2, name: "생존", icon: "" },
-          { n: 3, name: "안정", icon: "" },
-          { n: 4, name: "안정성", icon: "" },
-          { n: 5, name: "자유", icon: "" },
-          { n: 6, name: "풍요", icon: "" },
-        ];
-        let levelBar = '<div class="level-bar">';
-        levels.forEach(L => {
-          const isCurrent = L.n === fl.level;
-          const isPast = L.n < fl.level;
-          levelBar += `<div class="level-cell ${isCurrent ? "current" : (isPast ? "past" : "future")}" style="${isCurrent ? `border-color:${fl.color};background:${fl.color}20;` : ""}">
-            <div class="level-icon">${L.icon}</div>
-            <div class="level-num" style="${isCurrent ? `color:${fl.color};` : ""}">L${L.n}</div>
-            <div class="level-name">${L.name}</div>
-          </div>`;
-        });
-        levelBar += '</div>';
+        const cur = Math.max(1, Math.min(6, Number(fl.level) || 1));
+        const metaCur = WEALTH_LADDER[cur - 1];
+        const tone = (fl.color && String(fl.color).startsWith("#")) ? fl.color : metaCur.color;
+        const snap = fl.snapshot || null;
+        const coverage = snap && snap.totalExpense > 0 ? snap.passiveIncome / snap.totalExpense : 0;
 
-        analysisHtml += `<div class="section level-section">
-          <h2 class="section-title">6 Levels of Wealth — 당신의 현 위치</h2>
-          ${levelBar}
-          <div class="level-detail" style="border-left-color:${fl.color};background:${fl.color}10;">
-            <div class="level-header">
-              <span class="level-big-icon">${fl.icon}</span>
-              <div>
-                <div class="level-title" style="color:${fl.color};">Level ${fl.level}: ${escapeHtml(fl.levelName)}</div>
-                <div class="level-eng">${escapeHtml(fl.english)}</div>
-              </div>
+        const rows = [...WEALTH_LADDER].reverse().map((L) => {
+          const isCurrent = L.n === cur;
+          const isPast = L.n < cur;
+          const indent = (L.n - 1) * 10;
+          return `<div class="wl-row" style="margin-left:${indent}px;">
+            <div class="wl-rail"><span class="wl-dot" style="color:${isCurrent ? "#FFFDF7" : (isPast ? "#FFFDF7" : L.color)};background:${isCurrent || isPast ? L.color : "#FFFFFF"};border-color:${isCurrent || isPast ? L.color : L.color + "55"};">${isPast ? "✓" : L.n}</span></div>
+            <div class="wl-card ${isCurrent ? "current" : (isPast ? "past" : "future")}" style="${isCurrent ? `border:2px solid ${L.color};background:${L.soft};` : ""}">
+              <div class="wl-name" style="${isCurrent ? `color:${L.color};` : ""}">${escapeHtml(L.easy)}${isCurrent ? ` <span class="wl-badge" style="background:${L.color};">● 지금 내 위치</span>` : ` <span class="wl-sub">${L.n}계단 · ${escapeHtml(L.official)}</span>`}</div>
+              <div class="wl-plain">${escapeHtml(L.plain)}</div>
             </div>
-            <p class="level-status">${escapeHtml(fl.status)}</p>
-            ${fl.kpi ? `<div class="level-kpi">
-              <span class="kpi-now">현재: ${escapeHtml(fl.kpi.current)}</span>
-              <span class="kpi-target" style="background:${fl.color}20;color:${fl.color};">다음: ${escapeHtml(fl.kpi.target)}</span>
+          </div>`;
+        }).join("");
+
+        analysisHtml += `<div class="section wl-section">
+          <h2 class="section-title">부의 6계단 — 지금 내 위치</h2>
+          <p class="wl-lead">생활비를 ‘자산이 벌어다 주는 돈’이 얼마나 덮는지로 나눈 여섯 칸입니다. 위로 갈수록 자산이 더 많이 벌어다 줍니다.</p>
+          <div class="wl-legend">✓ 지나온 칸 · ● 지금 · ○ 남은 칸</div>
+          <div class="wl-ladder">${rows}</div>
+
+          <div class="wl-now" style="border-left-color:${tone};background:${tone}0F;">
+            <div class="wl-now-head"><span class="wl-now-label" style="color:${tone};">지금 내 위치</span><span class="wl-now-name">${cur}계단 · ${escapeHtml(metaCur.easy)}</span></div>
+            <div class="wl-now-official">${escapeHtml(metaCur.official)}</div>
+            ${snap ? `<div class="wl-metrics">
+              <span>자산이 버는 돈 <b style="color:${tone};">$${fmtNumLocal(snap.passiveIncome)}</b>/월</span>
+              <span>나가는 돈 <b>$${fmtNumLocal(snap.totalExpense)}</b>/월</span>
+              <span>생활비의 <b style="color:${tone};">${coverage.toFixed(2)}배</b></span>
             </div>` : ""}
-            <div class="level-guidance">
-              <div class="guidance-label">이 단계에서 해야 할 행동</div>
-              <ol>
-                ${(fl.guidance || []).map(g => `<li>${escapeHtml(g)}</li>`).join("")}
-              </ol>
-            </div>
-            ${fl.nextStep ? `<div class="level-next">
-              <div class="next-label">다음 단계로 가는 길</div>
-              <p>${escapeHtml(fl.nextStep)}</p>
-            </div>` : ""}
+            <p class="wl-status">${escapeHtml(fl.status || metaCur.plain)}</p>
           </div>
+
+          <div class="wl-gate">
+            <div class="wl-gate-label">다음 칸으로 가려면 — 이것 하나</div>
+            <div class="wl-gate-text">${escapeHtml(metaCur.gate)}</div>
+            ${cur < 6 && fl.kpi ? `<div class="wl-gate-now">지금: ${escapeHtml(fl.kpi.current)}</div>` : ""}
+            ${fl.nextStep ? `<p class="wl-gate-next">${escapeHtml(String(fl.nextStep).replace(/\*\*/g, ""))}</p>` : ""}
+          </div>
+
+          ${Array.isArray(fl.guidance) && fl.guidance.length > 0 ? `<div class="wl-do">
+            <div class="wl-do-label">이 계단에서 할 일</div>
+            <ol>${fl.guidance.map(g => `<li>${escapeHtml(String(g).replace(/\*\*/g, ""))}</li>`).join("")}</ol>
+          </div>` : ""}
         </div>`;
 
         // 5) 🛡️ 시장에 흔들리지 않는 3가지 원칙 (모든 단계 공통)
@@ -2965,32 +2966,40 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [], feedbackMap
     .comp-gap { text-align: center; font-size: 11px; color: #555; margin: 8px 0 0; }
     .lessons { padding-left: 20px; margin: 0; }
     .lessons li { font-size: 12px; line-height: 1.7; color: #333; margin-bottom: 8px; padding-left: 4px; }
-    /* 6 Levels 스타일 */
-    .level-section { background: #f9fafb; }
-    .level-bar { display: flex; gap: 4px; margin-bottom: 14px; }
-    .level-cell { flex: 1; padding: 8px 4px; border-radius: 6px; text-align: center; border: 1px solid #ddd; background: #f7f7f7; }
-    .level-cell.current { font-weight: 700; }
-    .level-cell.past { background: #f0f9f4; }
-    .level-cell.future { opacity: 0.4; }
-    .level-icon { font-size: 14px; margin-bottom: 2px; }
-    .level-num { font-size: 9px; font-weight: 700; color: #666; }
-    .level-name { font-size: 8px; color: #888; margin-top: 1px; }
-    .level-detail { padding: 14px 16px; border-radius: 8px; border-left: 4px solid #ddd; margin-bottom: 12px; }
-    .level-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-    .level-big-icon { font-size: 22px; }
-    .level-title { font-size: 14px; font-weight: 800; }
-    .level-eng { font-size: 9px; color: #888; font-style: italic; }
-    .level-status { font-size: 12px; color: #444; line-height: 1.6; margin: 8px 0 12px; }
-    .level-kpi { display: flex; gap: 6px; font-size: 9px; margin-bottom: 12px; flex-wrap: wrap; }
-    .kpi-now { padding: 3px 8px; border-radius: 4px; background: #f0f0f0; color: #666; }
-    .kpi-target { padding: 3px 8px; border-radius: 4px; font-weight: 700; }
-    .level-guidance { margin-bottom: 10px; }
-    .guidance-label { font-size: 11px; font-weight: 700; color: #333; margin-bottom: 6px; }
-    .level-guidance ol { padding-left: 20px; margin: 0; }
-    .level-guidance li { font-size: 11px; line-height: 1.6; color: #444; margin-bottom: 4px; }
-    .level-next { padding: 10px 12px; border-radius: 6px; background: #eff6ff; border: 1px solid #dbeafe; }
-    .next-label { font-size: 10px; font-weight: 700; color: #2F5F8F; margin-bottom: 4px; }
-    .level-next p { font-size: 11px; color: #444; margin: 0; line-height: 1.5; }
+    /* 부의 6계단 (wl-*) — 웹 화면과 같은 계단 구조, 인쇄에서도 안 깨지게 */
+    .wl-section { background: #FFFDF8; border: 1px solid #EADFCB; }
+    .wl-lead { font-size: 10.5px; color: #5E6A76; margin: 0 0 6px; line-height: 1.6; }
+    .wl-legend { font-size: 8.5px; color: #8B95A0; margin-bottom: 8px; }
+    .wl-ladder { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+    .wl-row { display: flex; align-items: stretch; gap: 6px; page-break-inside: avoid; }
+    .wl-rail { width: 18px; flex: 0 0 18px; display: flex; justify-content: center; }
+    .wl-dot { width: 17px; height: 17px; border-radius: 999px; border: 1.4px solid #ccc; font-size: 8.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+    .wl-card { flex: 1; min-width: 0; padding: 6px 9px; border-radius: 8px; border: 1px dashed #E4D8C5; }
+    .wl-card.past { background: #FFFFFF99; opacity: 0.75; }
+    .wl-card.future { background: transparent; }
+    .wl-name { font-size: 10.5px; font-weight: 800; color: #23303B; line-height: 1.45; }
+    .wl-card.current .wl-name { font-size: 12px; }
+    .wl-sub { font-size: 8px; font-weight: 500; color: #8B95A0; }
+    .wl-badge { color: #FFFDF7; font-size: 8px; font-weight: 800; padding: 1.5px 6px; border-radius: 999px; white-space: nowrap; }
+    .wl-plain { font-size: 9.5px; color: #5E6A76; line-height: 1.5; margin-top: 1px; word-break: keep-all; }
+    .wl-now { padding: 10px 12px; border-radius: 9px; border: 1px solid #E4D8C5; border-left-width: 4px; margin-bottom: 10px; page-break-inside: avoid; }
+    .wl-now-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+    .wl-now-label { font-size: 9px; font-weight: 900; letter-spacing: 0.04em; }
+    .wl-now-name { font-size: 13px; font-weight: 900; color: #23303B; }
+    .wl-now-official { font-size: 8.5px; color: #8B95A0; margin-top: 1px; }
+    .wl-metrics { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .wl-metrics span { font-size: 9px; color: #38434F; background: #FFFFFFB0; border: 1px solid #E4D8C5; border-radius: 5px; padding: 2.5px 6px; }
+    .wl-status { font-size: 10px; color: #37444F; line-height: 1.6; margin: 6px 0 0; word-break: keep-all; }
+    .wl-gate { padding: 10px 12px; border-radius: 9px; background: #FBF1DC; border: 1px solid #E6CB91; margin-bottom: 10px; page-break-inside: avoid; }
+    .wl-gate-label { font-size: 8.5px; font-weight: 900; color: #8C6412; letter-spacing: 0.04em; }
+    .wl-gate-text { font-size: 12.5px; font-weight: 900; color: #23303B; line-height: 1.45; margin-top: 3px; word-break: keep-all; }
+    .wl-gate-now { font-size: 8.5px; color: #8A6A2E; margin-top: 2px; }
+    .wl-gate-next { font-size: 9px; color: #6E5A33; line-height: 1.55; margin: 5px 0 0; word-break: keep-all; }
+    .wl-do { margin-bottom: 2px; page-break-inside: avoid; }
+    .wl-do-label { font-size: 9.5px; font-weight: 800; color: #23303B; margin-bottom: 4px; }
+    .wl-do ol { padding-left: 18px; margin: 0; }
+    .wl-do li { font-size: 9.5px; line-height: 1.6; color: #37444F; margin-bottom: 3px; word-break: keep-all; }
+
     .principles { display: flex; flex-direction: column; gap: 8px; }
     .principle { padding: 10px 12px; background: white; border-radius: 6px; border-left: 3px solid #e5e5e5; }
     .principle .p-num { font-size: 11px; font-weight: 700; margin-bottom: 4px; }

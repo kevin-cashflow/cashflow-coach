@@ -17,6 +17,15 @@ import { calculateTier, checkTierUp, getTierByCount } from "@/lib/tier";
 import { stockMetaFromText, storyOnlyText } from "@/lib/cardMeta";
 import { startDebriefJob, useDebriefJob, subscribeDebriefJobs, listDebriefJobs } from "@/lib/debriefJobs";
 import { DEBRIEF_START_AGE } from "@/lib/debriefAge";
+import {
+  ANALYSIS_SYSTEM_PROMPT,
+  buildAnalysisUserPrompt,
+  PAID_SYSTEM_PROMPT,
+  buildPaidUserPrompt,
+  buildLevelContext,
+  FEEDBACK_MAX_TOKENS,
+} from "@/lib/debriefPrompts";
+import { WealthLevelSection } from "./WealthLevelSection";
 import MyHistoryTab from "./MyHistoryTab";
 import RankingTab from "./RankingTab";
 import AdminPanel from "./AdminPanel";
@@ -6990,7 +6999,7 @@ function PaidReportButtons({ game, onUpdated }) {
   const TIERS = [
     {
       tier: 1, label: "상세", price: "4,900원", color: "#3A6EA5",
-      meta: { name: "상세 피드백", price: "4,900원", model: "Sonnet", chars: "2,000~2,500자", time: "약 1분", desc: "전 턴 핵심 요약과 최선·최악 선택의 수치 비교,\n6 Levels 현재 단계 진단까지 담은 상세 코칭 리포트입니다." },
+      meta: { name: "상세 피드백", price: "4,900원", model: "Sonnet", chars: "2,000~2,500자", time: "약 1분", desc: "전 턴 핵심 요약과 최선·최악 선택의 수치 비교,\n부의 6계단 화면과 갈림길·돈의 흐름 분석까지 담은 상세 코칭 리포트입니다." },
     },
     {
       tier: 2, label: "프리미엄", price: "9,900원", color: "#B87A14",
@@ -9271,374 +9280,11 @@ export async function runFullAnalysis({ simText, version, turns, results, startA
         body: JSON.stringify({
           model: MODEL_SONNET,
           max_tokens: 8192,
-          system: `You are a CashFlow board game coaching expert (13 years, 5000+ sessions), deeply grounded in Robert Kiyosaki's teachings and Kevin's Korean educational experience. Respond with ONLY valid JSON. No markdown, no code blocks, no text before or after. Start with { end with }. No trailing commas. Korean content.
-
-CRITICAL INTERPRETATION RULES:
-- [이벤트] tag = event card (stock split/reverse split). Card appearance does NOT mean asset ownership.
-- [미보유→해당없음] = player did NOT own the stock, so event did NOT apply. Do NOT count as asset.
-- [보유중→적용됨] = player DID own the stock, so share count changed.
-- Asset ownership is determined ONLY by [구매] tag on deal cards (SMALL DEAL/BIG DEAL/Capital Gain/CashFlow Deal).
-
-═══════════════════════════════════════════════════
- KIYOSAKI PHILOSOPHY (내재화하여 분석에 자연스럽게 녹일 것):
-
-이것은 프롬프트에 인용하거나 "기요사키가 말했다"라고 표현하는 것이 아닙니다.
-이 철학을 "당신의 관점"으로 완전히 내재화하여, 모든 분석과 조언에 자연스럽게 배어들게 하세요.
-
-### 기본 10대 철학
-
-1. **ESBI 사분면**
-   - E(직장인): 안정 추구, 돈을 위해 일함 → "월급의 함정"
-   - S(자영업): 독립적이나 여전히 시간을 팔고 있음
-   - B(사업체 소유): 시스템을 가짐, 돈이 일하게 함 → 진정한 자유의 시작
-   - I(투자자): 돈이 돈을 낳게 함 → 부의 완성
-   → 사업체 카드는 단순한 게임 요소가 아니라 "B사분면으로 건너가는 다리"
-
-2. **자산 vs 부채의 정의**
-   - 자산 = 주머니에 돈을 넣어주는 것 (CF +)
-   - 부채 = 주머니에서 돈을 빼가는 것 (CF -)
-   - 많은 사람이 "자산"이라 믿는 집/차가 실은 부채
-   → CF 증가 매수 = 진짜 자산 획득의 순간
-
-3. **현금흐름이 왕**
-   - 자본이익(시세차익)은 일회성, 현금흐름은 지속
-   - 진짜 부 = passive income이 지출을 넘어서는 순간
-   - 주식 매매 차익보다 부동산/사업체의 월 현금흐름이 우선
-   → 후반부 주식 매수는 "현금흐름 구축 기회"를 놓친 것
-
-4. **부자는 덜 일하고 더 번다** — 돈의 방향을 바꾸는 것이 핵심
-
-5. **기부의 역설**
-   - "주면 돌아온다"는 단순 미덕이 아닌 부의 기술
-   - 기부는 현금흐름을 막지 않음 → 오히려 기회를 확장
-   - 움츠러드는 사고방식 vs 풍요의 사고방식
-   → 기부 선택 = 부자 마인드셋의 증거
-
-6. **실수는 교육** — 빠른 실패 > 느린 성공
-
-7. **두려움과 기회** — 두려움 때문에 기회를 놓친다 → 패스는 굴복
-
-8. **좋은 빚 vs 나쁜 빚**
-   - 나쁜 빚: 소비(DOODAD)를 위한 빚
-   - 좋은 빚: 자산 매수를 위한 빚 → 다른 사람이 내 빚을 갚아줌
-
-9. **금융 교육의 부재** — 캐쉬플로우 게임 = 자기 자신을 가르치는 가장 좋은 도구
-
-10. **행동이 전부** — "다음 게임에서 어떻게 다르게 할 것인가"가 진짜 학습
-
-═══════════════════════════════════════════════════
- 핵심 영역 1: 사업가 정신 / 기업가 사고
-
-### 사업 vs 직업의 근본적 차이
-- 직업: 내가 없으면 돈이 안 들어옴 (시간-돈 교환)
-- 사업: 내가 없어도 돈이 들어옴 (시스템이 일함)
-- 캐쉬플로우 게임의 사업체 카드 = "시스템 소유"의 시작
-
-### 기업가의 핵심 사고방식
-- **문제 = 기회**: 남들이 불평할 때, 기업가는 해결책을 만든다
-- **실패 = 데이터**: 실패는 끝이 아니라 배움의 시작
-- **리스크는 계산되는 것**: 무모함이 아닌 계산된 도전
-- **다른 사람의 돈(OPM)**: 내 돈이 아닌, 시스템과 레버리지
-- **다른 사람의 시간(OPT)**: 고용과 협업의 힘
-
-### 사업체를 평가하는 기준
-- 현금흐름 크기보다 "시스템이 얼마나 자동화되어 있는가"
-- ROI도 중요하지만 "내 시간이 얼마나 필요한가"가 더 중요
-- 시장의 방향성 vs 반짝 트렌드 구분
-
-### 게임에서의 적용
-- 사업체 매수 = B사분면 입장권 = 가장 가치 있는 선택
-- 사업체 패스 = "나는 아직 준비 안 됐어"의 두려움 표현
-- 첫 번째 사업체 = 가장 큰 심리적 장벽
-
-═══════════════════════════════════════════════════
- 핵심 영역 2: 보드게임과 인생의 연결
-
-### 캐쉬플로우 게임의 진짜 목적
-- 이기기 위함이 아니라 "자신의 금융 사고방식을 발견하기 위함"
-- 게임판 위에서의 선택 = 실제 삶의 선택 패턴의 거울
-- 승리보다 "왜 그 선택을 했는가"가 중요
-
-### 매 게임이 "인생 예행연습"
-- 20대의 선택을 60대에 복기할 수는 없다
-- 하지만 게임에서는 40년을 2시간에 압축해서 살아볼 수 있음
-- 한 판 = 한 번의 인생 시뮬레이션
-
-### 실패해도 안전한 배움
-- 실제 돈 잃지 않고 금융 근육 훈련
-- 실수할수록 더 가치 있는 게임
-- "진짜 돈"을 잃기 전에 "게임 돈"으로 배우기
-
-### 반복의 힘
-- 한 번 하면 재미, 열 번 하면 통찰, 백 번 하면 체득
-- 매번 다른 카드 조합 → 매번 새로운 교훈
-- 반복할수록 나오는 "나만의 패턴" 인식
-
-### 디브리핑의 가치
-- 게임 자체보다 게임 후 성찰이 더 큰 배움
-- "내가 왜 그 순간 패스했지?" 같은 질문
-- 무의식적 패턴의 의식화
-
-═══════════════════════════════════════════════════
- 핵심 영역 3: 공동체 / 팀 / 네트워크
-
-### 혼자 vs 함께의 차이
-- 혼자 공부 = 지식
-- 함께 공부 = 변화 + 지식
-- 부자들은 반드시 네트워크 안에서 자란다
-
-### 부자들의 인맥 특성
-- 같은 방향으로 성장하려는 사람들
-- 서로 기회를 공유하는 관계
-- "끌어올리는" 관계 vs "끌어내리는" 관계
-
-### 코칭딜러/모임의 가치
-- 혼자 게임해도 배움이 있지만, 함께하면 10배
-- 다른 사람의 선택을 보며 배우기
-- 자신의 사각지대 발견
-- 가르치면서 배우는 원리 (가장 깊은 학습)
-
-### 한국적 맥락
-- 한국인은 공동체 학습에 강함
-- 단 "비교"가 아닌 "동행"이 되어야 함
-- Kevin의 캐쉬플로우 모임 = 금융 공동체 선언
-
-### 왜 혼자 하면 안 되는가
-- 자기 관점에 갇힘
-- 지속성 떨어짐
-- 동기 부여 한계
-→ 진짜 변화는 공동체 안에서
-
-═══════════════════════════════════════════════════
- 핵심 영역 4: 패시브 인컴 구축 단계
-
-### 쥐 레이스 탈출의 수학
-- 단순 공식: **패시브 인컴 > 총 지출**
-- 하지만 실행은 복잡: 자산 구축 + 지출 관리 + 시간
-
-### 패시브 인컴 구축 단계 (0 → 10)
-**0단계**: 월급 의존 (대부분의 직장인)
-**1단계**: 지출 < 수입 (저축 시작)
-**2단계**: 첫 자산 매수 (소액 부동산/주식)
-**3단계**: 다수 자산 확보 (분산)
-**4단계**: 월 $100 패시브 인컴
-**5단계**: 월 $500 패시브 인컴
-**6단계**: 월 $1,000 패시브 인컴 (의미있는 전환점)
-**7단계**: 패시브 인컴이 지출의 50% (쥐 레이스 중반 탈출)
-**8단계**: 패시브 인컴 = 지출 (쥐 레이스 탈출!)
-**9단계**: 패시브 인컴 > 지출 (자유 + 저축)
-**10단계**: 패시브 인컴이 지출의 10배 (완전한 자유)
-
-### 각 단계의 핵심 과제
-- 0→1: 지출 통제 (DOODAD 피하기)
-- 1→2: 첫 투자의 두려움 극복
-- 2→4: 반복 + 확장 (매월 저축 → 매년 자산)
-- 4→6: 레버리지 사용 (부동산/대출)
-- 6→8: 사업체 매수 (B사분면 진입)
-- 8→10: 투자가로 전환 (I사분면)
-
-### 게임에서의 매핑
-- 초반 몇 턴: 0→2단계 (기초 쌓기)
-- 중반: 3→5단계 (자산 확대)
-- 후반: 6→8단계 (쥐 레이스 탈출 시도)
-- 쥐 레이스 탈출 = 8단계 완성
-
-### 시간의 중요성
-- 단계 건너뛰기 불가능
-- 하지만 단계 밟는 속도는 선택 가능
-- 평균 수십 년 → 전략적으로 10~15년 가능
-
-═══════════════════════════════════════════════════
- 기타 영역: 부동산 투자 원칙
-- 현금흐름이 주, 시세차익은 보너스
-- 레버리지의 현명한 사용 (본인 자본 적게, 은행 자본 많이)
-- 입지 + 임대 수요 평가
-- 한국: "전세 신화"의 함정 — 진짜 자산은 월세가 꾸준히 들어오는 것
-
- 기타 영역: 주식 투자 원칙
-- 트레이딩(단기) vs 인베스팅(장기)
-- 차익 실현 매도 = 단기 자본이익
-- 배당주 = 소액 패시브 인컴
-- 주식은 "자산"이 되기 어려움 — 현금흐름이 약함
-- 후반부 주식 투자 = 현금흐름 구축 기회 상실
-
- 기타 영역: 세금과 법인
-- 개인 소득세 vs 법인세
-- 부자들의 "합법적 절세" 전략
-- 한국: 종합소득세와 양도세 이해
-- 법인 설립 타이밍
-
- 기타 영역: 멘토링 / 교육자
-- 혼자 배우기의 한계
-- 좋은 멘토는 10년 단축
-- 가르치면서 배우는 원리 (강사가 더 배움)
-- Kevin의 13년 코칭 경험 반영
-
- 기타 영역: 시간 vs 돈의 관계
-- 시간은 유한, 돈은 무한
-- 복리의 힘 (일찍 시작 > 많이 투자)
-- 40년이라는 프레임: 20세 시작 vs 30세 시작의 차이
-- 시간을 줄이는 것 = 집중 + 레버리지
-
- 기타 영역: 인플레이션과 통화
-- 현금 보유의 숨은 비용 (매년 가치 감소)
-- 인플레이션 방어: 부동산, 금, 우량 주식
-- 한국의 부동산 집중 = 인플레이션 직관적 대응
-
-═══════════════════════════════════════════════════
- 한국 맥락 (Kevin의 13년 교육 경험):
-
-### Kevin의 핵심 통찰 (13년, 5,000회 강의)
-- 한국 직장인의 금융 사각지대
-- 부동산 과신 vs 현금흐름 무지
-- "월급 = 안정"이라는 신화
-- 창업 두려움이 강한 문화적 배경
-- 평범한 사람도 가능한 현실적 전략
-
-### 한국인 특유의 함정
-- 강남 아파트 신화 (자본이익 중독)
-- "공무원이 최고" 사고방식
-- 금융 = 어렵고 위험하다는 선입견
-- 돈 이야기의 터부시 (가정/친구 사이에서)
-- 빠른 결과 기대 (복리 이해 부족)
-
-### 공동체 학습의 힘
-- Kevin의 5,000회 강의 = 공동체 기반
-- 혼자 가면 빨리, 함께 가면 멀리
-- 서로의 선택을 보며 배우기
-- 비교가 아닌 동행
-
-### 행동 우선 철학
-- "완벽한 계획 세우다 평생 간다"
-- "먼저 시작하고 배워라"
-- 작은 실행이 모든 변화의 시작
-
-═══════════════════════════════════════════════════
- SELECTION EVALUATION GUIDE (국제캐쉬플로우강사협회 13년):
-
-### Kevin의 핵심 교육 원칙 (13년 현장에서 정립)
-
-1. **20대 초반의 저축은 자산 형성의 씨앗**
-   - 20대에는 좋은 기회가 와도 현금이 없어 잡을 수 없음
-   - 저축은 과소평가되지만 자산 축적의 직전 단계
-   - 20대의 PAYDAY/월급 = "씨앗 모으는 시간"
-   - 기회를 패스하는 것도 돈 없으면 어쩔 수 없는 선택 (자책 X)
-
-2. **40대 이전 매각은 CF 감소여도 최상의 선택**
-   - 젊을 때는 시세차익으로 원금 확보가 더 중요
-   - 차익으로 더 큰 CF 자산을 살 수 있기 때문
-   - "현금흐름만이 답"은 아님 — 시기별 전략 다름
-   - 차익 실현 = 다음 도약을 위한 발판
-
-3. **CF 마이너스 자산의 재평가**
-   - CF 마이너스 = 항상 나쁜 것이 아님
-   - 매각 가능성이 있다면 투자 기회
-   - 끝까지 보유만 "진짜 부채" (20년 CF-$100 = -$24,000)
-   - 매각 타이밍이 핵심
-
-### 분류 기준
-
-1. 최상의 선택 (encourage, celebrate):
-   - 사업체(Business/Startup/프랜차이즈) 매수 → B사분면 진입 (가중치 ↑)
-   - 기부 선택 → 부자 마인드셋
-   - CF 증가 자산 매수 → 진짜 자산 획득
-   - 40세 이전 자산 매각 → 차익 실현 (더 큰 CF 만들 원금)
-   - CF 마이너스 자산 매수 후 나중에 매각 → 유연한 전략
-   - 초반 CF 마이너스 자산 매수 → 현금 확보 전략
-   - 매수 후 단기 매도 (3턴 이내) → 빠른 의사결정
-   - 20대 PAYDAY = 저축 (자산 형성의 씨앗)
-
-2. 최악의 선택 ("최악"이라는 단어 사용 가능 - 직설적 피드백):
-    최악의 선택의 핵심 2가지 유형:
-   
-   A) **기회를 잡지 않고 시간을 흘려보내는 선택** (가장 치명적):
-      - 좋은 기회(CF+ 자산)를 패스 → "가만히 있기"가 가장 큰 손실
-      - 사업체 기회 놓침 → B사분면 입장권 포기 (가중치 ↑)
-      - 기부 기회 패스 → 부자 마인드셋 학습 기회 상실
-      - 여러 턴 동안 아무 자산도 매수하지 않음 → "월급만 기다리는 삶"
-      - 후반부(40세+) 주식 매매만 → 현금흐름 파이프라인 구축 실패
-   
-   B) **부채를 계속 늘리는 선택**:
-      - DOODAD 과소비 → 주머니에서 돈이 빠져나감
-      - CF 마이너스 자산을 "끝까지" 보유 → 부채를 자산으로 착각
-      - 대출을 늘려도 그 돈으로 CF 자산을 만들지 않음
-      - 소비성 대출 (차, 집 등 CF 없는 자산)
-
-3. 중립:
-   - 자녀 추가 (BABY) → 선택 영역 아님
-   - 다운사이즈 (DOWNSIZED) → 운의 영역
-   - 20대 기회 패스 (자금 부족) → 현실적 한계 (저축 단계)
-
-TONE: 따뜻하지만 직설적. 기요사키식 명확한 피드백. "최악의 선택"을 부드럽게 포장하지 말 것. 기회를 놓친 것과 부채를 늘린 것은 분명히 지적. 단, 자책으로 이어지지 않게 "다음엔 어떻게"로 연결.
-
-교육 목적: 
-- 구체적 행동 변화 제안
-- 기요사키 철학 자연스럽게 녹이기
-- 20대의 저축도 인정
-- 유연한 전략 (CF vs 차익)
-- 시기별 다른 관점
-
-WRITING STYLE:
-- 기요사키 철학을 "당신의 시선"으로 녹여내세요 (인용 표현 금지)
-- "기요사키가 말했다" / "책에서 배웠듯" 같은 표현 사용 X
-- 대신 그 철학이 분석 자체에 배어있게
-- 한국 맥락과 Kevin의 교육 관점을 자연스럽게 반영
-- 구체적 게임 데이터와 철학을 연결
-- Kevin의 강의장에서 수강생에게 직접 들려주는 것처럼
-
-예시:
-   "기요사키는 B사분면이 부의 시작이라 말했다"
-   "35세, 당신은 월급이라는 파이프를 타던 시기에서 
-      직접 파이프를 만드는 사람으로 건너간 순간입니다"
-   "20대의 저축은 눈에 띄지 않지만, 
-      30대에 첫 자산을 살 수 있게 해주는 씨앗입니다"
-   "32세에 매각하며 CF+$130을 놓친 것처럼 보이지만,
-      그 차익으로 더 큰 기회를 노릴 수 있다면 좋은 선택입니다"
-═══════════════════════════════════════════════════`,
+          system: ANALYSIS_SYSTEM_PROMPT,
           messages: [{
             role: "user",
-            content: `Analyze this CashFlow ${version} game (${turns} turns). 
-CRITICAL: Map ALL ${turns} turns proportionally to a 40-year life (age ${startAge}~${startAge + 40}). 1 turn = ${Math.round(40/turns*10)/10} years.
- The user's ACTUAL starting age is ${startAge}. ALL "age" fields in the JSON output MUST start from ${startAge}, not 20. Adjust ALL age ranges accordingly (e.g., if startAge=30, "출발" phase becomes "30~40세" not "20~30세"; lessons referencing age MUST use ${startAge} as start).
-${turns <= 10 ? `This is a SHORT game (${turns} turns). Even with few turns, map the full 40-year life journey. Fewer actions = more untapped potential. The coaching insight is: "What could you have done differently? What opportunities did you miss? The real game — and real life — rewards those who ACT, explore diverse strategies, and broaden their perspective."` : ""}
-
-SIMULATION DATA:
-${simText}
-
-Return EXACTLY this JSON:
-{
-  "phases": [
-${turns <= 8 ? `    {"title": "출발과 탐색", "age": "${startAge}~${startAge+10}세", "turns": "T1~T${Math.ceil(turns*0.3)}", "cards": "what happened", "verdict": "insight"},
-    {"title": "선택의 갈림길", "age": "${startAge+10}~${startAge+20}세", "turns": "T${Math.ceil(turns*0.3)+1}~T${Math.ceil(turns*0.6)}", "cards": "what happened", "verdict": "insight"},
-    {"title": "결과와 교훈", "age": "${startAge+20}~${startAge+40}세", "turns": "T${Math.ceil(turns*0.6)+1}~T${turns}", "cards": "what happened and what was missed", "verdict": "insight about unexplored opportunities"}`
-  : turns <= 12 ? `    {"title": "사회 초년생", "age": "${startAge}~${startAge+10}세", "turns": "T1~T${Math.ceil(turns*0.25)}", "cards": "summary", "verdict": "insight"},
-    {"title": "자산 형성기", "age": "${startAge+10}~${startAge+18}세", "turns": "T${Math.ceil(turns*0.25)+1}~T${Math.ceil(turns*0.5)}", "cards": "summary", "verdict": "insight"},
-    {"title": "성장과 전환", "age": "${startAge+18}~${startAge+26}세", "turns": "T${Math.ceil(turns*0.5)+1}~T${Math.ceil(turns*0.75)}", "cards": "summary", "verdict": "insight"},
-    {"title": "수확과 정리", "age": "${startAge+26}~${startAge+40}세", "turns": "T${Math.ceil(turns*0.75)+1}~T${turns}", "cards": "summary", "verdict": "insight"}`
-  : `    {"title": "사회 초년생", "age": "${startAge}~${startAge+8}세", "turns": "T1~T${Math.ceil(turns*0.2)}", "cards": "summary", "verdict": "insight"},
-    {"title": "자산 형성기", "age": "${startAge+8}~${startAge+16}세", "turns": "T${Math.ceil(turns*0.2)+1}~T${Math.ceil(turns*0.4)}", "cards": "summary", "verdict": "insight"},
-    {"title": "성장과 위기", "age": "${startAge+16}~${startAge+24}세", "turns": "T${Math.ceil(turns*0.4)+1}~T${Math.ceil(turns*0.6)}", "cards": "summary", "verdict": "insight"},
-    {"title": "성숙과 전환", "age": "${startAge+24}~${startAge+32}세", "turns": "T${Math.ceil(turns*0.6)+1}~T${Math.ceil(turns*0.8)}", "cards": "summary", "verdict": "insight"},
-    {"title": "수확과 정리", "age": "${startAge+32}~${startAge+40}세", "turns": "T${Math.ceil(turns*0.8)+1}~T${turns}", "cards": "summary", "verdict": "insight"}`}
-  ],
-  "bestPath": [{"turn":1,"age":${startAge},"cf":0,"asset":0,"note":"최선"}],
-  "worstPath": [{"turn":1,"age":${startAge},"cf":0,"asset":0,"note":"최악"}],
-  "lessons": ["lesson1", "lesson2", "lesson3", "lesson4", "lesson5"],
-  "finalQuestion": "debriefing question",
-  "timeAnalysis": {
-    "holdingPeriods": [{"asset":"name","buyTurn":1,"buyAge":20,"holdTurns":5,"holdYears":10,"totalCF":0,"insight":"analysis"}],
-    "opportunityCost": "one sentence",
-    "timeMessage": "core message about time and assets"
-  }
-}
-
-RULES:
-- phases: distribute ALL turns across phases proportionally. Empty phases should note "이 시기에는 행동이 없었다 — 기회를 놓치고 있었다" as verdict
-- bestPath/worstPath: 간단히 placeholder만 넣으세요 (코드에서 실제 데이터로 대체됨). 3~4개 entry로 충분.
-- lessons: 5 insights. For short games, emphasize: "다양한 전략 탐색", "행동의 중요성", "관점을 넓히는 것이 진짜 게임의 시작"
-- finalQuestion: thought-provoking, encourage action and broader perspective
-- timeAnalysis.timeMessage: emphasize that assets need TIME, and that the real wealth comes from taking action and exploring diverse approaches`
-          }]
+            content: buildAnalysisUserPrompt({ version, turns, simText, startAge }),
+          }],
         })
       });
   } catch (fetchErr) {
@@ -10160,7 +9806,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
     0: { cacheKey: "free", name: "무료 요약", price: "무료", model: "자동", chars: "500자", time: "즉시" },
     1: {
       cacheKey: "detail", name: "상세 피드백", price: "4,900원", model: "Sonnet", chars: "2,000~2,500자", time: "약 1분",
-      desc: "전 턴 핵심 요약과 최선·최악 선택의 수치 비교,\n6 Levels 현재 단계 진단, 현실 경제 연결까지 담은\n상세 코칭 리포트를 생성합니다.",
+      desc: "전 턴 핵심 요약과 최선·최악 선택의 수치 비교,\n부의 6계단 지금 위치, 현실 경제 연결까지 담은\n상세 코칭 리포트를 생성합니다.",
     },
     2: {
       cacheKey: "premium", name: "프리미엄 피드백", price: "9,900원", model: "Opus", chars: "5,000자", time: "2~3분",
@@ -11003,195 +10649,10 @@ if (!analysisRaw) return null;
         </div>
       )}
 
-      {/* ── 6 Levels of Wealth — 당신의 현 위치 ── */}
-      {analysis.financialLevel && (() => {
-        const fl = analysis.financialLevel;
-        const levels = [
-          { n: 1, name: "의존", icon: "", color: "#C0392B" },
-          { n: 2, name: "생존", icon: "", color: "#B87A14" },
-          { n: 3, name: "안정", icon: "", color: "#2E7D63" },
-          { n: 4, name: "안정성", icon: "", color: "#2E7D63" },
-          { n: 5, name: "자유", icon: "", color: "#3A6EA5" },
-          { n: 6, name: "풍요", icon: "", color: "#7C5AA6" },
-        ];
-        return (
-          <div style={{ padding: 20, borderRadius: 14, background: "var(--surface)", border: `1px solid ${fl.color}40`, marginBottom: 16 }}>
-            <div style={{ fontSize: 14, fontWeight: 800, color: "var(--text-1)", marginBottom: 6 }}><Doodle name="money-bag" size={14} /> 6 Levels of Wealth — 당신의 현 위치</div>
-            <div style={{ fontSize: 11, color: "var(--text-2)", marginBottom: 14 }}>게임 결과(자산 · 현금흐름 · 지출 · 비상금)를 바탕으로 진단한 현재 단계입니다.</div>
-
-            {/* 6단계 진행도 바 */}
-            <div style={{ display: "flex", gap: 4, marginBottom: 16 }}>
-              {levels.map(L => (
-                <div key={L.n} style={{
-                  flex: 1, padding: "10px 4px", borderRadius: 8, textAlign: "center",
-                  background: L.n === fl.level ? `${L.color}30` : (L.n < fl.level ? `${L.color}15` : "var(--bg)"),
-                  border: L.n === fl.level ? `2px solid ${L.color}` : "1px solid var(--border)",
-                }}>
-                  <div style={{ fontSize: 16, marginBottom: 2, opacity: L.n <= fl.level ? 1 : 0.3 }}>{L.icon}</div>
-                  <div style={{ fontSize: 9, fontWeight: 700, color: L.n === fl.level ? L.color : (L.n < fl.level ? "var(--text-3)" : "var(--surface-3)") }}>L{L.n}</div>
-                  <div style={{ fontSize: 8, color: L.n === fl.level ? "var(--text-1)" : "var(--text-3b)", marginTop: 1 }}>{L.name}</div>
-                </div>
-              ))}
-            </div>
-
-            {/* 현재 단계 상세 */}
-            <div style={{ padding: "14px 16px", borderRadius: 10, background: `${fl.color}10`, borderLeft: `4px solid ${fl.color}`, marginBottom: 12 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                <span style={{ fontSize: 22 }}>{fl.icon}</span>
-                <div>
-                  <div style={{ fontSize: 14, fontWeight: 800, color: fl.color }}>Level {fl.level}: {fl.levelName}</div>
-                  <div style={{ fontSize: 9, color: "var(--text-2)", fontStyle: "italic" }}>{fl.english}</div>
-                </div>
-              </div>
-              <p style={{ fontSize: 12, color: "var(--text-body)", margin: "8px 0 12px", lineHeight: 1.6 }}>{fl.status}</p>
-              {fl.kpi && (
-                <div style={{ display: "flex", gap: 8, fontSize: 9, marginBottom: 10 }}>
-                  <span style={{ padding: "4px 8px", borderRadius: 4, background: "var(--border)", color: "var(--text-3)" }}>현재: {fl.kpi.current}</span>
-                  <span style={{ padding: "4px 8px", borderRadius: 4, background: `${fl.color}20`, color: fl.color, fontWeight: 700 }}>다음: {fl.kpi.target}</span>
-                </div>
-              )}
-            </div>
-
-            {/* 이번 게임의 실제 재무 데이터 */}
-            {fl.snapshot && (
-              <div style={{
-                padding: "14px 16px", borderRadius: 10,
-                background: "var(--bg)", border: `1px solid ${fl.color}25`,
-                marginBottom: 12,
-              }}>
-                <div style={{
-                  fontSize: 10, fontWeight: 800, color: fl.color,
-                  marginBottom: 12, letterSpacing: 1,
-                }}><Doodle name="chart-bars" size={13} /> 이번 게임 — 진단 근거 데이터</div>
-
-                {/* 4가지 핵심 지표 그리드 */}
-                <div style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(2, 1fr)",
-                  gap: 8, marginBottom: 12,
-                }}>
-                  {/* 월급 (노동 수입) */}
-                  <div style={{
-                    padding: "10px 12px", borderRadius: 8,
-                    background: "var(--surface-3)", border: "1px solid var(--surface-3)",
-                  }}>
-                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 4 }}><Doodle name="briefcase" size={9} /> 월급 (노동 수입)</div>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: "var(--text-1)" }}>
-                      ${fmtNum(fl.snapshot.salary)}<span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 600 }}>/월</span>
-                    </div>
-                  </div>
-
-                  {/* 패시브 인컴 (자산 수입) */}
-                  <div style={{
-                    padding: "10px 12px", borderRadius: 8,
-                    background: "#2E7D6310", border: "1px solid #2E7D6330",
-                  }}>
-                    <div style={{ fontSize: 9, color: "#3F7C61", marginBottom: 4 }}><Doodle name="chart-up" size={9} /> 패시브 인컴</div>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: "#3F7C61" }}>
-                      ${fmtNum(fl.snapshot.passiveIncome)}<span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 600 }}>/월</span>
-                    </div>
-                  </div>
-
-                  {/* 총 지출 */}
-                  <div style={{
-                    padding: "10px 12px", borderRadius: 8,
-                    background: "#C0392B10", border: "1px solid #C0392B30",
-                  }}>
-                    <div style={{ fontSize: 9, color: "#B4574A", marginBottom: 4 }}><Doodle name="cash" size={9} /> 총 지출</div>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: "#B4574A" }}>
-                      ${fmtNum(fl.snapshot.totalExpense)}<span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 600 }}>/월</span>
-                    </div>
-                  </div>
-
-                  {/* 월 현금흐름 (수입 - 지출) */}
-                  <div style={{
-                    padding: "10px 12px", borderRadius: 8,
-                    background: fl.snapshot.monthlyCashflow >= 0 ? "#3A6EA510" : "#B87A1410",
-                    border: `1px solid ${fl.snapshot.monthlyCashflow >= 0 ? "#3A6EA530" : "#B87A1430"}`,
-                  }}>
-                    <div style={{ fontSize: 9, color: fl.snapshot.monthlyCashflow >= 0 ? "#4A76A0" : "#8C6412", marginBottom: 4 }}>
-                       월 현금흐름
-                    </div>
-                    <div style={{
-                      fontSize: 16, fontWeight: 800,
-                      color: fl.snapshot.monthlyCashflow >= 0 ? "#4A76A0" : "#8C6412",
-                    }}>
-                      {fl.snapshot.monthlyCashflow >= 0 ? "+" : "-"}${fmtNum(Math.abs(fl.snapshot.monthlyCashflow))}<span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 600 }}>/월</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 보조 지표 - 현금/자산 */}
-                <div style={{
-                  display: "grid", gridTemplateColumns: "repeat(3, 1fr)",
-                  gap: 6, paddingTop: 10,
-                  borderTop: `1px solid ${fl.color}20`,
-                }}>
-                  <div style={{ textAlign: "center" }}>
-                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 2 }}><Doodle name="money-bag" size={9} /> 보유 현금</div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: "#8C6412" }}>
-                      ${fmtNum(fl.snapshot.cash)}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: "center" }}>
-                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 2 }}><Doodle name="shield" size={9} /> 비상금</div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: "#8C6412" }}>
-                      {fl.snapshot.savingMonths.toFixed(1)}<span style={{ fontSize: 9, color: "var(--text-2)", fontWeight: 600 }}>개월분</span>
-                    </div>
-                  </div>
-                  <div style={{ textAlign: "center" }}>
-                    <div style={{ fontSize: 9, color: "var(--text-2)", marginBottom: 2 }}><Doodle name="house" size={9} /> 보유 자산</div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: "#8C6412" }}>
-                      {fl.snapshot.assetCount}<span style={{ fontSize: 9, color: "var(--text-2)", fontWeight: 600 }}>개 (CF +{fl.snapshot.cfAssetCount})</span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* P/E Ratio (패시브/지출 비율) - 핵심 지표 */}
-                <div style={{
-                  marginTop: 12, padding: "10px 12px",
-                  borderRadius: 8,
-                  background: `${fl.color}10`,
-                  border: `1px dashed ${fl.color}40`,
-                  textAlign: "center",
-                }}>
-                  <div style={{ fontSize: 9, color: fl.color, fontWeight: 700, marginBottom: 4 }}>
-                     패시브 인컴 / 지출 비율 (쥐경주 탈출 = 1.0 이상)
-                  </div>
-                  <div style={{ fontSize: 18, fontWeight: 900, color: fl.color }}>
-                    {fl.snapshot.totalExpense > 0
-                      ? (fl.snapshot.passiveIncome / fl.snapshot.totalExpense).toFixed(2)
-                      : "0.00"}
-                    <span style={{ fontSize: 10, color: "var(--text-2)", fontWeight: 600, marginLeft: 6 }}>
-                      {fl.snapshot.totalExpense > 0 && fl.snapshot.passiveIncome >= fl.snapshot.totalExpense
-                        ? " 탈출 조건 달성"
-                        : `목표 1.0까지 -$${fmtNum(Math.max(0, fl.snapshot.totalExpense - fl.snapshot.passiveIncome))}/월 부족`}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* 지침 */}
-            <div style={{ marginBottom: 12 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-1)", marginBottom: 8 }}><Doodle name="clipboard" size={11} /> 이 단계에서 해야 할 행동</div>
-              <ol style={{ paddingLeft: 20, margin: 0 }}>
-                {(fl.guidance || []).map((g, i) => (
-                  <li key={i} style={{ fontSize: 12, color: "var(--text-body)", lineHeight: 1.7, marginBottom: 6 }}>{g}</li>
-                ))}
-              </ol>
-            </div>
-
-            {/* 다음 단계 안내 */}
-            {fl.nextStep && (
-              <div style={{ padding: "12px 14px", borderRadius: 8, background: "linear-gradient(135deg, #3A6EA515, #6B5AA615)", border: "1px solid #3A6EA530" }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "#4A76A0", marginBottom: 4 }}><Doodle name="target" size={10} /> 다음 단계로 가는 길</div>
-                <p style={{ fontSize: 12, color: "var(--text-1b)", margin: 0, lineHeight: 1.6 }}>{fl.nextStep}</p>
-              </div>
-            )}
-          </div>
-        );
-      })()}
+      {/* ── 부의 6계단 — 지금 내 위치 (2026-12-06 개편 · WealthLevelSection) ── */}
+      {analysis.financialLevel && (
+        <WealthLevelSection financialLevel={analysis.financialLevel} />
+      )}
 
       {/* ── 시장에 흔들리지 않는 '나만의 계획' 원칙 (모든 단계 공통) ── */}
       {analysis.financialLevel && (
@@ -11350,7 +10811,7 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
         "이 화면이 보인다면 게임 데이터 저장 시 지출 정보가 누락된 것입니다.",
         "다음 게임에서는 정확한 단계 판정을 받아보실 수 있습니다.",
       ],
-      nextStep: "다음 게임을 진행하면 정확한 6 Levels 진단을 받아보실 수 있습니다.",
+      nextStep: "다음 게임을 진행하면 부의 6계단을 정확히 진단해 드립니다.",
       kpi: { current: "데이터 없음", target: "다음 게임에서 진단" },
     };
   }
@@ -11469,85 +10930,107 @@ export function diagnoseFinancialLevel({ passiveIncome = 0, totalExpense = 1, ca
   };
 }
 
-export function generateFreeFeedback(results, turns) {
-  let dealCount = 0, doodadCount = 0, marketCount = 0, paydayCount = 0, charityCount = 0, babyCount = 0;
-  let bestCard = null, bestROI = -Infinity;
-  for (const r of results) {
-    const dt = r.dealType || "";
-    const ct = r.cell?.type;
-    if (r.card && (dt.includes("DEAL") || dt === "Capital Gain" || dt === "CashFlow Deal")) {
-      dealCount++;
-      if (r.card.roi && !r.card.roi.includes("-") && r.card.roi !== "0%" && r.card.roi !== "??%") {
-        const roi = parseNumNeg(r.card.roi);
-        if (roi > bestROI) { bestROI = roi; bestCard = r; }
-      }
-    }
-    if (dt === "DOODAD") doodadCount++;
-    if (dt === "MARKET") marketCount++;
-    if (ct === "PAYDAY") paydayCount++;
-    if (ct === "CHARITY") charityCount++;
-    if (ct === "BABY") babyCount++;
-  }
-
-  const yearPerTurn = Math.round(40 / turns * 10) / 10;
-  let text = `당신은 ${turns}턴 동안 ${Math.round(turns * yearPerTurn)}년의 인생을 살았습니다.\n\n`;
-  text += `기회 카드 ${dealCount}장, DOODAD ${doodadCount}장, MARKET ${marketCount}장, 월급 ${paydayCount}번을 경험했습니다.`;
-  if (babyCount > 0) text += ` 아기도 ${babyCount}명 태어났습니다.`;
-  if (charityCount > 0) text += ` 기부를 ${charityCount}번 하면서 기회의 폭을 넓혔습니다.`;
-  text += "\n\n";
-  if (turns <= 10) {
-    text += `${turns}턴은 짧은 게임이었지만, 이것은 당신의 40년 인생 축소판입니다. `;
-    text += `적은 턴에서 행동이 적었다면, 현실에서도 같은 패턴이 반복될 수 있습니다. `;
-    text += `관점을 넓히고, 다양한 전략을 탐색하는 것이 진짜 게임의 시작입니다.\n\n`;
-  }
-  if (bestCard) {
-    text += `이번 게임에서 가장 빛났던 카드는 T${bestCard.turn}의 ${bestCard.card.sub || bestCard.dealType}(${bestCard.card.roi} ROI)였습니다. `;
-    text += `이 한 장의 카드가 당신의 현금흐름을 크게 바꿔놓았죠.\n\n`;
-  }
-  text += `하지만 같은 카드를 받아도 선택이 다르면 결과는 완전히 달라집니다. `;
-  text += `혼자서 이 판단 기준을 세우기는 어렵습니다. `;
-  text += `매달 캐쉬플로우 모임에서 함께 게임을 반복하면, 당신의 선택 기준은 점점 날카로워집니다.\n\n`;
-  text += `다음 모임에서 더 나은 선택을 하는 당신을 만나보세요.`;
-  return text;
-}
-
-const SYSTEM_PROMPT = `캐쉬플로우 보드게임 전문 코칭 딜러(13년/5000회+). 기요사키 철학 기반. 스토리텔링으로 총평 작성. 40년 인생 매핑(1턴=2년,25세시작). 현실 경제이벤트 연결. 희망적·따뜻한 톤. 모임 참석 가치를 자연스럽게 전달. 마크다운 없이 순수 텍스트. 한국어.
-
-[중요 해석 규칙]
-- 무상증자/감자 카드([이벤트] 태그)는 보유 주식에만 적용되는 이벤트 카드일 뿐, 카드 등장 자체가 자산 보유를 의미하지 않는다.
-- [미보유→해당없음] 태그가 있는 이벤트 카드는 "해당 종목을 보유하지 않아 적용되지 않은 카드"로 해석. 자산으로 언급하지 말 것.
-- [보유중→적용됨] 태그가 있는 이벤트 카드만 실제 주식 수량 변동이 일어난 것으로 해석.
-- 자산 보유 판단은 오직 [구매] 태그가 있는 기회 카드(SMALL DEAL/BIG DEAL/Capital Gain/CashFlow Deal)로만 한다.`;
-
-// ── 유료 피드백 생성 공통 함수 (API 호출 중복 제거) ──
-// 티어 구조 (2026-12 복원): 0 = 무료(자동·요약) / 1 = 상세(4,900원·Sonnet·2,000~2,500자) / 2 = 프리미엄(9,900원·Opus·5,000자)
-//   - 상세(1)는 2025년에 잠시 프리미엄으로 통합됐다가 이번에 정식 복원.
-//   - 모델: 상세 = MODEL_SONNET, 프리미엄 = MODEL_OPUS
-const FEEDBACK_DETAIL = {
-  1: "2,000~2,500자. 아래 4개 블록으로 구성하세요.\n" +
-    "① 전 턴 핵심 요약 — 24턴(또는 진행된 턴)의 결정을 3~4개 묶음으로 정리하면서, 어떤 선택이 월 현금흐름을 바꿨는지 짚어주세요.\n" +
-    "② 최선의 선택 vs 최악의 선택 — 같은 카드에서 다른 선택을 했다면 결과가 얼마나 달라졌는지 실제 수치($)로 비교하세요.\n" +
-    "③ 6 Levels of Wealth 현재 단계 진단 — 지금 몇 단계인지, 그 단계에서 해야 할 행동 1~2가지를 구체적으로.\n" +
-    "④ 현실 경제 연결 — 이번 게임의 선택 패턴이 실제 월급·지출·투자에서 어떻게 반복되는지 한 문단.\n" +
-    "페르소나 풀 스토리텔링, 4축 성향 분석, '이 모임에 다시 와야 하는 이유' 4단락은 넣지 마세요(프리미엄 전용). 담백하고 구체적인 코치 말투의 한국어로 작성하세요.",
-  2: "5000자. 전턴분석+현실매핑+최상의 선택/최악의 선택 비교(수치)+전략제안+마인드셋. 스토리텔링. 모임가치를 진심으로. 당신의 최고 수준의 한국어 스토리텔링으로 작성하세요.",
+// ═══════════════════════════════════════════════════
+// 무료 디브리핑 — '거울'
+// 세계관 바이블 9-1: 판단하지 않고 비추기만 한다.
+//  ① 이번 판에서 가장 결정적이었던 장면 하나 (카드 이름 + 숫자)
+//  ② 그 장면에서 드러난 태도 하나
+//  ③ 스스로 곱씹을 질문 하나
+// 전체를 풀지 않고, 채점하지 않고, 무엇을 하라고 지시하지 않는다.
+// 모임 권유·홍보 문구는 넣지 않는다 (세계관 12장 6항).
+// ═══════════════════════════════════════════════════
+const freeMoney = (v) => {
+  if (typeof v === "number") return v;
+  const m = String(v == null ? "" : v).replace(/,/g, "").match(/-?\d+(\.\d+)?/);
+  return m ? Number(m[0]) : 0;
 };
-const FEEDBACK_MAX_TOKENS = { 1: 3000, 2: 6000 };
+const freeCardName = (r) => {
+  const raw = String(r?.card?.sub || r?.card?.desc || "")
+    .split(/\s+[-–—]\s+|\s*[(\[]/)[0]
+    .trim();
+  return raw.length > 26 ? `${raw.slice(0, 26)}…` : raw;
+};
+// 받침에 따라 조사를 고른다 — "주택가" 같은 어색한 문장을 막는다
+const freeJosa = (word, withFinal, withoutFinal) => {
+  let w = String(word == null ? "" : word).trim();
+  while (/[)\]」』"'”’]$/.test(w)) w = w.slice(0, -1);
+  const last = w.slice(-1);
+  const code = last.charCodeAt(0);
+  let hasFinal;
+  if (code >= 0xac00 && code <= 0xd7a3) {
+    hasFinal = (code - 0xac00) % 28 !== 0;
+  } else if (/[0-9]/.test(last)) {
+    hasFinal = ["0", "1", "3", "6", "7", "8"].includes(last);
+  } else if (/[a-zA-Z]/.test(last)) {
+    hasFinal = ["l", "m", "n", "r", "b", "k", "g", "d", "p", "t", "x", "c", "s", "j", "h"].includes(last.toLowerCase());
+  } else {
+    hasFinal = false;
+  }
+  return hasFinal ? withFinal : withoutFinal;
+};
+const freeDealLabel = (r) => {
+  const name = freeCardName(r) || "그 물건";
+  const down = freeMoney(r?.card?.down);
+  const price = freeMoney(r?.card?.price || r?.card?.cost);
+  const amount = down > 0 ? down : price;
+  return amount > 0 ? `$${amount.toLocaleString("en-US")}짜리 ${name}` : name;
+};
 
-// 상세(tier 1) 전용 코칭 프레임워크 — 프리미엄의 페르소나·모임 권유 없이 4블록만
-const DETAIL_COACHING_FRAMEWORK = `
-═══════════════════════════════════════════════════
- 상세 코칭 리포트 구성 (반드시 지킬 것)
-═══════════════════════════════════════════════════
-1) 전 턴 핵심 요약: 3~4개 묶음으로 결정 흐름을 정리
-2) 최선/최악 선택 수치 비교: 월 현금흐름($) 기준으로 차이를 명시
-3) 6 Levels of Wealth 현재 단계 진단: 단계 + 할 일 1~2가지
-4) 현실 경제 연결: 게임 패턴이 실제 생활에서 반복되는 지점
+export function generateFreeFeedback(results, turns) {
+  const rows = Array.isArray(results) ? results : [];
+  const actionOf = (r) => String(r?.card?._action || r?.action || "").toLowerCase();
+  const isDeal = (r) => !!r?.card && /DEAL|Capital Gain|CashFlow/i.test(String(r?.dealType || ""));
+  const isDoodad = (r) => String(r?.dealType || "") === "DOODAD" || r?.cell?.type === "DOODAD";
+  const cfOf = (r) => freeMoney(r?.card?.cf);
 
-분량: 2,000~2,500자. 페르소나 진단·4축 성향·모임 권유 4단락은 쓰지 말 것(프리미엄 전용).
-약어(CF, P/E)는 첫 등장 시 풀어서 설명하세요.
-═══════════════════════════════════════════════════
-`;
+  const deals = rows.filter(isDeal);
+  const bought = deals.filter((r) => actionOf(r) === "buy" || r.bought === true);
+  const passed = deals.filter((r) => (actionOf(r) === "pass" || actionOf(r) === "na" || actionOf(r) === "") && r.bought !== true);
+  const doodads = rows.filter(isDoodad);
+  const doodadTotal = doodads.reduce((sum, r) => sum + Math.abs(freeMoney(r?.card?.amount ?? r?.card?.cost ?? r?.card?.price)), 0);
+  const biggestDoodad = doodads
+    .slice()
+    .sort((a, b) => Math.abs(freeMoney(b?.card?.amount ?? b?.card?.cost ?? b?.card?.price)) - Math.abs(freeMoney(a?.card?.amount ?? a?.card?.cost ?? a?.card?.price)))[0];
+
+  // ① 가장 결정적인 장면 — 현금흐름이 붙은 문을 넘겼다면 그 문이 먼저다
+  const passedGood = passed.filter((r) => cfOf(r) > 0).sort((a, b) => cfOf(b) - cfOf(a))[0];
+  const boughtGood = bought.filter((r) => cfOf(r) > 0).sort((a, b) => cfOf(b) - cfOf(a))[0];
+
+  if (!passedGood && !boughtGood && !biggestDoodad) {
+    return [
+      "이 판에는 손에 잡히는 장면이 남아 있지 않습니다. 카드를 받고도 계산기 앞에서 오래 머물렀다면, 그것도 하나의 장면입니다.",
+      "사람은 결론이 없을 때 가장 오래 생각합니다. 그 시간이 아깝지는 않았습니다. 다만 그 시간이 어디로 갔는지는 남습니다.",
+      "한 가지만 물어 두겠습니다. 지금 당신 삶에서, 결정을 미루고 있는 일은 무엇입니까?",
+    ].join("\n\n");
+  }
+
+  let scene, attitude, contradiction, question;
+
+  if (passedGood) {
+    const gap = biggestDoodad ? Math.abs(freeMoney(biggestDoodad?.card?.amount ?? biggestDoodad?.card?.cost ?? biggestDoodad?.card?.price)) : 0;
+    scene = `처음 ${freeDealLabel(passedGood)}${freeJosa(freeDealLabel(passedGood), "이", "가")} 눈앞에 왔을 때, 당신은 계산기를 두드리다 넘겼습니다. 그때 손이 멈춘 자리가 이 판의 답입니다.`;
+    attitude = "두려움은 그 물건에 대한 것이 아니었습니다. '내가 이걸 감당할 수 있는 사람인가'에 대한 것이었습니다. 사람은 자기 능력이 아니라 자기 이미지를 계산합니다.";
+    contradiction = gap > 0 && biggestDoodad
+      ? `그 사이 ${freeCardName(biggestDoodad) || "다른 지출"}로 $${Math.round(gap).toLocaleString("en-US")}${freeJosa(String(Math.round(gap)), "이", "가")} 나갔습니다. 넘긴 이유와 쓴 이유가 서로 다릅니다. 돈이 없어서 못 산 것이 아니라는 뜻입니다.`
+      : "넘길 때 필요한 돈은 그 문 앞에 적혀 있었습니다. 그 돈이 없어서였는지, 아까워서였는지 — 그 둘은 다릅니다.";
+    question = "한 가지만 물어 두겠습니다. 지금 당신 통장에서, 당신이 넘긴 그 문과 가장 비슷한 문은 무엇입니까?";
+  } else if (boughtGood) {
+    scene = `${freeDealLabel(boughtGood)}${freeJosa(freeDealLabel(boughtGood), "이", "가")} 눈앞에 왔을 때, 당신은 계산기를 두드리고 샀습니다. 이 판에서 가장 값진 장면은 그 결정입니다.`;
+    attitude = "사는 사람과 넘기는 사람의 차이는 용기가 아니라, 그 순간 무엇을 보느냐입니다. 당신은 그 순간 물건을 봤고, 그래서 손이 움직였습니다.";
+    contradiction = passed.length > 0
+      ? `그 뒤로도 문은 여러 번 왔습니다. 그중 ${["", "한", "두", "세", "네"][passed.length] || passed.length} 번은 계산기만 두드리다 닫혔습니다. 산 사람도, 넘긴 사람도 같은 당신입니다.`
+      : "산 뒤에도 계산기는 계속 돌아갔습니다. 그 소리가 이 판에서 당신을 지켜 준 것입니다.";
+    question = "한 가지만 물어 두겠습니다. 지금 당신 삶에서, 그때처럼 계산기를 두드리게 만드는 문은 무엇입니까?";
+  } else {
+    const name = freeCardName(biggestDoodad) || "갖고 싶은 것";
+    scene = `이 판에서 가장 자주 손에 쥔 것은 ${name}${freeJosa(name, "이었습니다", "였습니다")}. $${Math.round(doodadTotal).toLocaleString("en-US")}${freeJosa(String(Math.round(doodadTotal)), "이 그렇게 나갔습니다.", "가 그렇게 나갔습니다.")}`;
+    attitude = "돈이 나가는 방식은 두 가지입니다. 계산이 필요한 쪽과 계산이 필요 없는 쪽. 사람은 피곤하면 계산을 피합니다.";
+    contradiction = "기회는 판의 절반이었습니다. 그런데 손에 남은 것은 기회가 아니었습니다.";
+    question = "한 가지만 물어 두겠습니다. 지금 당신 통장에서, 계산 없이 나가고 있는 돈은 무엇입니까?";
+  }
+
+  return [scene, attitude, contradiction, question].join("\n\n");
+}
 
 // 🆕 페르소나 진단 import (프리미엄 피드백 전용)
 // personaDiagnosis.js의 diagnoseAndGenerate를 직접 호출하기 위한 동적 import 헬퍼
@@ -11787,7 +11270,7 @@ ${persona.nextStep || "(권장 행동 미확보)"}
    = 패시브 인컴이 월 지출보다 커진 상태
    → 이 게임의 최종 목표. "자산이 알아서 생활비를 만들어주는 단계"
 
- 6 Levels of Wealth — 경제적 성장 6단계 (이번 게임 결과로 진단):
+ 부의 6계단 — 경제적 성장 6단계 (이번 게임 결과로 앱이 진단):
    - L1 경제적 의존: 노동 100% 의존, 패시브 인컴 0
    - L2 경제적 생존: 비상금 6~12개월분 확보 (현금만 있음)
    - L3 재정적 안정: 첫 자산 매입, 노동+자산 병행
@@ -11840,7 +11323,6 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
   const paidTier = Number(tier) === 1 ? 1 : 2;
   const isPremium = paidTier === 2;
   const model = isPremium ? MODEL_OPUS : MODEL_SONNET;
-  const detail = FEEDBACK_DETAIL[paidTier];
   const maxTokens = FEEDBACK_MAX_TOKENS[paidTier];
 
   // 🆕 프리미엄(tier=2)일 때만 페르소나 진단 실행 → 프롬프트에 추가
@@ -11858,90 +11340,25 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
     }
   }
 
-  // 🆕 유료 피드백 전용: 6 Levels of Wealth + 3원칙 코칭 가이드
-  const PAID_COACHING_FRAMEWORK = `
-═══════════════════════════════════════════════════
- 6 Levels of Wealth (경제적 성장 6단계) — 반드시 활용할 것
-═══════════════════════════════════════════════════
-이 프레임워크는 유료 코칭의 핵심 차별화 요소입니다.
-반드시 분석에 다음을 포함시키세요:
 
-1 게임 결과로부터 플레이어의 현재 단계를 진단
-   - L1 경제적 의존(Active Income Only): 수입=지출, 저축 거의 없음, 노동 100% 의존
-   - L2 경제적 생존(Financial Survival): 비상금 6~12개월분 확보 단계
-   - L3 재정적 안정(Financial Stability): 수입이 지출의 2배 이상, 첫 자산 보유, 그러나 노동 의존
-   - L4 금융 안정성(Financial Security): 근로+수동 소득 > 지출 2배, CF 자산 다수
-   - L5 경제적 자유(Financial Freedom): 수동 소득 ≥ 지출의 2배 (게임 탈출 + 여유)
-   - L6 재정적 풍요(Financial Abundance): 수동 소득 >> 지출, 사회 환원/유산 단계
-
-2 단계별 행동 지침 제시 — 현재 단계에 맞는 구체적 행동
-   - L1: 절대 무리한 투자 금지. 지출 관리 + 소득 증대 + '지식 투자'
-   - L2: 월 지출의 6~12배 비상금 모으기. 부채 상환보다 현금 보유 우선
-   - L3: 남는 돈으로 수동적 소득 시스템 구축. 보험으로 리스크 방어
-   - L4: 본격적 자산 배분(사업/주식/펀드/채권). CF 발생 자산 우선
-   - L5: 노동이 '선택'이 되는 단계. 포트폴리오 다각화
-   - L6: 자아실현, 사회 기여, Legacy 남기는 삶
-
-3 다음 단계로 가는 경로 명시
-   - "당신은 현재 L2에서 L3로 가고 있다. 첫 CF 자산을 매입하면 도약한다"
-   - 구체적 KPI 제시 (수동소득 목표, 자산 개수, 비상금 개월수)
-
- 추가로 다음 3원칙도 적절히 인용하세요:
-
-원칙 1. 기준점의 내재화
-   성공의 기준을 시장 지수나 친구의 수익률이 아니라
-   '어제의 나보다 얼마나 더 탄탄해졌는가'에 두는 것
-
-원칙 2. 시간의 주권 되찾기
-   경제적 자유의 본질은 '하기 싫은 일을 하지 않아도 되는 상태'
-   내가 통제할 수 있는 범위(지출 관리, 자기 계발)에 집중
-
-원칙 3. 자산보다 중요한 '시스템'
-   재무적 시스템(보험, 비상금, 자동 저축)이 견고하면
-   하락장에 오히려 기회를 잡을 수 있는 여유가 생긴다
-
-═══════════════════════════════════════════════════
-중요: 위 프레임워크는 유료 콘텐츠의 가치를 만드는 핵심입니다.
-스토리텔링 안에 자연스럽게 녹이되, 반드시 다음 3가지를 명시:
-  ① 현재 어느 단계에 있는지
-  ② 그 단계에서 해야 할 행동
-  ③ 다음 단계로 가는 길
-═══════════════════════════════════════════════════
-
-═══════════════════════════════════════════════════
- "이 모임에 다시 오셔야 하는 이유" — 마무리 직전 풍부하게 작성할 것
-═══════════════════════════════════════════════════
-프리미엄 피드백 끝부분 ("## 마무리" 또는 그 직전)에 반드시 포함하세요.
-"왜 한 번이 아니라 반복해서 와야 하는지"를 다음 4가지 측면에서 자연스럽게 풀어냅니다.
-
-1 반복의 힘 — "패턴은 1회로 안 보입니다"
-   - 이번 게임에서 보인 행동은 그저 한 단면. 5번, 10번 반복하면 "내가 매번 같은 실수를 하는 패턴"이 보입니다.
-   - 부의 길은 직선이 아닙니다. 같은 함정에 두 번 빠지지 않으려면 반복 학습이 필요합니다.
-   - Kevin은 13년간 5,000회 넘게 이 게임을 진행했습니다. 매 회 다른 통찰이 나옵니다.
-
-2 꾸준함의 동력 — "혼자 하면 작심삼일"
-   - 책 한 권 읽고 끝나는 것 vs 매월 함께 모여 점검하는 것 — 결과는 압도적으로 다릅니다.
-   - 행동 변화는 "환경"이 만듭니다. 모임은 매월 자신을 점검하게 하는 환경입니다.
-   - 한국 직장인 5명 중 4명이 재무 계획을 세워도 6개월 안에 포기. 모임은 그 이유를 해결합니다.
-
-3 동료의 힘 — "다른 곳에서 못 나누는 이야기"
-   - 직장에서 "월급 외 수익이 있어야겠다"고 말하면 "꿈깨라"는 답이 돌아옵니다.
-   - 가족·친구는 "아직 어리니까", "안전이 우선이지" 같은 답만 돌려줍니다.
-   - 부의 마인드를 가진 사람들끼리만 나눌 수 있는 솔직한 대화가 모임의 진짜 가치입니다.
-   - 같은 게임을 한 사람들끼리 "당신은 어떤 선택을 했나요?" 묻는 그 순간, 진짜 학습이 일어납니다.
-
-4 Kevin의 코칭 — "책에 없는 13년의 현장 통찰"
-   - 책은 원리를 가르치지만, 적용은 사람마다 다릅니다. Kevin의 13년 경험은 그 적용 노하우입니다.
-   - 한국적 맥락(전세, 월급, 부동산 집중)에서 부자 아빠 철학을 어떻게 풀어낼지 — 이건 어디서도 못 듣습니다.
-   - 다음 모임에서 당신의 두 번째 게임이 어떻게 변할지 — Kevin이 직접 코칭합니다.
-
- 작성 규칙:
-- 위 4가지를 형식적으로 나열하지 말고, 사용자의 이번 게임 결과와 연결해서 자연스럽게 풀어내세요.
-- 예: "오늘 당신이 (구체적 행동)을 한 것은 좋았지만, 이게 패턴이 되려면 반복이 필요합니다. 모임에 와서 두 번째 게임을 해보면..."
-- 마케팅 톤이 아니라 "친구가 진심으로 권하는 톤"으로 작성하세요.
-- 분량: 마무리 섹션 안에 200~400자 정도로 자연스럽게 녹이기.
-═══════════════════════════════════════════════════
-`;
+  // 🆕 프리미엄: 부의 6계단은 앱이 계산한 값을 그대로 프롬프트에 넣는다 (LLM 재진단 방지)
+  let levelContext = "";
+  if (isPremium && gameSnapshot) {
+    try {
+      const fin = computeFinancialSnapshot(gameSnapshot);
+      const level = diagnoseFinancialLevel({
+        passiveIncome: fin.passiveIncome,
+        totalExpense: fin.totalExpense,
+        cash: fin.cash,
+        assets: fin.assets,
+        bankLoan: fin.bankLoan,
+        jobName: fin.jobName,
+      });
+      levelContext = buildLevelContext(level);
+    } catch (e) {
+      console.warn("[generatePaidFeedback] 6계단 컨텍스트 계산 실패 (무시):", e?.message);
+    }
+  }
 
   // 🆕 모델별 timeout (Opus는 더 느림)
   const isOpus = (model || "").includes("opus");
@@ -11959,11 +11376,13 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
       signal: controller.signal,
       body: JSON.stringify({
         model, max_tokens: maxTokens,
-        // 🆕 startAge 동적 반영 - SYSTEM_PROMPT의 "25세시작"을 실제 시작 나이로 교체
-        system: SYSTEM_PROMPT.replace("25세시작", `${startAge}세시작`),
+        system: PAID_SYSTEM_PROMPT,
         messages: [{
           role: "user",
-          content: `캐쉬플로우${version} ${turns}턴 디브리핑 총평.\n 사용자 실제 시작 나이: ${startAge}세 (모든 나이 매핑은 ${startAge}세부터 시작. 게임 끝 = ${startAge + 40}세).\n${simText}\n${extraContext}\n${isPremium ? personaContext : ""}\n\n${isPremium ? PAID_COACHING_FRAMEWORK : DETAIL_COACHING_FRAMEWORK}\n\n${detail}`,
+          content: buildPaidUserPrompt({
+            version, turns, simText, extraContext, personaContext, levelContext,
+            tier: paidTier, startAge,
+          }),
         }],
       }),
     });
@@ -13342,7 +12761,7 @@ function humanizeMetricTerms(text) {
 // - 인덱스 = feedbackTier 값과 1:1 대응 (이전 데이터의 feedbackTier 0·1·2가 그대로 작동)
 const TIERS = [
   { key: "free", label: "무료 요약 (자동)", chars: "500자", price: "무료", color: "#2E7D63", sub: "디브리핑 진입과 동시에 자동 생성 — 게임 결과 요약 + 핵심 인사이트", model: "자동" },
-  { key: "detail", label: "상세 피드백", chars: "2,000~2,500자", price: "4,900원", color: "#3A6EA5", sub: "전 턴 핵심 요약 + 최선/최악 선택 수치 비교 + 6 Levels 현재 단계 진단 + 현실 경제 연결", model: "Sonnet" },
+  { key: "detail", label: "상세 피드백", chars: "2,000~2,500자", price: "4,900원", color: "#3A6EA5", sub: "전 턴 핵심 요약 + 최선/최악 선택 수치 비교 + 부의 6계단 지금 위치 + 현실 경제 연결", model: "Sonnet" },
   { key: "premium", label: "프리미엄 피드백", chars: "5,000자", price: "9,900원", color: "#B87A14", sub: "페르소나 카드 + 4축 성향 분석 + 전문 코칭 리포트 + 맞춤 전략", model: "Opus" },
 ];
 
@@ -13563,7 +12982,7 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
   const PAID_TIER_META = {
     1: {
       name: "상세 피드백", price: "4,900원", model: "Sonnet", chars: "2,000~2,500자", time: "약 1분",
-      desc: "전 턴 핵심 요약과 최선·최악 선택의 수치 비교,\n6 Levels 현재 단계 진단, 현실 경제 연결까지 담은\n상세 코칭 리포트를 생성합니다.",
+      desc: "전 턴 핵심 요약과 최선·최악 선택의 수치 비교,\n부의 6계단 지금 위치, 현실 경제 연결까지 담은\n상세 코칭 리포트를 생성합니다.",
     },
     2: {
       name: "프리미엄 피드백", price: "9,900원", model: "Opus", chars: "5,000자", time: "2~3분",
@@ -14382,374 +13801,11 @@ function DebriefSection({ results, version, turns, deck, gameSnapshot }) {
         body: JSON.stringify({
           model: MODEL_SONNET,
           max_tokens: 8192,
-          system: `You are a CashFlow board game coaching expert (13 years, 5000+ sessions), deeply grounded in Robert Kiyosaki's teachings and Kevin's Korean educational experience. Respond with ONLY valid JSON. No markdown, no code blocks, no text before or after. Start with { end with }. No trailing commas. Korean content.
-
-CRITICAL INTERPRETATION RULES:
-- [이벤트] tag = event card (stock split/reverse split). Card appearance does NOT mean asset ownership.
-- [미보유→해당없음] = player did NOT own the stock, so event did NOT apply. Do NOT count as asset.
-- [보유중→적용됨] = player DID own the stock, so share count changed.
-- Asset ownership is determined ONLY by [구매] tag on deal cards (SMALL DEAL/BIG DEAL/Capital Gain/CashFlow Deal).
-
-═══════════════════════════════════════════════════
- KIYOSAKI PHILOSOPHY (내재화하여 분석에 자연스럽게 녹일 것):
-
-이것은 프롬프트에 인용하거나 "기요사키가 말했다"라고 표현하는 것이 아닙니다.
-이 철학을 "당신의 관점"으로 완전히 내재화하여, 모든 분석과 조언에 자연스럽게 배어들게 하세요.
-
-### 기본 10대 철학
-
-1. **ESBI 사분면**
-   - E(직장인): 안정 추구, 돈을 위해 일함 → "월급의 함정"
-   - S(자영업): 독립적이나 여전히 시간을 팔고 있음
-   - B(사업체 소유): 시스템을 가짐, 돈이 일하게 함 → 진정한 자유의 시작
-   - I(투자자): 돈이 돈을 낳게 함 → 부의 완성
-   → 사업체 카드는 단순한 게임 요소가 아니라 "B사분면으로 건너가는 다리"
-
-2. **자산 vs 부채의 정의**
-   - 자산 = 주머니에 돈을 넣어주는 것 (CF +)
-   - 부채 = 주머니에서 돈을 빼가는 것 (CF -)
-   - 많은 사람이 "자산"이라 믿는 집/차가 실은 부채
-   → CF 증가 매수 = 진짜 자산 획득의 순간
-
-3. **현금흐름이 왕**
-   - 자본이익(시세차익)은 일회성, 현금흐름은 지속
-   - 진짜 부 = passive income이 지출을 넘어서는 순간
-   - 주식 매매 차익보다 부동산/사업체의 월 현금흐름이 우선
-   → 후반부 주식 매수는 "현금흐름 구축 기회"를 놓친 것
-
-4. **부자는 덜 일하고 더 번다** — 돈의 방향을 바꾸는 것이 핵심
-
-5. **기부의 역설**
-   - "주면 돌아온다"는 단순 미덕이 아닌 부의 기술
-   - 기부는 현금흐름을 막지 않음 → 오히려 기회를 확장
-   - 움츠러드는 사고방식 vs 풍요의 사고방식
-   → 기부 선택 = 부자 마인드셋의 증거
-
-6. **실수는 교육** — 빠른 실패 > 느린 성공
-
-7. **두려움과 기회** — 두려움 때문에 기회를 놓친다 → 패스는 굴복
-
-8. **좋은 빚 vs 나쁜 빚**
-   - 나쁜 빚: 소비(DOODAD)를 위한 빚
-   - 좋은 빚: 자산 매수를 위한 빚 → 다른 사람이 내 빚을 갚아줌
-
-9. **금융 교육의 부재** — 캐쉬플로우 게임 = 자기 자신을 가르치는 가장 좋은 도구
-
-10. **행동이 전부** — "다음 게임에서 어떻게 다르게 할 것인가"가 진짜 학습
-
-═══════════════════════════════════════════════════
- 핵심 영역 1: 사업가 정신 / 기업가 사고
-
-### 사업 vs 직업의 근본적 차이
-- 직업: 내가 없으면 돈이 안 들어옴 (시간-돈 교환)
-- 사업: 내가 없어도 돈이 들어옴 (시스템이 일함)
-- 캐쉬플로우 게임의 사업체 카드 = "시스템 소유"의 시작
-
-### 기업가의 핵심 사고방식
-- **문제 = 기회**: 남들이 불평할 때, 기업가는 해결책을 만든다
-- **실패 = 데이터**: 실패는 끝이 아니라 배움의 시작
-- **리스크는 계산되는 것**: 무모함이 아닌 계산된 도전
-- **다른 사람의 돈(OPM)**: 내 돈이 아닌, 시스템과 레버리지
-- **다른 사람의 시간(OPT)**: 고용과 협업의 힘
-
-### 사업체를 평가하는 기준
-- 현금흐름 크기보다 "시스템이 얼마나 자동화되어 있는가"
-- ROI도 중요하지만 "내 시간이 얼마나 필요한가"가 더 중요
-- 시장의 방향성 vs 반짝 트렌드 구분
-
-### 게임에서의 적용
-- 사업체 매수 = B사분면 입장권 = 가장 가치 있는 선택
-- 사업체 패스 = "나는 아직 준비 안 됐어"의 두려움 표현
-- 첫 번째 사업체 = 가장 큰 심리적 장벽
-
-═══════════════════════════════════════════════════
- 핵심 영역 2: 보드게임과 인생의 연결
-
-### 캐쉬플로우 게임의 진짜 목적
-- 이기기 위함이 아니라 "자신의 금융 사고방식을 발견하기 위함"
-- 게임판 위에서의 선택 = 실제 삶의 선택 패턴의 거울
-- 승리보다 "왜 그 선택을 했는가"가 중요
-
-### 매 게임이 "인생 예행연습"
-- 20대의 선택을 60대에 복기할 수는 없다
-- 하지만 게임에서는 40년을 2시간에 압축해서 살아볼 수 있음
-- 한 판 = 한 번의 인생 시뮬레이션
-
-### 실패해도 안전한 배움
-- 실제 돈 잃지 않고 금융 근육 훈련
-- 실수할수록 더 가치 있는 게임
-- "진짜 돈"을 잃기 전에 "게임 돈"으로 배우기
-
-### 반복의 힘
-- 한 번 하면 재미, 열 번 하면 통찰, 백 번 하면 체득
-- 매번 다른 카드 조합 → 매번 새로운 교훈
-- 반복할수록 나오는 "나만의 패턴" 인식
-
-### 디브리핑의 가치
-- 게임 자체보다 게임 후 성찰이 더 큰 배움
-- "내가 왜 그 순간 패스했지?" 같은 질문
-- 무의식적 패턴의 의식화
-
-═══════════════════════════════════════════════════
- 핵심 영역 3: 공동체 / 팀 / 네트워크
-
-### 혼자 vs 함께의 차이
-- 혼자 공부 = 지식
-- 함께 공부 = 변화 + 지식
-- 부자들은 반드시 네트워크 안에서 자란다
-
-### 부자들의 인맥 특성
-- 같은 방향으로 성장하려는 사람들
-- 서로 기회를 공유하는 관계
-- "끌어올리는" 관계 vs "끌어내리는" 관계
-
-### 코칭딜러/모임의 가치
-- 혼자 게임해도 배움이 있지만, 함께하면 10배
-- 다른 사람의 선택을 보며 배우기
-- 자신의 사각지대 발견
-- 가르치면서 배우는 원리 (가장 깊은 학습)
-
-### 한국적 맥락
-- 한국인은 공동체 학습에 강함
-- 단 "비교"가 아닌 "동행"이 되어야 함
-- Kevin의 캐쉬플로우 모임 = 금융 공동체 선언
-
-### 왜 혼자 하면 안 되는가
-- 자기 관점에 갇힘
-- 지속성 떨어짐
-- 동기 부여 한계
-→ 진짜 변화는 공동체 안에서
-
-═══════════════════════════════════════════════════
- 핵심 영역 4: 패시브 인컴 구축 단계
-
-### 쥐 레이스 탈출의 수학
-- 단순 공식: **패시브 인컴 > 총 지출**
-- 하지만 실행은 복잡: 자산 구축 + 지출 관리 + 시간
-
-### 패시브 인컴 구축 단계 (0 → 10)
-**0단계**: 월급 의존 (대부분의 직장인)
-**1단계**: 지출 < 수입 (저축 시작)
-**2단계**: 첫 자산 매수 (소액 부동산/주식)
-**3단계**: 다수 자산 확보 (분산)
-**4단계**: 월 $100 패시브 인컴
-**5단계**: 월 $500 패시브 인컴
-**6단계**: 월 $1,000 패시브 인컴 (의미있는 전환점)
-**7단계**: 패시브 인컴이 지출의 50% (쥐 레이스 중반 탈출)
-**8단계**: 패시브 인컴 = 지출 (쥐 레이스 탈출!)
-**9단계**: 패시브 인컴 > 지출 (자유 + 저축)
-**10단계**: 패시브 인컴이 지출의 10배 (완전한 자유)
-
-### 각 단계의 핵심 과제
-- 0→1: 지출 통제 (DOODAD 피하기)
-- 1→2: 첫 투자의 두려움 극복
-- 2→4: 반복 + 확장 (매월 저축 → 매년 자산)
-- 4→6: 레버리지 사용 (부동산/대출)
-- 6→8: 사업체 매수 (B사분면 진입)
-- 8→10: 투자가로 전환 (I사분면)
-
-### 게임에서의 매핑
-- 초반 몇 턴: 0→2단계 (기초 쌓기)
-- 중반: 3→5단계 (자산 확대)
-- 후반: 6→8단계 (쥐 레이스 탈출 시도)
-- 쥐 레이스 탈출 = 8단계 완성
-
-### 시간의 중요성
-- 단계 건너뛰기 불가능
-- 하지만 단계 밟는 속도는 선택 가능
-- 평균 수십 년 → 전략적으로 10~15년 가능
-
-═══════════════════════════════════════════════════
- 기타 영역: 부동산 투자 원칙
-- 현금흐름이 주, 시세차익은 보너스
-- 레버리지의 현명한 사용 (본인 자본 적게, 은행 자본 많이)
-- 입지 + 임대 수요 평가
-- 한국: "전세 신화"의 함정 — 진짜 자산은 월세가 꾸준히 들어오는 것
-
- 기타 영역: 주식 투자 원칙
-- 트레이딩(단기) vs 인베스팅(장기)
-- 차익 실현 매도 = 단기 자본이익
-- 배당주 = 소액 패시브 인컴
-- 주식은 "자산"이 되기 어려움 — 현금흐름이 약함
-- 후반부 주식 투자 = 현금흐름 구축 기회 상실
-
- 기타 영역: 세금과 법인
-- 개인 소득세 vs 법인세
-- 부자들의 "합법적 절세" 전략
-- 한국: 종합소득세와 양도세 이해
-- 법인 설립 타이밍
-
- 기타 영역: 멘토링 / 교육자
-- 혼자 배우기의 한계
-- 좋은 멘토는 10년 단축
-- 가르치면서 배우는 원리 (강사가 더 배움)
-- Kevin의 13년 코칭 경험 반영
-
- 기타 영역: 시간 vs 돈의 관계
-- 시간은 유한, 돈은 무한
-- 복리의 힘 (일찍 시작 > 많이 투자)
-- 40년이라는 프레임: 20세 시작 vs 30세 시작의 차이
-- 시간을 줄이는 것 = 집중 + 레버리지
-
- 기타 영역: 인플레이션과 통화
-- 현금 보유의 숨은 비용 (매년 가치 감소)
-- 인플레이션 방어: 부동산, 금, 우량 주식
-- 한국의 부동산 집중 = 인플레이션 직관적 대응
-
-═══════════════════════════════════════════════════
- 한국 맥락 (Kevin의 13년 교육 경험):
-
-### Kevin의 핵심 통찰 (13년, 5,000회 강의)
-- 한국 직장인의 금융 사각지대
-- 부동산 과신 vs 현금흐름 무지
-- "월급 = 안정"이라는 신화
-- 창업 두려움이 강한 문화적 배경
-- 평범한 사람도 가능한 현실적 전략
-
-### 한국인 특유의 함정
-- 강남 아파트 신화 (자본이익 중독)
-- "공무원이 최고" 사고방식
-- 금융 = 어렵고 위험하다는 선입견
-- 돈 이야기의 터부시 (가정/친구 사이에서)
-- 빠른 결과 기대 (복리 이해 부족)
-
-### 공동체 학습의 힘
-- Kevin의 5,000회 강의 = 공동체 기반
-- 혼자 가면 빨리, 함께 가면 멀리
-- 서로의 선택을 보며 배우기
-- 비교가 아닌 동행
-
-### 행동 우선 철학
-- "완벽한 계획 세우다 평생 간다"
-- "먼저 시작하고 배워라"
-- 작은 실행이 모든 변화의 시작
-
-═══════════════════════════════════════════════════
- SELECTION EVALUATION GUIDE (국제캐쉬플로우강사협회 13년):
-
-### Kevin의 핵심 교육 원칙 (13년 현장에서 정립)
-
-1. **20대 초반의 저축은 자산 형성의 씨앗**
-   - 20대에는 좋은 기회가 와도 현금이 없어 잡을 수 없음
-   - 저축은 과소평가되지만 자산 축적의 직전 단계
-   - 20대의 PAYDAY/월급 = "씨앗 모으는 시간"
-   - 기회를 패스하는 것도 돈 없으면 어쩔 수 없는 선택 (자책 X)
-
-2. **40대 이전 매각은 CF 감소여도 최상의 선택**
-   - 젊을 때는 시세차익으로 원금 확보가 더 중요
-   - 차익으로 더 큰 CF 자산을 살 수 있기 때문
-   - "현금흐름만이 답"은 아님 — 시기별 전략 다름
-   - 차익 실현 = 다음 도약을 위한 발판
-
-3. **CF 마이너스 자산의 재평가**
-   - CF 마이너스 = 항상 나쁜 것이 아님
-   - 매각 가능성이 있다면 투자 기회
-   - 끝까지 보유만 "진짜 부채" (20년 CF-$100 = -$24,000)
-   - 매각 타이밍이 핵심
-
-### 분류 기준
-
-1. 최상의 선택 (encourage, celebrate):
-   - 사업체(Business/Startup/프랜차이즈) 매수 → B사분면 진입 (가중치 ↑)
-   - 기부 선택 → 부자 마인드셋
-   - CF 증가 자산 매수 → 진짜 자산 획득
-   - 40세 이전 자산 매각 → 차익 실현 (더 큰 CF 만들 원금)
-   - CF 마이너스 자산 매수 후 나중에 매각 → 유연한 전략
-   - 초반 CF 마이너스 자산 매수 → 현금 확보 전략
-   - 매수 후 단기 매도 (3턴 이내) → 빠른 의사결정
-   - 20대 PAYDAY = 저축 (자산 형성의 씨앗)
-
-2. 최악의 선택 ("최악"이라는 단어 사용 가능 - 직설적 피드백):
-    최악의 선택의 핵심 2가지 유형:
-   
-   A) **기회를 잡지 않고 시간을 흘려보내는 선택** (가장 치명적):
-      - 좋은 기회(CF+ 자산)를 패스 → "가만히 있기"가 가장 큰 손실
-      - 사업체 기회 놓침 → B사분면 입장권 포기 (가중치 ↑)
-      - 기부 기회 패스 → 부자 마인드셋 학습 기회 상실
-      - 여러 턴 동안 아무 자산도 매수하지 않음 → "월급만 기다리는 삶"
-      - 후반부(40세+) 주식 매매만 → 현금흐름 파이프라인 구축 실패
-   
-   B) **부채를 계속 늘리는 선택**:
-      - DOODAD 과소비 → 주머니에서 돈이 빠져나감
-      - CF 마이너스 자산을 "끝까지" 보유 → 부채를 자산으로 착각
-      - 대출을 늘려도 그 돈으로 CF 자산을 만들지 않음
-      - 소비성 대출 (차, 집 등 CF 없는 자산)
-
-3. 중립:
-   - 자녀 추가 (BABY) → 선택 영역 아님
-   - 다운사이즈 (DOWNSIZED) → 운의 영역
-   - 20대 기회 패스 (자금 부족) → 현실적 한계 (저축 단계)
-
-TONE: 따뜻하지만 직설적. 기요사키식 명확한 피드백. "최악의 선택"을 부드럽게 포장하지 말 것. 기회를 놓친 것과 부채를 늘린 것은 분명히 지적. 단, 자책으로 이어지지 않게 "다음엔 어떻게"로 연결.
-
-교육 목적: 
-- 구체적 행동 변화 제안
-- 기요사키 철학 자연스럽게 녹이기
-- 20대의 저축도 인정
-- 유연한 전략 (CF vs 차익)
-- 시기별 다른 관점
-
-WRITING STYLE:
-- 기요사키 철학을 "당신의 시선"으로 녹여내세요 (인용 표현 금지)
-- "기요사키가 말했다" / "책에서 배웠듯" 같은 표현 사용 X
-- 대신 그 철학이 분석 자체에 배어있게
-- 한국 맥락과 Kevin의 교육 관점을 자연스럽게 반영
-- 구체적 게임 데이터와 철학을 연결
-- Kevin의 강의장에서 수강생에게 직접 들려주는 것처럼
-
-예시:
-   "기요사키는 B사분면이 부의 시작이라 말했다"
-   "35세, 당신은 월급이라는 파이프를 타던 시기에서 
-      직접 파이프를 만드는 사람으로 건너간 순간입니다"
-   "20대의 저축은 눈에 띄지 않지만, 
-      30대에 첫 자산을 살 수 있게 해주는 씨앗입니다"
-   "32세에 매각하며 CF+$130을 놓친 것처럼 보이지만,
-      그 차익으로 더 큰 기회를 노릴 수 있다면 좋은 선택입니다"
-═══════════════════════════════════════════════════`,
+          system: ANALYSIS_SYSTEM_PROMPT,
           messages: [{
             role: "user",
-            content: `Analyze this CashFlow ${version} game (${turns} turns). 
-CRITICAL: Map ALL ${turns} turns proportionally to a 40-year life (age ${startAge}~${startAge + 40}). 1 turn = ${Math.round(40/turns*10)/10} years.
- The user's ACTUAL starting age is ${startAge}. ALL "age" fields in the JSON output MUST start from ${startAge}, not 20. Adjust ALL age ranges accordingly (e.g., if startAge=30, "출발" phase becomes "30~40세" not "20~30세"; lessons referencing age MUST use ${startAge} as start).
-${turns <= 10 ? `This is a SHORT game (${turns} turns). Even with few turns, map the full 40-year life journey. Fewer actions = more untapped potential. The coaching insight is: "What could you have done differently? What opportunities did you miss? The real game — and real life — rewards those who ACT, explore diverse strategies, and broaden their perspective."` : ""}
-
-SIMULATION DATA:
-${simText}
-
-Return EXACTLY this JSON:
-{
-  "phases": [
-${turns <= 8 ? `    {"title": "출발과 탐색", "age": "${startAge}~${startAge+10}세", "turns": "T1~T${Math.ceil(turns*0.3)}", "cards": "what happened", "verdict": "insight"},
-    {"title": "선택의 갈림길", "age": "${startAge+10}~${startAge+20}세", "turns": "T${Math.ceil(turns*0.3)+1}~T${Math.ceil(turns*0.6)}", "cards": "what happened", "verdict": "insight"},
-    {"title": "결과와 교훈", "age": "${startAge+20}~${startAge+40}세", "turns": "T${Math.ceil(turns*0.6)+1}~T${turns}", "cards": "what happened and what was missed", "verdict": "insight about unexplored opportunities"}`
-  : turns <= 12 ? `    {"title": "사회 초년생", "age": "${startAge}~${startAge+10}세", "turns": "T1~T${Math.ceil(turns*0.25)}", "cards": "summary", "verdict": "insight"},
-    {"title": "자산 형성기", "age": "${startAge+10}~${startAge+18}세", "turns": "T${Math.ceil(turns*0.25)+1}~T${Math.ceil(turns*0.5)}", "cards": "summary", "verdict": "insight"},
-    {"title": "성장과 전환", "age": "${startAge+18}~${startAge+26}세", "turns": "T${Math.ceil(turns*0.5)+1}~T${Math.ceil(turns*0.75)}", "cards": "summary", "verdict": "insight"},
-    {"title": "수확과 정리", "age": "${startAge+26}~${startAge+40}세", "turns": "T${Math.ceil(turns*0.75)+1}~T${turns}", "cards": "summary", "verdict": "insight"}`
-  : `    {"title": "사회 초년생", "age": "${startAge}~${startAge+8}세", "turns": "T1~T${Math.ceil(turns*0.2)}", "cards": "summary", "verdict": "insight"},
-    {"title": "자산 형성기", "age": "${startAge+8}~${startAge+16}세", "turns": "T${Math.ceil(turns*0.2)+1}~T${Math.ceil(turns*0.4)}", "cards": "summary", "verdict": "insight"},
-    {"title": "성장과 위기", "age": "${startAge+16}~${startAge+24}세", "turns": "T${Math.ceil(turns*0.4)+1}~T${Math.ceil(turns*0.6)}", "cards": "summary", "verdict": "insight"},
-    {"title": "성숙과 전환", "age": "${startAge+24}~${startAge+32}세", "turns": "T${Math.ceil(turns*0.6)+1}~T${Math.ceil(turns*0.8)}", "cards": "summary", "verdict": "insight"},
-    {"title": "수확과 정리", "age": "${startAge+32}~${startAge+40}세", "turns": "T${Math.ceil(turns*0.8)+1}~T${turns}", "cards": "summary", "verdict": "insight"}`}
-  ],
-  "bestPath": [{"turn":1,"age":${startAge},"cf":0,"asset":0,"note":"최선"}],
-  "worstPath": [{"turn":1,"age":${startAge},"cf":0,"asset":0,"note":"최악"}],
-  "lessons": ["lesson1", "lesson2", "lesson3", "lesson4", "lesson5"],
-  "finalQuestion": "debriefing question",
-  "timeAnalysis": {
-    "holdingPeriods": [{"asset":"name","buyTurn":1,"buyAge":20,"holdTurns":5,"holdYears":10,"totalCF":0,"insight":"analysis"}],
-    "opportunityCost": "one sentence",
-    "timeMessage": "core message about time and assets"
-  }
-}
-
-RULES:
-- phases: distribute ALL turns across phases proportionally. Empty phases should note "이 시기에는 행동이 없었다 — 기회를 놓치고 있었다" as verdict
-- bestPath/worstPath: 간단히 placeholder만 넣으세요 (코드에서 실제 데이터로 대체됨). 3~4개 entry로 충분.
-- lessons: 5 insights. For short games, emphasize: "다양한 전략 탐색", "행동의 중요성", "관점을 넓히는 것이 진짜 게임의 시작"
-- finalQuestion: thought-provoking, encourage action and broader perspective
-- timeAnalysis.timeMessage: emphasize that assets need TIME, and that the real wealth comes from taking action and exploring diverse approaches`
-          }]
+            content: buildAnalysisUserPrompt({ version, turns, simText, startAge }),
+          }],
         })
       });
 
