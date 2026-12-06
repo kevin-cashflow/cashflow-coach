@@ -41,3 +41,10 @@ test('13쪽 시나리오 — 실제 마지막 값이 자산 2채를 포함한 $1
   assert.equal(data.comparison.worst.at(-1), 5718);  // 하나도 안 샀다면 남는 현금
   assert.equal(data.comparison.actual.length, game.turnLog.length);
 });
+
+test('assets가 빠진 예전 저장본은 턴 로그 재생으로 자산을 되살린다', () => {
+  const noAssets = adaptGameToStorybook({ ...game, assets: [] });
+  assert.equal(noAssets.metrics.assetCount, 2);
+  assert.equal(noAssets.metrics.totalAsset, 155718);
+  assert.equal(noAssets.metrics.passiveIncome, 920);
+});
