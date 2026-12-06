@@ -1308,7 +1308,13 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
         import("./pdf/DebriefStorybookPDF"),
       ]);
 
-      const storybookData = adaptGameToStorybook(game);
+      // 단일 스토리형: 저장된 이야기를 PDF의 '코칭' 장으로 싣는다 (없으면 기존 값 유지)
+      const savedStory = game.debriefData?.story || game.debriefData?.feedback?.story || null;
+      const storybookData = adaptGameToStorybook({
+        ...game,
+        coaching: savedStory?.text ? { text: savedStory.text, label: "디브리핑" } : game.coaching,
+        financialLevel: savedStory?.level || game.financialLevel || null,
+      });
       await downloadStorybookPDF(storybookData, {
         coachingUrl: "https://cashflow-coach.vercel.app",
         nextGameUrl: "https://cashflow-coach.vercel.app",
