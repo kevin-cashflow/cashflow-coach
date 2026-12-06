@@ -2390,7 +2390,7 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
 /* ═══════════════════════════════════════════════════
    PlayMode 컴포넌트
 ═══════════════════════════════════════════════════ */
-function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewClickedSessions, isContestMode = false, authUser = null, isAdmin = false }) {
+function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewClickedSessions, reviewBlocked = false, isContestMode = false, authUser = null, isAdmin = false }) {
   const deck = DECKS[version];
   const [job, setJob] = useState(null);
   // 직업 선택 직후 재생되는 RPG 오프닝 컷신 (보드로 들어가기 전)
@@ -7084,6 +7084,25 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
               </button>
             </>
           )}
+
+          {/* 새 창이 막혔을 때 — 감사 문구 대신 직접 누를 수 있는 링크를 둔다 */}
+          {reviewBlocked && (
+            <div style={{ marginTop: 10, fontSize: 10.5, color: "#8C6412", lineHeight: 1.6 }}>
+              브라우저가 새 창을 막았어요. 아래 링크로 후기를 남겨 주세요.
+              <div style={{ marginTop: 6 }}>
+                <a
+                  href={REVIEW_FORM_URL}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    display: "inline-block", padding: "8px 14px", borderRadius: 999,
+                    background: "#B87A1420", border: "1px solid #B87A1455",
+                    color: "#8C6412", fontSize: 11, fontWeight: 800, textDecoration: "none",
+                  }}
+                >후기 폼 열기 →</a>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -7543,11 +7562,25 @@ export default function CoachingSimulator() {
   };
 
   // 후기 폼 열기 (게임당 한 번만)
+  //  ⚠️ noopener 를 옵션에 넣으면 window.open 이 항상 null 을 돌려줘 "열렸는지"를 알 수 없다.
+  //     그래서 창을 먼저 열고 opener 만 직접 끊는다. 그래야 막혔을 때 링크를 대신 보여 줄 수 있다.
   const REVIEW_FORM_URL = "https://naver.me/xCt79F9H";
+  const [reviewBlocked, setReviewBlocked] = useState(false);
   const openReviewForm = (sessionId) => {
-    if (typeof window !== "undefined") {
-      window.open(REVIEW_FORM_URL, "_blank", "noopener,noreferrer");
+    let opened = null;
+    try {
+      if (typeof window !== "undefined") {
+        opened = window.open(REVIEW_FORM_URL, "_blank");
+        if (opened) { try { opened.opener = null; } catch { /* ignore */ } }
+      }
+    } catch { /* ignore */ }
+
+    if (!opened) {
+      // 팝업이 막힌 경우 — "감사합니다"로 넘기지 않고, 직접 누를 수 있는 링크를 남긴다
+      setReviewBlocked(true);
+      return;
     }
+    setReviewBlocked(false);
     if (sessionId) {
       setReviewClickedSessions(prev => {
         const next = new Set(prev);
@@ -8237,6 +8270,7 @@ export default function CoachingSimulator() {
             isContestMode={isContestMode}
             onReviewPrompt={openReviewForm}
             reviewClickedSessions={reviewClickedSessions}
+            reviewBlocked={reviewBlocked}
             onSaveGame={async (gameData) => {
             try {
               // 🔑 한 플레이 세션 = 한 기록.
@@ -9486,6 +9520,28 @@ function repairTruncatedJson(text) {
   return out;
 }
 
+// 문자열 안에 그대로 들어온 줄바꿈·탭은 JSON에서 오류다 (모델이 자주 하는 실수)
+function escapeControlCharsInStrings(text) {
+  let out = "";
+  let inStr = false;
+  let esc = false;
+  for (const ch of String(text || "")) {
+    if (inStr) {
+      if (esc) { esc = false; out += ch; continue; }
+      if (ch === "\\") { esc = true; out += ch; continue; }
+      if (ch === '"') { inStr = false; out += ch; continue; }
+      if (ch === "\n") { out += "\\n"; continue; }
+      if (ch === "\r") { out += "\\r"; continue; }
+      if (ch === "\t") { out += "\\t"; continue; }
+      out += ch;
+      continue;
+    }
+    if (ch === '"') inStr = true;
+    out += ch;
+  }
+  return out;
+}
+
 function parseLooseJson(raw) {
   const text = String(raw || "").trim();
   if (!text) return null;
@@ -9510,10 +9566,14 @@ function parseLooseJson(raw) {
   }
 
   for (const base of variants) {
+    const repaired = repairTruncatedJson(base);
     const attempts = [
       base,
       base.replace(/,\s*]/g, "]").replace(/,\s*}/g, "}"),
-      repairTruncatedJson(base),
+      repaired,
+      escapeControlCharsInStrings(base),
+      escapeControlCharsInStrings(base).replace(/,\s*]/g, "]").replace(/,\s*}/g, "}"),
+      repaired ? escapeControlCharsInStrings(repaired) : null,
     ];
     for (const candidate of attempts) {
       if (!candidate) continue;
