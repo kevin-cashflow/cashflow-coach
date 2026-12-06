@@ -17,10 +17,10 @@
  *    돌아오면 진행 중/완료 상태가 그대로 이어진다.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import DebriefUnlockModal from "./DebriefUnlockModal";
 import { Doodle } from "./Drawings";
-import { useDebriefJob, startDebriefJob, clearDebriefJob } from "@/lib/debriefJobs";
+import { useDebriefJob, startDebriefJob, clearDebriefJob, retryDebriefJob, setDebriefJobPhase } from "@/lib/debriefJobs";
 import { expandMoneyAbbreviations } from "@/lib/moneyFormat";
 import { WealthLevelSection } from "./WealthLevelSection";
 
@@ -116,6 +116,31 @@ export default function UnifiedDebrief({
   const [error, setError] = useState("");
   const [now, setNow] = useState(0);
 
+  // 이 화면이 지금 어느 게임의 디브리핑을 보여 주고 있는지 앱 전체에 알린다.
+  //  완료 알림 창이 "이미 보고 있는 중"인지 판단하는 데 쓴다.
+  useEffect(() => {
+    if (typeof window === "undefined" || !gameKey) return;
+    window.__cf_debrief_view_key__ = gameKey;
+    return () => {
+      if (window.__cf_debrief_view_key__ === gameKey) {
+        window.__cf_debrief_view_key__ = null;
+      }
+    };
+  }, [gameKey]);
+
+  // 화면이 사라졌다 다시 붙었을 때, 이미 끝난 작업의 결과가 아직 저장되지 않았다면
+  // 한 번만 저장을 다시 시도한다. (뒤로 가기·탭 전환으로 저장 콜백이 유실된 경우 대비)
+  const recoveredRef = useRef(null);
+  useEffect(() => {
+    if (!jobStory?.text || !gameKey) return;
+    if (storedStory?.text || saved?.text) return;
+    if (recoveredRef.current === gameKey) return;
+    recoveredRef.current = gameKey;
+    try { onStorySaved?.(jobStory); } catch (e) {
+      console.warn("[UnifiedDebrief] 완료본 복구 저장 실패:", e?.message);
+    }
+  }, [jobStory, gameKey, storedStory, saved, onStorySaved]);
+
   // 진행 시간 — 화면에 "몇 초째"를 보여 주기만 한다 (상태 변경은 타이머 콜백에서만)
   useEffect(() => {
     if (!running) return;
@@ -126,6 +151,7 @@ export default function UnifiedDebrief({
     ? Math.max(0, Math.round((now - job.startedAt) / 1000))
     : (running && job?.startedAt ? 0 : 0);
   const errorText = error || (job?.status === "error" ? (job?.error || "") : "");
+  const canRetry = job?.status === "error" && !!job?.errorRetryable;
 
   const begin = () => {
     if (!gameKey || running) return;
@@ -133,12 +159,23 @@ export default function UnifiedDebrief({
     clearDebriefJob(gameKey);
     setNow(Date.now());
     const p = startDebriefJob(gameKey, async () => {
-      const result = await generate();
+      // 화면이 사라진 뒤에도 계속 돌아야 하므로, 이 함수는 컴포넌트 상태가 아니라
+      // 모듈 레지스트리(debriefJobs)가 붙들고 실행한다.
+      const result = await generate({ onPhase: (phase) => setDebriefJobPhase(gameKey, phase) });
       setSaved(result);
       try { onStorySaved?.(result); } catch (e) { console.warn("[UnifiedDebrief] 저장 실패:", e?.message); }
       return result;
     });
     p.catch((e) => setError(e?.message || "디브리핑을 쓰지 못했습니다."));
+  };
+
+  // 실패한 작업을 사용자가 직접 다시 시도
+  const retry = () => {
+    if (!gameKey) return;
+    setError("");
+    setNow(Date.now());
+    const p = retryDebriefJob(gameKey, { auto: false });
+    p?.catch?.(() => {});
   };
 
   // ─── 결과가 있을 때 ───
@@ -214,7 +251,8 @@ export default function UnifiedDebrief({
           {step.text} · {elapsed}초
         </div>
         <div style={{ fontSize: 10.5, color: "var(--text-3)", lineHeight: 1.7 }}>
-          보통 2~4분 걸립니다. 화면을 닫아도 계속 진행되고, 돌아오면 이어서 보입니다.
+          {job?.phase ? `${job.phase} · ` : ""}보통 2~4분 걸립니다.<br />
+          화면을 닫거나 후기를 쓰러 가도 계속 진행되고, 돌아오면 결과로 안내합니다.
         </div>
       </div>
     );
@@ -243,6 +281,17 @@ export default function UnifiedDebrief({
           color: "#B4574A", fontSize: 11, lineHeight: 1.55, textAlign: "left",
         }}>
           {errorText}
+          {canRetry && (
+            <button
+              type="button"
+              onClick={retry}
+              style={{
+                display: "block", marginTop: 8, padding: "7px 12px", borderRadius: 8,
+                border: "1px solid #B4574A60", background: "#AD34270F",
+                color: "#B4574A", fontSize: 11, fontWeight: 800, cursor: "pointer",
+              }}
+            >끊긴 곳부터 다시 시도</button>
+          )}
         </div>
       )}
 

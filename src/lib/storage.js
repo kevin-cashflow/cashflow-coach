@@ -238,7 +238,7 @@ function gameFromRow(row) {
     // DB의 debrief 컬럼에는 debriefData 구조가 들어 있다 → 화면이 쓰는 이름으로도 노출
     debriefData:
       row.debrief && typeof row.debrief === "object" &&
-      (row.debrief.analysis || row.debrief.feedback)
+      (row.debrief.story || row.debrief.analysis || row.debrief.feedback)
         ? row.debrief
         : undefined,
     playerId: row.player_id,

@@ -17,7 +17,7 @@ import TierUpModal from "./TierUpModal";
 import { calculateTier, checkTierUp, getTierByCount } from "@/lib/tier";
 import { stockMetaFromText, storyOnlyText } from "@/lib/cardMeta";
 import { expandMoneyAbbreviations } from "@/lib/moneyFormat";
-import { startDebriefJob, useDebriefJob, subscribeDebriefJobs, listDebriefJobs, clearDebriefJob } from "@/lib/debriefJobs";
+import { startDebriefJob, useDebriefJob, subscribeDebriefJobs, listDebriefJobs, clearDebriefJob, retryDebriefJob, markJobNotified } from "@/lib/debriefJobs";
 import AppErrorBoundary from "./AppErrorBoundary";
 import { DEBRIEF_START_AGE } from "@/lib/debriefAge";
 import { analyzeGameStory, buildStoryFactsText } from "@/lib/debriefStory";
@@ -3915,6 +3915,16 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     window.__cf_play_job__ = job || null;
     return () => { window.__cf_play_job__ = null; };
   }, [job]);
+
+  // 완료 안내 창의 '확인'이 "이 게임은 지금 플레이 화면에 있으니 그 자리로"를
+  //  판단할 수 있게, 저장된 게임 키를 앱 전체에 알린다. (2026-12-07)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    window.__cf_play_saved_key__ = savedGameKey || null;
+    return () => {
+      if (window.__cf_play_saved_key__ === savedGameKey) window.__cf_play_saved_key__ = null;
+    };
+  }, [savedGameKey]);
 
   // 게임 상태 변경 시 자동 저장 (turnLog 변경을 트리거로)
   useEffect(() => {
@@ -7950,18 +7960,23 @@ export default function CoachingSimulator() {
          세션 유지가 불안정해서 1~2시간 진행한 게임이 사라지는 경우가 있음 */}
       <InAppBrowserWarning />
 
-      {/* ═══ 디브리핑 분석 완료 알림 (다른 화면에 있어도 보임) ═══ */}
-      <DebriefJobBanner
-        onOpen={() => {
-          // 플레이 화면이 살아 있으면 그 자리에서 결과로 이동,
-          // 아니면(다른 탭에 다녀와 게임 화면이 닫힌 경우) 프로필의 저장된 게임에서 보게 한다
-          const livePlay = typeof window !== "undefined" && !!window.__cf_play_job__;
-          if (livePlay) {
+      {/* ═══ 디브리핑 완료 안내 창 (어느 화면에 있어도 뜨고, 확인하면 결과로 이동) ═══ */}
+      <DebriefReadyModal
+        onOpen={(key) => {
+          // ① 지금 플레이 화면의 그 게임이면 → 그 자리에서 결과로 스크롤
+          if (typeof window !== "undefined" && window.__cf_play_saved_key__ && window.__cf_play_saved_key__ === key) {
             setAppMode("play");
-            setTimeout(scrollToDebrief, 150);
-          } else {
-            setAppMode("profile");
+            setTimeout(scrollToDebrief, 160);
+            return;
           }
+          // ② 아니면(설문·다른 탭에 다녀와 게임 화면이 닫힌 경우) → 프로필의 저장된 게임에서 연다
+          setAppMode("profile");
+          // ProfileTab이 마운트된 뒤 그 게임의 디브리핑을 바로 열어 준다
+          setTimeout(() => {
+            try {
+              window.dispatchEvent(new CustomEvent("cf:open-debrief", { detail: { key } }));
+            } catch { /* ignore */ }
+          }, 220);
         }}
       />
 
@@ -9378,11 +9393,24 @@ export const computeBestWorstPaths = (turnLogData, totalTurns, startAge = DEBRIE
 // 🛡️ /api/feedback 인증 헬퍼 — 로그인한 Supabase 사용자만 AI 피드백을 호출할 수 있습니다.
 //   (무인증 크레딧 소진 경로 차단: 게스트/비로그인 세션이면 호출 전에 막고 안내)
 // ═══════════════════════════════════════════════════
-async function getFeedbackAuthHeaders() {
+async function getFeedbackAuthHeaders({ forceRefresh = false } = {}) {
   let token = null;
   try {
     const { data } = await supabase.auth.getSession();
-    token = data?.session?.access_token || null;
+    const session = data?.session || null;
+    token = session?.access_token || null;
+
+    // 2026-12-07: 세션이 없거나 만료가 1분 안쪽이면 먼저 갱신한다.
+    //   오래 켜 둔 탭(긴 게임·설명회장)에서 만료된 토큰을 그대로 보내 401이 나고,
+    //   사용자에게는 "로그인이 필요합니다"만 보이던 문제를 막는다.
+    const expiresAt = Number(session?.expires_at || 0) * 1000;
+    const expiringSoon = expiresAt > 0 && expiresAt - Date.now() < 60 * 1000;
+    if (forceRefresh || !token || expiringSoon) {
+      const { data: refreshed, error: refreshError } = await supabase.auth.refreshSession();
+      if (!refreshError && refreshed?.session?.access_token) {
+        token = refreshed.session.access_token;
+      }
+    }
   } catch (e) {
     console.warn("[feedbackAuth] 세션 조회 실패:", e?.message);
   }
@@ -9419,24 +9447,60 @@ export function feedbackAuthError(status) {
 async function postFeedback({ provider, model, maxTokens, system, messages, timeoutMs = 60000, json = false }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  const send = async (headers) => fetch("/api/feedback", {
+    method: "POST",
+    headers,
+    signal: controller.signal,
+    body: JSON.stringify({ provider, model, max_tokens: maxTokens, system, messages, ...(json ? { json: true } : {}) }),
+  });
+
   try {
-    const response = await fetch("/api/feedback", {
-      method: "POST",
-      headers: await getFeedbackAuthHeaders(),
-      signal: controller.signal,
-      body: JSON.stringify({ provider, model, max_tokens: maxTokens, system, messages, ...(json ? { json: true } : {}) }),
-    });
+    let response = await send(await getFeedbackAuthHeaders());
+
+    // 401은 대부분 "오래된 토큰"이다. 세션을 새로 받아 한 번만 다시 보낸다.
+    if (response.status === 401) {
+      try {
+        response = await send(await getFeedbackAuthHeaders({ forceRefresh: true }));
+      } catch (e) {
+        console.warn("[postFeedback] 토큰 갱신 후 재요청 실패:", e?.message);
+      }
+    }
+
     let data = null;
     try { data = await response.json(); } catch { data = null; }
     return { ok: response.ok, status: response.status, data };
+  } catch (e) {
+    // 시간 초과(AbortController)와 네트워크 끊김은 "다시 해 볼 수 있는 실패"로 구분한다.
+    //   화면·레지스트리가 이 표시를 보고 자동 재시도 여부를 정한다.
+    const aborted = e?.name === "AbortError";
+    const err = new Error(
+      aborted
+        ? `AI 응답이 ${Math.round(timeoutMs / 1000)}초 안에 오지 않았습니다. 잠시 뒤 다시 시도해 주세요.`
+        : "AI 서버와 연결이 끊겼습니다. 네트워크를 확인한 뒤 다시 시도해 주세요."
+    );
+    err.code = aborted ? "TIMEOUT" : "NETWORK";
+    err.status = 0;
+    err.retryable = true;
+    err.cause = e;
+    throw err;
   } finally {
     clearTimeout(timer);
   }
 }
 
 function textFromFeedbackResponse(data) {
-  if (!data || !Array.isArray(data.content)) return "";
-  return data.content.filter(c => c && c.type === "text").map(c => c.text).join("");
+  if (!data) return "";
+  if (Array.isArray(data.content)) {
+    return data.content.filter(c => c && c.type === "text").map(c => c.text || "").join("");
+  }
+  // 2026-12-07: 제공자가 모양을 조금 다르게 돌려 줘도 본문을 살린다
+  //  ("AI 응답 파싱 실패 (170자)"처럼 멀쩡한 응답을 버리지 않게)
+  if (typeof data.content === "string") return data.content;
+  if (typeof data.text === "string") return data.text;
+  const choiceText = data?.choices?.[0]?.message?.content;
+  if (typeof choiceText === "string") return choiceText;
+  return "";
 }
 
 function markOpenAiMissing(status, data) {
@@ -9862,52 +9926,137 @@ function scrollToDebrief() {
 }
 
 // ═══════════════════════════════════════════════════
-// 🔔 DebriefJobBanner: 분석이 끝나면 어느 화면에서든 알려 준다
+// 🔔 DebriefReadyModal: 디브리핑이 완성되면 어느 화면에서든 "안내 창"으로 알린다
+//
+//  2026-12-07 케빈 님 지시 —
+//   "디브리핑 시켜놓고 설문을 하고 있어도 되나? 그 창에서 나오더라도 디브리핑은
+//    계속 돌아가면 좋겠고, 설문하고 돌아왔을 때 디브리핑이 나왔다는 창이 뜨게 하고
+//    확인 누르면 디브리핑으로."
+//
+//  - 예전의 하단 작은 배너를 대신하는 분명한 모달이다.
+//  - 이미 그 디브리핑을 화면에서 보고 있으면 조용히 완료 처리한다(중복 알림 없음).
+//  - 탭이 재워져 끊긴 작업은 화면으로 돌아왔을 때 한 번만 자동으로 다시 돌린다.
 // ═══════════════════════════════════════════════════
-function DebriefJobBanner({ onOpen }) {
+function isDebriefOnScreen(key) {
+  if (typeof window === "undefined" || typeof document === "undefined") return false;
+  if (!key || window.__cf_debrief_view_key__ !== key) return false;
+  const el = document.getElementById("cf-debrief");
+  // 플레이 화면의 인라인 디브리핑이 화면 안에 보이면 → 이미 보고 있는 중
+  if (!el) return true; // 프로필 모달 등 요소가 없는 화면에서 열려 있는 경우
+  const r = el.getBoundingClientRect();
+  const vh = window.innerHeight || 0;
+  return r.bottom > 0 && r.top < vh;
+}
+
+function DebriefReadyModal({ onOpen }) {
   const [, tick] = useState(0);
   const [dismissed, setDismissed] = useState({});
+  const notifiedRef = useRef({});
 
   useEffect(() => subscribeDebriefJobs(() => tick(v => v + 1)), []);
 
+  // ── 탭 복귀 시: 설문 창에 다녀오는 사이 끊긴 작업을 한 번만 다시 돌린다 ──
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const maybeRetry = () => {
+      if (document.visibilityState !== "visible") return;
+      const failed = listDebriefJobs()
+        .filter(j => j.status === "error" && j.errorRetryable && (j.autoRetried || 0) < (j.autoRetry ?? 1))
+        // 30분 안에 시작한 작업만 (오래된 실패로 요금을 쓰지 않는다)
+        .filter(j => Date.now() - (j.startedAt || 0) < 30 * 60 * 1000);
+      for (const j of failed) {
+        console.warn(`[DebriefReadyModal] 끊긴 디브리핑을 다시 시작: ${j.key}`);
+        try { retryDebriefJob(j.key, { auto: true }); } catch { /* ignore */ }
+      }
+    };
+    const onVisibility = () => maybeRetry();
+    document.addEventListener("visibilitychange", onVisibility);
+    const iv = setTimeout(maybeRetry, 1200); // 이미 돌아와 있는 상태로 마운트된 경우
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      clearTimeout(iv);
+    };
+  }, []);
+
   const finished = listDebriefJobs()
-    .filter(j => j.status === "done" && j.finishedAt && !dismissed[j.key])
-    // 10분 지난 알림은 띄우지 않는다
-    .filter(j => Date.now() - j.finishedAt < 10 * 60 * 1000);
+    .filter(j => j.status === "done" && j.analysis?.text && j.finishedAt)
+    .filter(j => !dismissed[j.key] && !j.notified)
+    // 30분 지난 알림은 띄우지 않는다
+    .filter(j => Date.now() - j.finishedAt < 30 * 60 * 1000);
 
   if (finished.length === 0) return null;
   const job = finished[finished.length - 1];
 
+  // 이미 그 디브리핑을 보고 있으면 알림을 띄우지 않고 완료 처리만 한다
+  if (isDebriefOnScreen(job.key)) {
+    if (!notifiedRef.current[job.key]) {
+      notifiedRef.current[job.key] = true;
+      markJobNotified(job.key);
+    }
+    return null;
+  }
+
+  const dismiss = () => {
+    markJobNotified(job.key);
+    setDismissed(d => ({ ...d, [job.key]: true }));
+  };
+
   return (
-    <div style={{
-      position: "fixed", left: 12, right: 12, bottom: 16, zIndex: 9500,
-      maxWidth: 520, margin: "0 auto",
-      padding: "12px 14px", borderRadius: 14,
-      background: "linear-gradient(135deg, #2E7D63, #3A6EA5)", color: "#fff",
-      boxShadow: "0 14px 30px -12px rgba(0,0,0,0.45)",
-      display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap",
-    }}>
-      <div style={{ flex: "1 1 160px", fontSize: 12, fontWeight: 800, lineHeight: 1.5 }}>
-         디브리핑 분석이 완료됐어요!
-        <div style={{ fontSize: 10, fontWeight: 500, opacity: 0.85, marginTop: 2 }}>
-          결과를 바로 볼 수 있습니다
+    <div
+      style={{
+        position: "fixed", inset: 0, zIndex: 9800,
+        background: "rgba(34,28,18,0.55)",
+        display: "flex", alignItems: "center", justifyContent: "center",
+        padding: 18,
+      }}
+      onClick={(e) => { if (e.target === e.currentTarget) dismiss(); }}
+    >
+      <div style={{
+        width: "100%", maxWidth: 420,
+        borderRadius: 20, padding: "22px 20px 18px",
+        background: "linear-gradient(165deg, #FFFDF7 0%, #F6F1E2 100%)",
+        border: "1px solid #E6DDC8",
+        boxShadow: "0 24px 60px rgba(40,32,16,0.32)",
+        textAlign: "center",
+      }}>
+        <div style={{ fontSize: 30, marginBottom: 6 }} role="img" aria-label="디브리핑 완료">📖</div>
+        <div style={{ fontSize: 17, fontWeight: 900, color: "#2E2A22", letterSpacing: -0.3, marginBottom: 8 }}>
+          디브리핑이 나왔습니다
+        </div>
+        <div style={{ fontSize: 12, color: "#5B5446", lineHeight: 1.75, marginBottom: 16 }}>
+          쓰는 동안 화면에 없었어도 이야기는 끝까지 썼습니다.<br />
+          <b>확인</b>을 누르면 디브리핑 결과로 바로 이동합니다.
+        </div>
+        <div style={{
+          fontSize: 10.5, color: "#8A8272", lineHeight: 1.6,
+          background: "#8C641208", border: "1px solid #8C641228",
+          borderRadius: 10, padding: "8px 10px", marginBottom: 14,
+        }}>
+          한 번 쓴 이야기는 프로필 → 저장된 게임 · 디브리핑에 저장되어<br />
+          언제든 다시 보고 PDF로 내려받을 수 있습니다.
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button
+            type="button"
+            onClick={dismiss}
+            style={{
+              flex: 1, padding: "12px 0", borderRadius: 12,
+              border: "1px solid #DCD2BC", background: "transparent",
+              color: "#7A7364", fontSize: 12.5, fontWeight: 700, cursor: "pointer",
+            }}
+          >나중에</button>
+          <button
+            type="button"
+            onClick={() => { markJobNotified(job.key); setDismissed(d => ({ ...d, [job.key]: true })); onOpen?.(job.key); }}
+            style={{
+              flex: 2, padding: "12px 0", borderRadius: 12, border: "none",
+              background: "linear-gradient(135deg, #2E6F5E, #3F8C75)",
+              color: "#fff", fontSize: 13, fontWeight: 900, cursor: "pointer",
+              boxShadow: "0 8px 20px rgba(46,111,94,0.24)",
+            }}
+          >확인 — 디브리핑 보기</button>
         </div>
       </div>
-      <button
-        onClick={() => { setDismissed(d => ({ ...d, [job.key]: true })); onOpen?.(job.key); }}
-        style={{
-          padding: "8px 14px", borderRadius: 999, border: "none",
-          background: "#fff", color: "#2E7D63", fontSize: 11.5, fontWeight: 900, cursor: "pointer",
-        }}
-      >결과 보기 →</button>
-      <button
-        onClick={() => setDismissed(d => ({ ...d, [job.key]: true }))}
-        aria-label="닫기"
-        style={{
-          padding: "8px 10px", borderRadius: 999, border: "1px solid #ffffff55",
-          background: "transparent", color: "#fff", fontSize: 11, fontWeight: 700, cursor: "pointer",
-        }}
-      >닫기</button>
     </div>
   );
 }
@@ -9954,7 +10103,7 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
   }, [gameKey]);
 
   // 이야기 만들기 — 실제 LLM 호출은 모듈 함수가 맡는다 (화면을 떠나도 계속)
-  const generateStory = async () => {
+  const generateStory = async ({ onPhase = null } = {}) => {
     const log = Array.isArray(turnLog) && turnLog.length > 0 ? turnLog : null;
     const rows = (Array.isArray(results) && results.length > 0)
       ? results
@@ -9974,15 +10123,31 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       results: rows, turnLog: log,
       gameSnapshot,
       startAge: DEBRIEF_START_AGE,
+      onPhase,
     });
     return story;
   };
 
   // 결과를 이 기기·계정에 저장한다 (다시 열면 재호출 없이 그대로 보인다)
+  //  2026-12-07: 저장을 세 겹으로 보강한다.
+  //   ① localStorage(기기) ② window.storage(계정) ③ IndexedDB(debrief-永 박제)
+  //   화면이 이미 사라진 뒤(백그라운드 완료)에도 똑같이 돈다.
   const saveStory = async (story) => {
     setStoredStory(story);
     try { onAnalysisSaved?.(); } catch { /* ignore */ }
     if (!gameKey || typeof window === "undefined") return;
+
+    // ③ IndexedDB 박제는 게임 행과 무관하게 남으므로 먼저 남겨 둔다
+    try {
+      const { saveEternalDebrief } = await import("./eternalStorage");
+      await saveEternalDebrief(gameKey, "story", story.text, {
+        version, turns, job: gameSnapshot?.job || null,
+        dateTime: new Date().toISOString(),
+      });
+    } catch (e) {
+      console.warn("[InlineDebrief] IndexedDB 박제 실패 (무시):", e?.message);
+    }
+
     try {
       const existing = await window.storage?.get(gameKey);
       let payload = null;
@@ -9994,8 +10159,8 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       payload.debriefData = {
         ...dd,
         story,
-        analysis: null,           // 예전 '총평'은 더 이상 쓰지 않는다
-        analysisAt: null,
+        analysis: dd.analysis || null,           // 예전 '총평'은 더 이상 쓰지 않는다
+        analysisAt: dd.analysisAt || null,
         feedback: {
           ...(dd.feedback || {}),
           story: { text: story.text, generatedAt: story.generatedAt },
@@ -10004,7 +10169,25 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
       const str = JSON.stringify(payload);
       try { localStorage.setItem(gameKey, str); } catch { /* ignore */ }
       try { localStorage.setItem(`debrief-永:${gameKey}:story`, JSON.stringify({ gameKey, tier: "story", text: story.text, generatedAt: story.generatedAt })); } catch { /* ignore */ }
-      await window.storage?.set(gameKey, str);
+
+      // ② 계정(서버) 저장 — 한 번 실패하면 잠시 뒤 한 번 더 시도한다
+      let saved = null;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          saved = await window.storage?.set(gameKey, str);
+          if (saved && !saved._localOnly) break;
+        } catch (e) {
+          if (attempt === 1) console.warn("[InlineDebrief] 계정 저장 실패 (기기에는 저장됨):", e?.message);
+        }
+        if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
+      }
+      if (saved?._localOnly) {
+        console.warn("[InlineDebrief] 계정 동기화 보류 — 기기 저장본으로 먼저 보입니다");
+        // 프로필 화면이 목록을 다시 읽도록 알린다 (기기 저장본이 보이게)
+        try { window.dispatchEvent(new CustomEvent("cf:debrief-saved", { detail: { key: gameKey, localOnly: true } })); } catch { /* ignore */ }
+      } else {
+        try { window.dispatchEvent(new CustomEvent("cf:debrief-saved", { detail: { key: gameKey } })); } catch { /* ignore */ }
+      }
     } catch (e) {
       console.warn("[InlineDebrief] 이야기 저장 실패 (화면 표시는 계속):", e?.message);
     }
@@ -11343,7 +11526,10 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
 export async function generateUnifiedDebrief({
   version, turns, simText, results = null, turnLog = null,
   gameSnapshot = null, analysis = null, startAge = DEBRIEF_START_AGE,
+  onPhase = null,
 }) {
+  const phase = (label) => { try { onPhase?.(label); } catch { /* ignore */ } };
+  phase("게임 기록을 읽고 있습니다");
   const plan = buildStoryPipeline(PIPELINE_MODELS);
 
   // 저장본의 turns는 turnLog.length라 보조 행위가 섞이면 한 턴 더 세진다.
@@ -11397,6 +11583,7 @@ export async function generateUnifiedDebrief({
   // ── ③ 1단계: GPT 분석 (실패해도 2단계 단독으로 계속) ──
   let gptAnalysis = "";
   if (openAiConfigured) {
+    phase("게임 기록을 정리하고 있습니다");
     try {
       const analyzed = await postFeedback({
         provider: plan.stage1.provider,
@@ -11448,12 +11635,25 @@ export async function generateUnifiedDebrief({
     });
   };
 
+  // 2026-12-07: 시간 초과·네트워크 끊김으로 던져진 오류를 "실패 결과"로 바꿔,
+  //   폴백(Sonnet) 판단을 이어 갈 수 있게 한다. 예전에는 aborted가 그대로 던져져
+  //   영문 오류("signal is aborted without reason")가 화면에 뜨고 끝났다.
+  const callWriterSafe = async (model, part, previousTail) => {
+    try {
+      return await callWriter(model, part, previousTail);
+    } catch (e) {
+      if (e?.code === "AUTH_REQUIRED") throw e;
+      return { ok: false, status: 0, data: null, error: e, aborted: true };
+    }
+  };
+
   const parts = [];
   for (const part of [1, 2]) {
     const previousTail = parts.length
       ? parts[parts.length - 1].slice(-1200)
       : "";
-    let result = await callWriter(plan.stage2.model, part, previousTail);
+    phase(part === 1 ? "이야기 앞부분을 쓰고 있습니다" : "이야기 뒷부분을 쓰고 있습니다");
+    let result = await callWriterSafe(plan.stage2.model, part, previousTail);
     let text = result.ok ? textFromFeedbackResponse(result.data).trim() : "";
     if (result.ok && !text) {
       console.warn(`[unifiedDebrief] ${part}/2 빈 응답 (stop=${result?.data?.stop_reason || "?"}) → Sonnet으로 다시`);
@@ -11461,15 +11661,26 @@ export async function generateUnifiedDebrief({
     if (!result.ok || !text) {
       if (!result.ok && result.status === 401) throw feedbackAuthError(result.status);
       console.warn(`[unifiedDebrief] ${part}/2 ${plan.stage2.model} 실패(status=${result.status}) → ${plan.fallbackWriter.model}`);
-      result = await callWriter(plan.fallbackWriter.model, part, previousTail);
+      result = await callWriterSafe(plan.fallbackWriter.model, part, previousTail);
       if (!result.ok) {
-        throw feedbackAuthError(result.status)
-          || new Error(result?.data?.error?.message || `디브리핑 API 오류 (${result.status})`);
+        const authErr = feedbackAuthError(result.status);
+        if (authErr) throw authErr;
+        const timeoutErr = new Error(
+          result.aborted
+            ? "AI 응답이 제때 오지 않아 이야기를 끝내지 못했습니다. 잠시 뒤 다시 시도해 주세요."
+            : (result?.data?.error?.message || `디브리핑 API 오류 (${result.status})`)
+        );
+        if (result.aborted) { timeoutErr.retryable = true; timeoutErr.code = "TIMEOUT"; }
+        timeoutErr.status = result.status;
+        throw timeoutErr;
       }
       text = textFromFeedbackResponse(result.data).trim();
     }
     if (!text) {
-      throw new Error(`이야기 ${part}/2가 비어 있습니다. 다시 시도해 주세요.`);
+      const emptyErr = new Error(`이야기 ${part}/2가 비어 있습니다. 다시 시도해 주세요.`);
+      emptyErr.retryable = true;
+      emptyErr.code = "EMPTY_OUTPUT";
+      throw emptyErr;
     }
     parts.push(text);
   }

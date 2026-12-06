@@ -525,10 +525,27 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
               const localDebrief = local?.debriefData;
               if (!localDebrief) continue;
               const existing = gameMap.get(k);
+              const localStory = localDebrief?.story || localDebrief?.feedback?.story || null;
+              const serverStory = existing?.debriefData?.story || existing?.debriefData?.feedback?.story || null;
               const hasServerDebrief = !!(existing?.debriefData?.analysis ||
                 existing?.debriefData?.feedback?.free ||
                 existing?.debriefData?.feedback?.premium);
-              if (!hasServerDebrief) {
+
+              // 2026-12-07: 이야기(story)는 서버본 판단에 빠져 있었다.
+              //  예전 3티어 시절 무료 요약만 서버에 있는 게임은, 기기에 새로 쓴
+              //  이야기가 있어도 서버본이 이겨서 프로필에서 디브리핑이 사라졌다.
+              //  → 이야기는 "더 새것"을 고른다.
+              if (localStory && (!serverStory ||
+                String(localStory.generatedAt || "") > String(serverStory.generatedAt || ""))) {
+                gameMap.set(k, {
+                  ...existing,
+                  debriefData: {
+                    ...(existing?.debriefData || {}),
+                    ...localDebrief,
+                    story: localStory,
+                  },
+                });
+              } else if (!hasServerDebrief && !serverStory) {
                 gameMap.set(k, { ...existing, debriefData: localDebrief });
               } else if (localDebrief.analysis && !existing.debriefData?.analysis) {
                 gameMap.set(k, {
@@ -1042,9 +1059,25 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
             const r = await window.storage.get(debriefModal.game.key);
             if (r?.value) {
               const updated = JSON.parse(r.value);
+              const dd = updated?.debriefData || {};
+              // 2026-12-07: 단일 스토리형 — 이야기(story)도 복귀 시 확인한다
+              const savedStory = dd.story || dd.feedback?.story || null;
               const savedFeedback = updated?.debriefData?.feedback?.[debriefModal.tier]
                 || updated?.debriefDataExtended?.[debriefModal.tier];
-              if (savedFeedback?.text && isMountedRef.current) {
+              if (savedStory?.text && isMountedRef.current) {
+                console.log("[MyHistoryTab] 백그라운드에서 완성된 이야기 발견");
+                safeSetDebriefModal(prev => prev ? {
+                  ...prev,
+                  story: savedStory,
+                  loading: false,
+                  error: null,
+                } : null);
+                safeSetGames(prev => prev.map(g =>
+                  g.key === debriefModal.game.key
+                    ? { ...g, ...updated, key: g.key, debriefData: dd }
+                    : g
+                ));
+              } else if (savedFeedback?.text && isMountedRef.current) {
                 // 백그라운드에서 저장된 결과 발견 → 모달 업데이트
                 console.log("[MyHistoryTab] 백그라운드 저장 결과 발견");
                 safeSetDebriefModal(prev => prev ? {
@@ -1308,6 +1341,54 @@ export default function MyHistoryTab({ authUser, embedded = false }) {
       });
     }
   };
+
+  // ── 다른 화면에서 완성된 디브리핑을 "확인"으로열기 / 목록 갱신 (2026-12-07) ──
+  //   ① cf:open-debrief  : 완료 안내 창의 확인 → 이 게임의 디브리핑을 바로 연다
+  //   ② cf:debrief-saved : 백그라운드에서 이야기가 저장됨 → 목록을 다시 읽어
+  //                        버튼이 '다시 보기'로 바뀌게 한다
+  useEffect(() => {
+    const openFromKey = (key) => {
+      if (!key) return;
+      const found = (games || []).find(g => g.key === key)
+        || (() => {
+          // 아직 목록에 없으면(목록 로딩 중·다른 기기 저장) localStorage에서 바로 읽는다
+          try {
+            const raw = typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
+            if (!raw) return null;
+            return { key, ...JSON.parse(raw) };
+          } catch { return null; }
+        })();
+      if (found) {
+        handleDebrief(found);
+      } else {
+        // 게임 행을 아직 못 찾았으면 목록을 새로 읽고, 그 뒤에 다시 시도한다
+        loadGames();
+        setTimeout(() => {
+          try {
+            const raw = typeof localStorage !== "undefined" ? localStorage.getItem(key) : null;
+            if (raw) handleDebrief({ key, ...JSON.parse(raw) });
+          } catch { /* ignore */ }
+        }, 1200);
+      }
+    };
+
+    let reloadTimer = null;
+    const onSaved = () => {
+      clearTimeout(reloadTimer);
+      reloadTimer = setTimeout(() => { try { loadGames(); } catch { /* ignore */ } }, 400);
+    };
+    const onOpen = (e) => openFromKey(e?.detail?.key);
+
+    window.addEventListener("cf:open-debrief", onOpen);
+    window.addEventListener("cf:debrief-saved", onSaved);
+    return () => {
+      window.removeEventListener("cf:open-debrief", onOpen);
+      window.removeEventListener("cf:debrief-saved", onSaved);
+      clearTimeout(reloadTimer);
+    };
+    // handleDebrief는 매 렌더 새로 만들어지지만 games만 바뀌면 충분하다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [games, loadGames]);
 
   // ─────────────────────────────────────────────────────────────
   // react-pdf 렌더는 메인 스레드를 잡기 때문에,
@@ -2071,6 +2152,16 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
   const level = story?.level || null;
 
   const [pdfLoading, setPdfLoading] = useState(false);
+
+  // 이 모달이 어떤 게임의 디브리핑을 열어 두었는지 앱 전체에 알린다.
+  //  → 완료 안내 창이 "이미 보고 있는 중"을 알고 중복으로 뜨지 않는다.
+  useEffect(() => {
+    if (typeof window === "undefined" || !game?.key) return;
+    window.__cf_debrief_view_key__ = game.key;
+    return () => {
+      if (window.__cf_debrief_view_key__ === game.key) window.__cf_debrief_view_key__ = null;
+    };
+  }, [game?.key]);
 
   const gameInfo = [
     game?.version || "캐쉬플로우",
