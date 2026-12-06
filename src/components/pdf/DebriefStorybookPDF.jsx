@@ -1155,7 +1155,7 @@ const SixLevelsPage = ({ playerName, level, metrics, financialLevel, pageNum, to
           {[
             { label: '자산이 버는 돈', value: `${fmtCF(metrics.passiveIncome)}/월`, color: tone },
             { label: '나가는 돈', value: `${fmtMoney(metrics.expense)}/월`, color: C.ink },
-            { label: '생활비의', value: `${coverage.toFixed(2)}배`, color: tone },
+            { label: '생활비의', value: `${Math.round(coverage * 100)}%`, color: tone },
           ].map((m) => (
             <View
               key={m.label}

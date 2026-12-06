@@ -2832,7 +2832,7 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [], feedbackMap
             ${snap ? `<div class="wl-metrics">
               <span>자산이 버는 돈 <b style="color:${tone};">$${fmtNumLocal(snap.passiveIncome)}</b>/월</span>
               <span>나가는 돈 <b>$${fmtNumLocal(snap.totalExpense)}</b>/월</span>
-              <span>생활비의 <b style="color:${tone};">${coverage.toFixed(2)}배</b></span>
+              <span>생활비의 <b style="color:${tone};">${Math.round(coverage * 100)}%</b></span>
             </div>` : ""}
             <p class="wl-status"><b>${escapeHtml(metaCur.plain)}</b>${fl.status && fl.status !== metaCur.plain ? `<br/>${escapeHtml(fl.status)}` : ""}</p>
           </div>

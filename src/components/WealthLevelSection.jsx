@@ -121,11 +121,11 @@ export function WealthLevelSection({ financialLevel }) {
       </div>
 
       <div style={{
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-        gap: 8, margin: "10px 0 8px", fontSize: 9, color: "var(--text-3)",
+        display: "flex", flexDirection: "column", gap: 2,
+        margin: "10px 0 8px", fontSize: 9, color: "var(--text-3)",
       }}>
         <span style={{ fontWeight: 700 }}>↑ 위로 갈수록 자산이 더 많이 벌어다 줍니다</span>
-        <span style={{ whiteSpace: "nowrap" }}>✓ 지나온 칸 · ● 지금 · ○ 남은 칸</span>
+        <span>✓ 지나온 칸 · ● 지금 내 위치 · ○ 남은 칸</span>
       </div>
 
       {/* 계단 — 아래가 1계단, 위가 6계단. 오른쪽으로 한 칸씩 올라간다 */}
@@ -204,7 +204,7 @@ export function WealthLevelSection({ financialLevel }) {
                   )}
                   {!isCurrent && (
                     <span style={{ fontSize: 8.5, color: "var(--text-3)", fontWeight: 600 }}>
-                      {L.n}계단 · {L.official}
+                      {L.official}
                     </span>
                   )}
                 </div>
@@ -254,7 +254,7 @@ export function WealthLevelSection({ financialLevel }) {
               나가는 돈 <b>${fmt(snap.totalExpense)}</b>/월
             </span>
             <span style={{ padding: "4px 8px", borderRadius: 7, background: `${color}14`, border: `1px solid ${color}33`, color }}>
-              생활비의 <b>{coverage.toFixed(2)}배</b>
+              생활비의 <b>{Math.round(coverage * 100)}%</b>
             </span>
           </div>
         ) : null}
