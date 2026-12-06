@@ -884,6 +884,17 @@ check("시간 기록이 없으면 턴 수로 환산", noTime.hasTime === false &
   JSON.stringify(noTime.bestBuy && { basis: noTime.bestBuy.holdBasis, y: noTime.bestBuy.heldYears }));
 check("시간이 없으면 '초'를 만들지 않는다", !story.buildStoryFactsText(noTime).includes("초 = "), "");
 
+// 자리를 비운 시간은 판의 시간이 아니다 — 결정 사이는 최대 5분까지만 센다
+const idleLog = [
+  { turn: 1, cellType: "OPPORTUNITY", dealType: "SMALL DEAL", action: "pass", time: 30, card: { sub: "테슬라", price: "$20", cf: "0" } },
+  { turn: 2, cellType: "PAYDAY", dealType: "PAYDAY", action: null, time: 90, card: null },
+  { turn: 3, cellType: "OPPORTUNITY", dealType: "SMALL DEAL", action: "buy", time: 150, _buyCost: 20, _cf: 0, _assetId: "s1", _shares: 1, _stockPrice: 20, card: { sub: "테슬라", price: "$20" } },
+  { turn: 4, cellType: "MARKET", dealType: "MARKET", action: "sell", time: 70100, _sellAssetId: "s1", _sellPrice: 30, card: { sub: "테슬라", price: "$30" } },
+];
+const idle = story.analyzeGameStory({ turnLog: idleLog, turns: 4, gameSnapshot: storyGame });
+check("자리를 비운 시간(19시간)은 5분으로 자른다", idle.elapsedMinutes === 7, String(idle.elapsedMinutes));
+check("그래도 보유 시간은 초·년으로 남는다", idle.buys[0].heldSeconds === 300 && idle.buys[0].heldYears === 5);
+
 // 프롬프트 · 파이프라인
 check("스토리 프롬프트를 내보낸다", typeof prompts.STORY_SYSTEM_PROMPT === "string" && prompts.STORY_SYSTEM_PROMPT.length > 2000);
 check("스토리 프롬프트: 다섯 가지 뼈대", ["시간의 왜곡", "가장 좋았던 선택", "놓친 자산", "스쳐 간 기회", "현실에서는 기다리지 않아도 된다"]
@@ -903,6 +914,7 @@ check("스토리 파이프라인: Opus 막히면 Sonnet", storyPlan.fallbackWrit
 const simStorySrc = fs.readFileSync(path.join(ROOT, "src/components/CashflowCoachingSim.jsx"), "utf8");
 check("sim: 단일 스토리 생성 함수를 내보낸다", simStorySrc.includes("export async function generateUnifiedDebrief"));
 check("sim: 사실 계산기를 쓴다", simStorySrc.includes("analyzeGameStory(") && simStorySrc.includes("buildStoryFactsText("));
+check("성향 컨텍스트는 별도 페르소나 섹션을 만들지 말라고 한다", simStorySrc.includes("buildStoryPersonaContext") && simStorySrc.includes("별도 섹션·제목·이미지·카드·인용 블록을 만들지 않는다"));
 check("sim: 인라인 디브리핑은 하나의 컴포넌트를 쓴다", simStorySrc.includes("<UnifiedDebrief"));
 check("sim: 무료 요약·티어 카드 화면이 사라졌다", !simStorySrc.includes("DebriefUpgradeCards") && !simStorySrc.includes("FreeSummaryCard"));
 const mySrc = fs.readFileSync(path.join(ROOT, "src/components/MyHistoryTab.jsx"), "utf8");

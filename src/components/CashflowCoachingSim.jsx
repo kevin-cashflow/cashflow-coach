@@ -11104,6 +11104,38 @@ ${isPremium ? ` 출력 형식 — 반드시 지킬 것:
 `;
 }
 
+// 🆕 단일 스토리형 전용 성향 컨텍스트 — 짧고, 별도 섹션을 만들지 않게 지시한다.
+//    (긴 3티어용 personaContext를 그대로 넣으면 글이 "## 당신의 재무 페르소나" 카드를
+//     스스로 만들고, 화면 아래 PersonaCard와 겹친다 — 2026-12-06 라이브 검증에서 확인)
+function buildStoryPersonaContext(persona) {
+  if (!persona) return "";
+  const info = persona.personaInfo || {};
+  const evidence = Array.isArray(persona.evidence) ? persona.evidence.slice(0, 4) : [];
+  const mm = persona.metrics || {};
+  const env = [];
+  if (mm.marketTurns != null) env.push(`시장 카드 ${mm.marketTurns}번(${Math.round((mm.marketRatio || 0) * 100)}%)`);
+  if (mm.otherTurnBuyCount > 0) env.push(`남의 턴 기회 인수 ${mm.otherTurnBuyCount}건`);
+  if (mm.babyCount > 0) env.push(`아이 카드 ${mm.babyCount}번`);
+  if ((mm.charityOffers || 0) > 0) env.push(`기부 카드 ${mm.charityOffers}번 중 ${mm.charityYesCount}번`);
+
+  return `
+═══════════════════════════════════════════════════
+ 성향 진단 (13종 중 하나 — 글 전체에서 한두 번만 부른다)
+═══════════════════════════════════════════════════
+ 진단된 성향: ${info.icon || ""} ${info.name || "-"} (${info.classification || "-"})
+${info.isWarning ? " 이번 진단은 '경고 신호' 성향이다. 사람을 평가하지 말고 이번 판의 결정 패턴만 짚는다. 이름은 사람에게 붙는 것이 아니라 이번 판의 움직임에 붙는 표시라고 한 번은 말한다.\n" : ""}${info.isSpecial ? " 이번 진단은 13번째 스페셜(기업가)이다. 기회를 만들어 낸 방식을 인정하고, 만든 차익이 자산으로 남았는지 짚는다.\n" : ""}
+ 진단 근거:
+${evidence.length ? evidence.map((e, i) => `  ${i + 1}. ${e}`).join("\n") : "  (근거 미확보)"}
+${env.length ? ` 판의 환경: ${env.join(" · ")}` : ""}
+
+[쓰는 법 — 반드시 지킬 것]
+- 이 성향의 이름을 글 전체에서 한두 번만 부른다. 장면을 설명하는 실로 쓴다.
+- "당신의 재무 페르소나" 같은 별도 섹션·제목·이미지·카드·인용 블록을 만들지 않는다. 화면 아래에 성향 카드가 따로 붙는다.
+- 4축 점수, P/E, 활용률 같은 지표 이름을 나열하지 않는다. 뜻을 일상어로 한 번만 말한다.
+═══════════════════════════════════════════════════
+`;
+}
+
 export async function generatePaidFeedback({ tier, version, turns, simText, extraContext = "", gameSnapshot = null, turnLog = null, startAge = DEBRIEF_START_AGE }) {
   // 🆕 3티어: 1 = 상세(Sonnet·3,000토큰), 2 = 프리미엄(Opus·6,000토큰). 그 밖의 값은 프리미엄으로 처리.
   const plan = buildPaidPipeline(tier, PIPELINE_MODELS);
@@ -11300,7 +11332,7 @@ export async function generateUnifiedDebrief({
   let personaContext = "";
   try {
     persona = await tryDiagnosePersona(gameSnapshot, turnLog);
-    if (persona) personaContext = buildPersonaContext(persona, 2);
+    if (persona) personaContext = buildStoryPersonaContext(persona);
   } catch (e) {
     console.warn("[unifiedDebrief] 성향 진단 실패 (무시):", e?.message);
   }

@@ -140,13 +140,26 @@ export function analyzeGameStory({ turnLog = null, results = null, turns = 0, ga
   // ── 시간 축 ──
   // ⚠️ Number(null) === 0 이다. 초시계를 켜지 않은 판(time=null)을
   //    "0초"로 읽으면 모든 판이 '0분 0초'가 된다 — null/빈 값은 반드시 걸러 낸다.
-  const times = rawLog.map((t) => {
+  const rawTimes = rawLog.map((t) => {
     const v = t?.time;
     if (v == null || v === "") return null;
     const n = Number(v);
     return Number.isFinite(n) && n >= 0 ? n : null;
   });
-  const hasTime = times.some((v) => v != null && v >= 0);
+  // ⏱ 자리를 비운 시간은 판의 시간이 아니다.
+  //    초시계는 게임을 시작한 순간부터 흐르므로, 중간에 앱을 닫아 두면
+  //    "1177분" 같은 값이 남는다. 결정과 결정 사이는 최대 5분까지만 센다.
+  const MAX_GAP_SEC = 300;
+  let acc = 0;
+  const times = rawTimes.map((v, i) => {
+    if (v == null) return null;
+    if (i === 0) { acc = 0; return 0; }
+    const prev = rawTimes[i - 1];
+    const gap = prev == null ? 0 : Math.max(0, Math.min(v - prev, MAX_GAP_SEC));
+    acc += gap;
+    return acc;
+  });
+  const hasTime = times.some((v) => v != null && v > 0) || (rawTimes.filter((v) => v != null).length > 1);
   const lastTime = hasTime ? Math.max(...times.filter((v) => v != null)) : null;
 
   const ageAtTurn = (turn) => Math.round(start + ((Number(turn) || 1) - 0.5) * yearsPerTurn);

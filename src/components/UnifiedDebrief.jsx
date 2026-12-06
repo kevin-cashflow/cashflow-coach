@@ -214,7 +214,7 @@ export default function UnifiedDebrief({
           {step.text} · {elapsed}초
         </div>
         <div style={{ fontSize: 10.5, color: "var(--text-3)", lineHeight: 1.7 }}>
-          보통 1~3분 걸립니다. 화면을 닫아도 계속 진행되고, 돌아오면 이어서 보입니다.
+          보통 2~4분 걸립니다. 화면을 닫아도 계속 진행되고, 돌아오면 이어서 보입니다.
         </div>
       </div>
     );

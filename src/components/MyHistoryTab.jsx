@@ -2160,7 +2160,7 @@ function DebriefResultModal({ modal, onClose, trajectoryPoints = [] }) {
             <div style={{ fontSize: 15, fontWeight: 900, color: "#8C6412", marginBottom: 6 }}>이야기를 쓰고 있습니다</div>
             <div style={{ fontSize: 11.5, color: "var(--text-2)", lineHeight: 1.7 }}>
               게임이 기억한 시간·자산·현금흐름을 읽어 이야기 한 편으로 씁니다.<br />
-              보통 1~3분 걸립니다. 화면을 닫지 마세요.
+              보통 2~4분 걸립니다. 화면을 닫아도 계속 진행됩니다.
             </div>
           </div>
         )}
