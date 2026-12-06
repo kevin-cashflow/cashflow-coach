@@ -389,6 +389,7 @@ ${VERIFIED_SCENES}
 - 표·번호 목록으로 끊지 않는다. 문단으로 잇는다. 다만 장(章)은 나눈다. 장 제목은 "## "로 시작하는 짧은 우리말 한 줄이다.
 - 장은 6~8개. 각 장은 3~6문단. 한 문단은 2~4문장. 스마트폰으로 읽는 사람을 생각해 문장을 짧게 끊는다.
 - 분량은 공백 포함 6,000~7,500자다. 길게 쓰되 같은 말을 반복해 늘리지 않는다.
+- 이 글은 두 번에 나누어 쓴다. 회차 지시(1/2·2/2)가 함께 오면 그 지시를 따른다. 두 회차를 이어 붙였을 때 한 편의 글이 되어야 한다.
 - 첫 문장은 인사가 아니라 장면이다. 마지막은 질문 하나나 여운으로 닫는다.
 
 [반드시 담을 다섯 가지 — 순서는 자연스럽게 조정해도 된다]
@@ -413,6 +414,9 @@ ${VERIFIED_SCENES}
 - 출처 없는 통계, 모임 권유, 상품 권유, 세금·법인 조언은 쓰지 않는다.`;
 
 export const STORY_MAX_TOKENS = 8000;
+
+/** 회차(1/2 · 2/2)마다 부르는 출력 한도 — 3,000~3,800자를 넉넉히 담는다 */
+export const STORY_PART_MAX_TOKENS = 6000;
 
 /**
  * 스토리집필용 1단계 분석기(user) — 스토리에 필요한 재료만 뽑는다.
@@ -443,10 +447,16 @@ ${simText}
 }
 
 
-export function buildStoryUserPrompt({ version, turns, simText, factsText, extraContext, personaContext, levelContext, analysisContext, startAge }) {
+export function buildStoryUserPrompt({ version, turns, simText, factsText, extraContext, personaContext, levelContext, analysisContext, startAge, part = 1, previousTail = "" }) {
   const start = Number.isFinite(Number(startAge)) ? Number(startAge) : 25;
   const yearsPerTurn = Math.round((40 / Math.max(turns, 1)) * 10) / 10;
   const analysisBlock = buildAnalysisContextBlock(analysisContext);
+  const prevBlock = previousTail
+    ? `\n[앞부분의 마지막 문장 — 이어서 시작한다]\n…${previousTail}\n`
+    : "";
+  const partRule = Number(part) === 1
+    ? `[회차] 이 이야기는 두 번에 나누어 쓴다. 지금은 앞부분(1/2)이다. 장 1~4, 공백 포함 3,000~3,800자. 다룰 것: 판을 여는 장면 · 시간의 왜곡 · 가장 좋았던 선택 · 놓친 자산(두 갈래). 다음 회차에서 스쳐 간 기회와 부의 6계단, 현실의 관점 전환으로 이어지므로, 마지막 장은 다음 회차로 자연스럽게 넘어가게 끝낸다. 인사나 마무리 인사로 닫지 않는다.`
+    : `[회차] 이 이야기는 두 번에 나누어 쓴다. 지금은 뒷부분(2/2)이다. 장 5~8, 공백 포함 3,000~3,800자. 앞부분의 마지막 문장에 바로 이어서 시작한다. 앞부분에서 이미 한 말을 반복하지 않는다. 다룰 것: 스쳐 간 기회 · 부의 6계단에서 지금 위치와 다음 한 칸 · 성향 이름 한두 번 · 현실에서는 기다리지 않아도 된다 · 질문이나 여운으로 닫는 마무리.`;
   return `캐쉬플로우 ${version} · ${turns}턴 한 판. ${start}세에서 시작해 40년을 산 것으로 본다. 1턴은 ${yearsPerTurn}년이다.
 
 [게임 로그]
@@ -455,7 +465,10 @@ ${simText}
 [이 판에서 앱이 계산한 사실 — 이 숫자만 쓴다]
 ${factsText || "(계산된 사실 없음 — 로그에서 확인되는 것만 쓴다)"}${personaContext ? `\n${personaContext}` : ""}${levelContext ? `\n${levelContext}` : ""}${extraContext ? `\n[총평 요약]\n${extraContext}` : ""}${analysisBlock}
 
-위 재료로, 이 사람에게만 하는 긴 이야기 한 편을 써라. 장은 6~8개, "## "로 시작하는 짧은 우리말 제목. 분량 6,000~7,500자. 단계·가격·무료·프리미엄이라는 말은 쓰지 않는다.`;
+${prevBlock}
+${partRule}
+
+위 재료로 이 사람에게만 하는 이야기를 써라. 장 제목은 "## "로 시작하는 짧은 우리말. 단계·가격·무료·프리미엄이라는 말은 쓰지 않는다.`;
 }
 
 export function buildLevelContext(level) {

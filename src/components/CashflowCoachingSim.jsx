@@ -33,7 +33,7 @@ import {
   ANALYZER_SYSTEM_PROMPT,
   buildAnalyzerUserPrompt,
   STORY_SYSTEM_PROMPT,
-  STORY_MAX_TOKENS,
+  STORY_PART_MAX_TOKENS,
   buildStoryUserPrompt,
   buildStoryAnalyzerUserPrompt,
 } from "@/lib/debriefPrompts";
@@ -11354,15 +11354,17 @@ export async function generateUnifiedDebrief({
     }
   }
 
-  // ── ④ 2단계: 집필 (Opus → 실패하면 Sonnet) ──
+  // ── ④ 2단계: 집필 (앞부분 1/2 → 뒷부분 2/2) ──
+  //   한 번에 6,000~7,500자를 부르면 모델의 출력 한도(토큰)에 걸려
+  //   본문이 비거나 잘린다. 두 회차로 나눠 쓰고 이어 붙인다.
   const extraContext = analysis ? buildCompactSummary(analysis) : "";
-  const callWriter = async (model) => {
+  const callWriter = async (model, part, previousTail) => {
     const isOpus = String(model || "").includes("opus");
     const timeoutMs = isOpus ? 180000 : 120000;
     return postFeedback({
       provider: "anthropic",
       model,
-      maxTokens: STORY_MAX_TOKENS,
+      maxTokens: STORY_PART_MAX_TOKENS,
       system: STORY_SYSTEM_PROMPT,
       messages: [{
         role: "user",
@@ -11370,25 +11372,40 @@ export async function generateUnifiedDebrief({
           version, turns, simText, factsText, extraContext,
           personaContext, levelContext,
           analysisContext: gptAnalysis,
-          startAge,
+          startAge, part, previousTail,
         }),
       }],
       timeoutMs,
     });
   };
 
-  let result = await callWriter(plan.stage2.model);
-  if (!result.ok && result.status !== 401) {
-    console.warn(`[unifiedDebrief] ${plan.stage2.model} 실패(status=${result.status}) → ${plan.fallbackWriter.model}로 한 번 더`);
-    result = await callWriter(plan.fallbackWriter.model);
-  }
-  if (!result.ok) {
-    throw feedbackAuthError(result.status)
-      || new Error(result?.data?.error?.message || `디브리핑 API 오류 (${result.status})`);
+  const parts = [];
+  for (const part of [1, 2]) {
+    const previousTail = parts.length
+      ? parts[parts.length - 1].slice(-1200)
+      : "";
+    let result = await callWriter(plan.stage2.model, part, previousTail);
+    let text = result.ok ? textFromFeedbackResponse(result.data).trim() : "";
+    if (result.ok && !text) {
+      console.warn(`[unifiedDebrief] ${part}/2 빈 응답 (stop=${result?.data?.stop_reason || "?"}) → Sonnet으로 다시`);
+    }
+    if (!result.ok || !text) {
+      if (!result.ok && result.status === 401) throw feedbackAuthError(result.status);
+      console.warn(`[unifiedDebrief] ${part}/2 ${plan.stage2.model} 실패(status=${result.status}) → ${plan.fallbackWriter.model}`);
+      result = await callWriter(plan.fallbackWriter.model, part, previousTail);
+      if (!result.ok) {
+        throw feedbackAuthError(result.status)
+          || new Error(result?.data?.error?.message || `디브리핑 API 오류 (${result.status})`);
+      }
+      text = textFromFeedbackResponse(result.data).trim();
+    }
+    if (!text) {
+      throw new Error(`이야기 ${part}/2가 비어 있습니다. 다시 시도해 주세요.`);
+    }
+    parts.push(text);
   }
 
-  const text = textFromFeedbackResponse(result.data).trim();
-  if (!text) throw new Error("이야기가 비어 있습니다. 다시 시도해 주세요.");
+  const text = parts.join("\n\n");
 
   return {
     text,

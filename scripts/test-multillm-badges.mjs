@@ -892,7 +892,9 @@ check("스토리 프롬프트: 티어·가격 금지", prompts.STORY_SYSTEM_PROM
 check("스토리 프롬프트: 일상어 지시", prompts.STORY_SYSTEM_PROMPT.includes("기회를 잡는 사람과 놓치는 사람") && prompts.STORY_SYSTEM_PROMPT.includes("무리하게 빚내는 도전자"));
 check("스토리 프롬프트: '과잉' 금지", prompts.STORY_SYSTEM_PROMPT.includes('"과잉"이라는 말은 쓰지 않는다'));
 check("스토리 프롬프트: 전체 금액 표기", prompts.STORY_SYSTEM_PROMPT.includes("$100,000처럼 쉼표를 넣은 전체 숫자"));
-const storyUser = prompts.buildStoryUserPrompt({ version: "2026", turns: 6, simText: "T1 ...", factsText, startAge: 25 });
+const storyUser = prompts.buildStoryUserPrompt({ version: "2026", turns: 6, simText: "T1 ...", factsText, startAge: 25, part: 1 });
+check("스토리는 두 회차로 나눠 쓴다 (1/2)", storyUser.includes("앞부분(1/2)"));
+check("2회차는 이어서 시작한다 (2/2)", prompts.buildStoryUserPrompt({ version: "2026", turns: 6, simText: "T1", factsText, startAge: 25, part: 2, previousTail: "…마지막 문장" }).includes("뒷부분(2/2)"));
 check("스토리 user 프롬프트에 계산된 사실이 들어간다", storyUser.includes(factsText) && storyUser.includes("230초 = 3.8년"));
 const storyPlan = pipeline.buildStoryPipeline({});
 check("스토리 파이프라인: 1단계 GPT → 2단계 Opus", storyPlan.stage1.provider === "openai" && storyPlan.stage2.model.includes("opus"));
