@@ -584,6 +584,8 @@ check("무료(거울): 저축가 질문 ≠ 관망자 질문", !mirrorSaver.incl
 
 const mirrorBuilder = freeDebrief.generateFreeFeedback(freeRows, 12, personaOf("STRATEGIC_BUILDER", { bigBetCount: 1, buyCount: 3, passCount: 1 }));
 check("무료(거울): 고성취 성향도 이름·근거로 들어간다", mirrorBuilder.includes("🚀 전략적 레버리지 전문가") && mirrorBuilder.includes("$40,000이 넘는 자산을 1건"));
+const mirrorOrder = freeDebrief.generateFreeFeedback(freeRows, 12, personaOf("DEBT_TRAP_DRIFTER", { badDebtCount: 0, inefficientDebtOrderCount: 1 }));
+check("무료(거울): 저금리 상환 뒤 고금리 대출 순서도 근거로 들어간다", mirrorOrder.includes("저금리 빚을 갚은 뒤에 다시 고금리 빚을 연 순서") && !mirrorOrder.includes("늘어난 빚이 0건"));
 const mirrorBlind = freeDebrief.generateFreeFeedback(freeRows, 12, personaOf("CASHFLOW_BLIND_BUYER", { zeroCashflowRatio: 0.75, avgCashflowPerBuy: 0, buyCount: 3 }));
 check("무료(거울): 거품 성향은 무수익 비중을 숫자로 말한다", mirrorBlind.includes("🫧 현금흐름 없는 거품 투자자") && mirrorBlind.includes("75%"));
 

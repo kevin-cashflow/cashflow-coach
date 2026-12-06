@@ -135,7 +135,16 @@ export const FREE_PERSONA_VOICE = {
   DEBT_TRAP_DRIFTER: {
     attitude: (m) => {
       const n = m?.badDebtCount || 0;
-      return `지출과 위기가 올 때마다 빚을 다시 열었습니다. 그렇게 늘어난 빚이 ${n}건입니다. 이 판의 당신에게는 이름이 하나 붙습니다. 💸 빚에 쫓기는 과잉 도전자입니다. 빚은 나쁜 말이 아닙니다. 방향이 없는 빚이 나쁜 말입니다. ${warnTail}`;
+      const order = m?.inefficientDebtOrderCount || 0;
+      const debtLine = n > 0
+        ? `지출과 위기가 올 때마다 빚을 다시 열었습니다. 그렇게 늘어난 빚이 ${n}건입니다. `
+        : "";
+      const orderLine = order > 0
+        ? "저금리 빚을 갚은 뒤에 다시 고금리 빚을 연 순서도 있었습니다. "
+        : "";
+      const lead = debtLine || orderLine || "빚을 키운 쪽으로 기울었습니다. ";
+      const tail = debtLine && orderLine ? orderLine : "";
+      return `${lead}${tail}이 판의 당신에게는 이름이 하나 붙습니다. 💸 빚에 쫓기는 과잉 도전자입니다. 빚은 나쁜 말이 아닙니다. 방향이 없는 빚이 나쁜 말입니다. ${warnTail}`;
     },
     question: "한 가지만 물어 두겠습니다. 지금 당신의 빚은, 매달 얼마를 데려다주고 있습니까?",
   },
