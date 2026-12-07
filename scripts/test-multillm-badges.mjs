@@ -821,6 +821,11 @@ console.log("\n[13] 단일 스토리형 디브리핑 (사실 계산 · 프롬프
 
 await loadAsModule("src/lib/gameStateEngine.js", "gameStateEngine.mjs");
 await loadAsModule("src/lib/freeDebrief.js", "freeDebrief2.mjs");
+await loadAsModule(
+  "src/lib/portfolioMath.js",
+  "portfolioMath.mjs",
+  (src) => src.replace(/from "\.\/freeDebrief"/, 'from "./freeDebrief2.mjs"')
+);
 const story = await loadAsModule(
   "src/lib/debriefStory.js",
   "debriefStory.mjs",
@@ -828,6 +833,7 @@ const story = await loadAsModule(
     .replace(/from "\.\/freeDebrief"/, 'from "./freeDebrief2.mjs"')
     .replace(/from "\.\/gameStateEngine"/, 'from "./gameStateEngine.mjs"')
     .replace(/from "\.\/jobFinance"/, 'from "./jobFinance.mjs"')
+    .replace(/from "\.\/portfolioMath"/, 'from "./portfolioMath.mjs"')
 );
 
 const jobStory = { name: "비서", salary: 2500, expense: 1700, savings: 700, cashflow: 800, childCost: 200 };
@@ -903,6 +909,9 @@ check("스토리 프롬프트: 티어·가격 금지", prompts.STORY_SYSTEM_PROM
 check("스토리 프롬프트: 일상어 지시", prompts.STORY_SYSTEM_PROMPT.includes("기회를 잡는 사람과 놓치는 사람") && prompts.STORY_SYSTEM_PROMPT.includes("무리하게 빚내는 도전자"));
 check("스토리 프롬프트: '과잉' 금지", prompts.STORY_SYSTEM_PROMPT.includes('"과잉"이라는 말은 쓰지 않는다'));
 check("스토리 프롬프트: 전체 금액 표기", prompts.STORY_SYSTEM_PROMPT.includes("$100,000처럼 쉼표를 넣은 전체 숫자"));
+check("세계관: 돈과 마음 규칙 내보냄", prompts.WORLDVIEW_RULES.includes("[돈과 마음]") && prompts.WORLDVIEW_RULES.includes("조금 더 인내한다"));
+check("스토리 프롬프트: 여섯 번째 축 — 돈이 만드는 마음", prompts.STORY_SYSTEM_PROMPT.includes("돈이 만드는 마음"));
+check("스토리 2회차: 마음의 축 포함", prompts.STORY_SYSTEM_PROMPT.includes("[반드시 담을 여섯 가지"));
 const storyUser = prompts.buildStoryUserPrompt({ version: "2026", turns: 6, simText: "T1 ...", factsText, startAge: 25, part: 1 });
 check("스토리는 두 회차로 나눠 쓴다 (1/2)", storyUser.includes("앞부분(1/2)"));
 check("2회차는 이어서 시작한다 (2/2)", prompts.buildStoryUserPrompt({ version: "2026", turns: 6, simText: "T1", factsText, startAge: 25, part: 2, previousTail: "…마지막 문장" }).includes("뒷부분(2/2)"));
