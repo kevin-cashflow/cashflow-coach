@@ -8242,12 +8242,18 @@ export default function CoachingSimulator() {
             initialCode={inviteRoomCode}
             activeRoom={activeRoom?.room || hostRoom || null}
             activePlayer={activeRoom?.player || null}
-            onEnterHostDashboard={(room) => {
-              setHostRoom(room);
-              setHostRooms((prev) => {
-                if (prev.some((r) => r.id === room.id)) return prev;
-                return [...prev, room].slice(0, 3);
-              });
+            onEnterHostDashboard={(roomOrRooms) => {
+              if (Array.isArray(roomOrRooms)) {
+                setHostRooms(roomOrRooms.slice(0, 3));
+                setHostRoom(roomOrRooms[0] || null);
+              } else {
+                setHostRoom(roomOrRooms);
+                setHostRooms((prev) => {
+                  const cleanPrev = prev.filter((r) => !r.__demo);
+                  if (cleanPrev.some((r) => r.id === roomOrRooms.id)) return cleanPrev;
+                  return [...cleanPrev, roomOrRooms].slice(0, 3);
+                });
+              }
               setActiveRoom(null);
               setAppMode("hostDashboard");
             }}

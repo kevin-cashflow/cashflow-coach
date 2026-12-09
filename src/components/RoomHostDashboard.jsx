@@ -24,10 +24,12 @@ function SingleRoomHostPanel({
   compact = false,
   onCloseRoom,
 }) {
+  const demoData = initialRoom?.__demo || null;
+  const isDemo = Boolean(demoData);
   const [room, setRoom] = useState(initialRoom);
-  const [players, setPlayers] = useState([]);
-  const [events, setEvents] = useState([]);
-  const [hosts, setHosts] = useState([]);
+  const [players, setPlayers] = useState(() => demoData?.players || []);
+  const [events, setEvents] = useState(() => demoData?.events || []);
+  const [hosts, setHosts] = useState(() => demoData?.hosts || []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [codeCopied, setCodeCopied] = useState(false);
@@ -43,6 +45,11 @@ function SingleRoomHostPanel({
 
   useEffect(() => {
     setRoom(initialRoom);
+    if (initialRoom?.__demo) {
+      setPlayers(initialRoom.__demo.players || []);
+      setEvents(initialRoom.__demo.events || []);
+      setHosts(initialRoom.__demo.hosts || []);
+    }
   }, [initialRoom]);
 
   useEffect(() => {
@@ -51,7 +58,7 @@ function SingleRoomHostPanel({
   }, []);
 
   useEffect(() => {
-    if (!room?.id) return;
+    if (!room?.id || isDemo) return;
     let alive = true;
 
     const refresh = async () => {
@@ -137,7 +144,12 @@ function SingleRoomHostPanel({
   };
 
   const handleStartRoom = async () => {
-    if (!room?.id || !authUser?.id) return;
+    if (!room?.id) return;
+    if (isDemo) {
+      setRoom((prev) => ({ ...prev, status: "playing", started_at: prev.started_at || new Date().toISOString() }));
+      return;
+    }
+    if (!authUser?.id) return;
     setBusy(true);
     setError("");
     try {
@@ -151,7 +163,12 @@ function SingleRoomHostPanel({
   };
 
   const handleEndRoom = async () => {
-    if (!room?.id || !authUser?.id) return;
+    if (!room?.id) return;
+    if (isDemo) {
+      setRoom((prev) => ({ ...prev, status: "ended", ended_at: new Date().toISOString() }));
+      return;
+    }
+    if (!authUser?.id) return;
     if (
       typeof window !== "undefined" &&
       !window.confirm(`[${room.title}] 판을 종료하고 참가자 디브리핑을 열까요?`)
@@ -179,6 +196,26 @@ function SingleRoomHostPanel({
   const handleSaveComment = async (e) => {
     if (e) e.preventDefault();
     if (!room?.id || !commentTarget || !commentDraft.trim() || commentSaving) return;
+    if (isDemo) {
+      const targetPlayer = players.find((p) => p.id === commentTarget.playerId);
+      setEvents((prev) => [
+        ...prev,
+        {
+          id: `demo-c-${Date.now()}`,
+          player_id: commentTarget.playerId,
+          player_name: targetPlayer?.player_name || commentTarget.playerName || "참가자",
+          turn_number: commentTarget.turnNumber || 0,
+          elapsed_sec: commentTarget.elapsedSec ?? 430,
+          event_type: "host_comment",
+          card_name: commentTarget.targetSummary || "",
+          summary: commentDraft.trim(),
+          payload: { authorName: "케빈 마스터", authorRole: "master" },
+        },
+      ]);
+      setCommentDraft("");
+      setCommentTarget(null);
+      return;
+    }
     setCommentSaving(true);
     setError("");
     try {
@@ -207,6 +244,24 @@ function SingleRoomHostPanel({
     if (e) e.preventDefault();
     const targetPlayer = players.find((p) => p.id === quickPlayerId) || players[0];
     if (!room?.id || !targetPlayer || !quickComment.trim() || quickSaving) return;
+    if (isDemo) {
+      setEvents((prev) => [
+        ...prev,
+        {
+          id: `demo-qc-${Date.now()}`,
+          player_id: targetPlayer.id,
+          player_name: targetPlayer.player_name,
+          turn_number: targetPlayer.current_turn || 0,
+          elapsed_sec: 430,
+          event_type: "host_comment",
+          card_name: `${targetPlayer.player_name} T${targetPlayer.current_turn || 0} 관찰`,
+          summary: quickComment.trim(),
+          payload: { authorName: "케빈 마스터", authorRole: "master" },
+        },
+      ]);
+      setQuickComment("");
+      return;
+    }
     setQuickSaving(true);
     setError("");
     try {
@@ -230,6 +285,10 @@ function SingleRoomHostPanel({
 
   const handleDeleteComment = async (eventId) => {
     if (!room?.id || !eventId) return;
+    if (isDemo) {
+      setEvents((prev) => prev.filter((item) => item.id !== eventId));
+      return;
+    }
     setError("");
     try {
       await deleteHostComment({ roomId: room.id, eventId });
