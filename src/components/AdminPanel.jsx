@@ -170,16 +170,26 @@ export default function AdminPanel({ authUser, userIsAdmin }) {
     }
 
     // 5. 회원 명부 조회 (Phase B Day 3)
+    //    ⚠️ 예전에는 supabase.from("admin_members") 로 뷰를 직접 읽었다. 그 뷰는 auth.users 를
+    //    조회해서 anon 키로도 이메일·전화번호가 노출됐다(2026-12 보안 수정). 이제 뷰는 anon·
+    //    authenticated 권한이 없고, 관리자 확인 + service_role 조회는 /api/admin/members 가 맡는다.
     try {
-      const { data: memberList, error } = await supabase
-        .from("admin_members")
-        .select("*")
-        .limit(500);
-      if (error) throw error;
-      setMembers(memberList || []);
-      console.log("[AdminPanel] admin_members 로드:", (memberList || []).length, "명");
+      const { data: { session } } = await supabase.auth.getSession();
+      const userToken = session?.access_token;
+      if (!userToken) throw new Error("로그인 세션이 만료되었습니다.");
+
+      const res = await fetch("/api/admin/members", {
+        headers: { Authorization: `Bearer ${userToken}` },
+        cache: "no-store",
+      });
+      const payload = await res.json().catch(() => ({}));
+      if (!res.ok || !payload.success) {
+        throw new Error(payload.error || `HTTP ${res.status}`);
+      }
+      setMembers(payload.members || []);
+      console.log("[AdminPanel] 회원 명부 로드:", (payload.members || []).length, "명");
     } catch (e) {
-      console.error("[AdminPanel] admin_members 실패:", e);
+      console.error("[AdminPanel] 회원 명부 실패:", e);
       setMembers([]);
     }
 

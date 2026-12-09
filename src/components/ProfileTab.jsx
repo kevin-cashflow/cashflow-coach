@@ -207,6 +207,16 @@ export default function ProfileTab({ authUser }) {
       });
       if (error) throw error;
 
+      // 랭킹·통계 뷰(user_stats)가 auth.users 를 읽지 않도록 닉네임을 공개 테이블에도 남긴다.
+      // (실패해도 auth 메타데이터는 이미 바뀌었으므로 전체 실패로 만들지 않는다)
+      const { error: displayErr } = await supabase
+        .from("user_display")
+        .upsert(
+          { user_id: authUser.id, display_name: trimmed, updated_at: new Date().toISOString() },
+          { onConflict: "user_id" }
+        );
+      if (displayErr) console.warn("[ProfileTab] user_display 저장 실패:", displayErr.message);
+
       setEditingName(false);
       setMessage(" 닉네임이 변경되었습니다.");
       setTimeout(() => setMessage(""), 3000);

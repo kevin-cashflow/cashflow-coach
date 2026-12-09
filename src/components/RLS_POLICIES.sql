@@ -194,3 +194,74 @@ GROUP BY user_id;
 --
 -- 4. adjust-plays API (server-side)는 service_role 키를 사용하므로
 --    RLS 영향을 받지 않음 (그대로 동작)
+
+
+-- ══════════════════════════════════════════════════
+-- SECTION F: 2026-12 보안 수정 — auth.users 노출 차단
+-- ══════════════════════════════════════════════════
+-- Supabase Security Advisor Critical(Exposed Auth Users) 2건을 없애기 위해
+-- public.user_stats / public.admin_members 가 auth.users 를 직접 읽지 않게 바꿨다.
+-- (실제 적용본: reports/supabase-security-2026-12-09/01_user_display.sql,
+--  02_user_stats_view.sql — 2026-12-09 프로덕션 적용 완료)
+
+-- F-1. 닉네임 공개 테이블 (랭킹에서 보여 줄 이름만 담는다)
+create table if not exists public.user_display (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  display_name text,
+  updated_at timestamptz not null default now()
+);
+alter table public.user_display enable row level security;
+revoke all on public.user_display from anon;
+grant select, insert, update on public.user_display to authenticated;
+
+create policy display_read_all on public.user_display
+  for select to authenticated using (true);
+create policy display_insert_own on public.user_display
+  for insert to authenticated with check (user_id = auth.uid());
+create policy display_update_own on public.user_display
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- 기존 가입자 이관
+insert into public.user_display (user_id, display_name)
+select u.id, coalesce(nullif(u.raw_user_meta_data ->> 'display_name', ''), split_part(u.email, '@', 1))
+from auth.users u
+on conflict (user_id) do nothing;
+
+-- 신규 가입자 자동 생성 (트리거 함수는 직접 실행 권한을 주지 않는다)
+create or replace function public.handle_new_user_display()
+returns trigger language plpgsql security definer set search_path = public, pg_temp
+as $fn$
+begin
+  insert into public.user_display (user_id, display_name)
+  values (new.id, coalesce(nullif(new.raw_user_meta_data ->> 'display_name', ''), split_part(new.email, '@', 1)))
+  on conflict (user_id) do nothing;
+  return new;
+end
+$fn$;
+revoke all on function public.handle_new_user_display() from public, anon, authenticated;
+create trigger on_auth_user_created_display
+  after insert on auth.users
+  for each row execute function public.handle_new_user_display();
+
+-- F-2. user_display 기반 집계 함수 (games·user_profiles 행 단위 RLS 를 넘어 전체 랭킹을 만든다)
+--      함수는 authenticated·service_role 에만 EXECUTE, anon 은 전부 회수.
+--      뷰는 security_invoker 로 두어 "Security Definer View" 경고도 없앤다.
+--      (전체 SQL 은 reports/supabase-security-2026-12-09/02_user_stats_view.sql)
+-- create function public.user_stats_rows() returns table (...) ... security definer ...
+-- create view public.user_stats with (security_invoker = on) as select * from public.user_stats_rows();
+revoke all on public.user_stats from anon;
+grant select on public.user_stats to authenticated, service_role;
+
+-- F-3. 관리자 명부는 공개 스키마에서 내리고 서버 라우트(/api/admin/members)로만 읽는다
+--      뷰가 auth.users 를 조회하므로 public 에 두면 linter 가 계속 잡는다 → private 스키마.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+grant usage on schema private to service_role;
+alter view public.admin_members set schema private;
+revoke all on private.admin_members from public, anon, authenticated;
+grant select on private.admin_members to service_role;
+
+-- F-4. 검증 (anon 키로 REST 조회)
+--   GET /rest/v1/user_stats     → 401 permission denied for view user_stats
+--   GET /rest/v1/admin_members  → 404 (public 스키마에 없음)
+--   화면: 랭킹·프로필·티어는 로그인(authenticated) 상태에서 그대로 동작

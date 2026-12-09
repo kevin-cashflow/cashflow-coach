@@ -139,12 +139,22 @@ export async function POST(request) {
     }
 
     // games 접근 실패 시 → 뷰에서 역산
+    // (2026-12 보안 정리: admin_members 뷰는 private 스키마로 옮겼고 public 에는 권한이 없다.
+    //  두 스키마를 차례로 시도해 어느 쪽에 있어도 동작하게 한다.)
     if (!foundViaTable) {
-      const { data: targetStats } = await supabaseAdmin
-        .from("admin_members")
-        .select("total_plays")
-        .eq("user_id", targetUserId)
-        .maybeSingle();
+      let targetStats = null;
+      for (const schema of ["private", "public"]) {
+        const { data } = await supabaseAdmin
+          .schema(schema)
+          .from("admin_members")
+          .select("total_plays")
+          .eq("user_id", targetUserId)
+          .maybeSingle();
+        if (data) {
+          targetStats = data;
+          break;
+        }
+      }
       const { data: existingAdj } = await supabaseAdmin
         .from("admin_play_adjustments")
         .select("adjustment")
