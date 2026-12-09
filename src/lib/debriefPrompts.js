@@ -435,13 +435,13 @@ export const STORY_PART_MAX_TOKENS = 8192;
  * 스토리집필용 1단계 분석기(user) — 스토리에 필요한 재료만 뽑는다.
  * 앱이 계산한 사실 블록을 함께 건네, 분석기가 숫자를 다시 만들지 않게 한다.
  */
-export function buildStoryAnalyzerUserPrompt({ version, turns, simText, factsText, startAge }) {
+export function buildStoryAnalyzerUserPrompt({ version, turns, simText, factsText, startAge, roomContext = "" }) {
   const start = Number.isFinite(Number(startAge)) ? Number(startAge) : 25;
   const yearsPerTurn = Math.round((40 / Math.max(turns, 1)) * 10) / 10;
   return `캐쉬플로우 ${version} · ${turns}턴 한 판. ${start}세에서 시작해 40년을 산 것으로 본다. 1턴은 ${yearsPerTurn}년이다.
 
 [앱이 계산한 사실 — 시간·현금·현금흐름·놓친 자산. 이 숫자를 그대로 쓴다]
-${factsText || "(계산된 사실 없음)"}
+${factsText || "(계산된 사실 없음)"}${roomContext ? `\n\n${roomContext}` : ""}
 
 [게임 로그]
 ${simText}
@@ -460,7 +460,7 @@ ${simText}
 }
 
 
-export function buildStoryUserPrompt({ version, turns, simText, factsText, extraContext, personaContext, levelContext, analysisContext, startAge, part = 1, previousTail = "" }) {
+export function buildStoryUserPrompt({ version, turns, simText, factsText, extraContext, personaContext, levelContext, analysisContext, roomContext = "", startAge, part = 1, previousTail = "" }) {
   const start = Number.isFinite(Number(startAge)) ? Number(startAge) : 25;
   const yearsPerTurn = Math.round((40 / Math.max(turns, 1)) * 10) / 10;
   const analysisBlock = buildAnalysisContextBlock(analysisContext);
@@ -476,7 +476,7 @@ export function buildStoryUserPrompt({ version, turns, simText, factsText, extra
 ${simText}
 
 [이 판에서 앱이 계산한 사실 — 이 숫자만 쓴다]
-${factsText || "(계산된 사실 없음 — 로그에서 확인되는 것만 쓴다)"}${personaContext ? `\n${personaContext}` : ""}${levelContext ? `\n${levelContext}` : ""}${extraContext ? `\n[총평 요약]\n${extraContext}` : ""}${analysisBlock}
+${factsText || "(계산된 사실 없음 — 로그에서 확인되는 것만 쓴다)"}${personaContext ? `\n${personaContext}` : ""}${levelContext ? `\n${levelContext}` : ""}${roomContext ? `\n${roomContext}` : ""}${extraContext ? `\n[총평 요약]\n${extraContext}` : ""}${analysisBlock}
 
 ${prevBlock}
 ${partRule}

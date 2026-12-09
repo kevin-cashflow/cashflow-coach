@@ -23,6 +23,17 @@ import { DEBRIEF_START_AGE } from "@/lib/debriefAge";
 import { analyzeGameStory, buildStoryFactsText } from "@/lib/debriefStory";
 import { sumAssetCF, sumAssetDebt, sumAssetValue, normalizeAssetList, countCompletedTurns, sanitizeTurnDraft, normalizeTurnInput } from "@/lib/portfolioMath";
 import { generateFreeFeedback } from "@/lib/freeDebrief";
+import RoomLobby from "./RoomLobby";
+import RoomHostDashboard from "./RoomHostDashboard";
+import {
+  publishRoomEvent,
+  updateMyRoomSnapshot,
+  fetchRoomDebriefContext,
+} from "@/lib/roomClient";
+import {
+  analyzeRoomTimelineForPlayer,
+  buildRoomContextPromptBlock,
+} from "@/lib/multiplayerAnalysis";
 import {
   ANALYSIS_SYSTEM_PROMPT,
   ANALYSIS_RETRY_SYSTEM_PROMPT,
@@ -2444,7 +2455,7 @@ const TurnEditModal = memo(function TurnEditModal({ turnIndex, turn, onSave, onC
 /* ═══════════════════════════════════════════════════
    PlayMode 컴포넌트
 ═══════════════════════════════════════════════════ */
-function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewClickedSessions, reviewBlocked = false, isContestMode = false, authUser = null, isAdmin = false }) {
+function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewClickedSessions, reviewBlocked = false, isContestMode = false, authUser = null, isAdmin = false, activeRoom = null }) {
   const deck = DECKS[version];
   const [job, setJob] = useState(null);
   // 직업 선택 직후 재생되는 RPG 오프닝 컷신 (보드로 들어가기 전)
@@ -3974,6 +3985,52 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnLog, job, isContestMode, authUser, currentTurn, boardPos, playSessionId, debriefDone, gameSaved, savedGameKey]); // 턴·보드 위치 변경마다
+
+  const syncedRoomLogLenRef = useRef(0);
+  useEffect(() => {
+    const room = activeRoom?.room;
+    const player = activeRoom?.player;
+    if (!room?.id || !player?.id || !authUser?.id) return;
+
+    const prevLen = syncedRoomLogLenRef.current;
+    if (turnLog.length > prevLen) {
+      const newEntries = turnLog.slice(prevLen);
+      syncedRoomLogLenRef.current = turnLog.length;
+      const startedMs = room.started_at ? new Date(room.started_at).getTime() : Date.now();
+      const elapsedSec = Math.max(0, Math.floor((Date.now() - startedMs) / 1000));
+      for (const entry of newEntries) {
+        publishRoomEvent({
+          roomId: room.id,
+          playerId: player.id,
+          userId: authUser.id,
+          playerName: player.player_name || "참여자",
+          entry,
+          elapsedSec,
+        }).catch(() => {});
+      }
+    } else if (turnLog.length < prevLen) {
+      syncedRoomLogLenRef.current = turnLog.length;
+    }
+
+    const totalAssetsVal = sumAssetValue(assets);
+    const totalDebtVal = Number(bankLoan || 0) + sumAssetDebt(assets);
+    updateMyRoomSnapshot({
+      roomId: room.id,
+      userId: authUser.id,
+      snapshot: {
+        job: job || null,
+        currentTurn: countCompletedTurns(turnLog) || turnLog.length,
+        cash,
+        totalCF,
+        monthlyExpense: debriefSnapshot?.totalExpense || 0,
+        passiveIncome: totalCF,
+        totalAssets: totalAssetsVal,
+        totalDebt: totalDebtVal,
+        escaped: Boolean(gameEnded),
+        assetsSnapshot: normalizeAssetList(assets).map((a) => ({ name: a.name, type: a.type || "" })),
+      },
+    }).catch(() => {});
+  }, [turnLog, job, cash, totalCF, assets, bankLoan, gameEnded, activeRoom, authUser, debriefSnapshot]);
 
   // 🆕 (2025-05) 백그라운드 동기화 워커 시작 + 턴 변경 시 큐에 자동 추가
   // 사용자가 "저장" 버튼을 안 눌러도 매 턴마다 큐에 들어가서 자동 동기화됨
@@ -6894,6 +6951,7 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
             turnLog={turnLog}
             ownerId={authUser?.id || null}
             playSessionId={playSessionId}
+            activeRoom={activeRoom}
             onReviewPrompt={onReviewPrompt}
             // 🆕 디브리핑 분석 완료 = 진행 중 세션 정리 시점 (그 전까지는 이어하기 유지)
             onAnalysisSaved={() => { setDebriefDone(true); try { deleteGameSession(authUser?.id); } catch (_) {} }}
@@ -7603,7 +7661,23 @@ export default function CoachingSimulator() {
     }
   };
 
-  const [appMode, setAppMode] = useState("sim"); // "sim" | "players" | "playerGames" | "play"
+  const [appMode, setAppMode] = useState("sim"); // "sim" | "players" | "playerGames" | "play" | "roomLobby" | "hostDashboard"
+  const [activeRoom, setActiveRoom] = useState(null); // { room, player }
+  const [hostRoom, setHostRoom] = useState(null);
+  const [inviteRoomCode, setInviteRoomCode] = useState(() => {
+    if (typeof window === "undefined") return "";
+    try {
+      const q = new URLSearchParams(window.location.search || "");
+      return (q.get("room") || "").trim().toUpperCase();
+    } catch {
+      return "";
+    }
+  });
+  useEffect(() => {
+    if (inviteRoomCode && authUser && !isGuest) {
+      setAppMode("roomLobby");
+    }
+  }, [inviteRoomCode, authUser, isGuest]);
   const [turns, setTurns] = useState(20);
   // 입력칸은 글자 그대로 들고 있다가, 포커스를 벗어나거나 시작을 누를 때 1~100으로 맞춘다.
   //   onChange에서 곹바로 100으로 밀어 버리면, 기존 값 뒤에 "14"를 처서 "2014"가 되는 순간
@@ -8152,6 +8226,54 @@ export default function CoachingSimulator() {
         </div>
       )}
 
+      {/* ═══ 함께 플레이 대기실 / 방장 관제 ═══ */}
+      {appMode === "roomLobby" && (
+        <div style={{ maxWidth: 560, margin: "0 auto", padding: "14px 16px 40px 16px" }}>
+          <div style={{ marginBottom: 12 }}>
+            <button onClick={() => setAppMode("sim")} style={{
+              padding: "6px 12px", borderRadius: 6, border: "1px solid var(--border)",
+              background: "transparent", color: "var(--text-3)", fontSize: 11, cursor: "pointer",
+            }}>← 홈으로</button>
+          </div>
+          <RoomLobby
+            authUser={authUser}
+            version={version}
+            initialCode={inviteRoomCode}
+            activeRoom={activeRoom?.room || hostRoom || null}
+            activePlayer={activeRoom?.player || null}
+            onEnterHostDashboard={(room) => {
+              setHostRoom(room);
+              setActiveRoom(null);
+              setAppMode("hostDashboard");
+            }}
+            onStartAsPlayer={(room, player) => {
+              setActiveRoom({ room, player });
+              setHostRoom(null);
+              setIsContestMode(false);
+              setVersion(room?.version === "202" ? "202" : "101");
+              setAppMode("play");
+            }}
+            onLeaveRoomState={() => {
+              setActiveRoom(null);
+              setHostRoom(null);
+              setInviteRoomCode("");
+            }}
+          />
+        </div>
+      )}
+
+      {appMode === "hostDashboard" && hostRoom && (
+        <div style={{ maxWidth: 680, margin: "0 auto", padding: "14px 16px 40px 16px" }}>
+          <RoomHostDashboard
+            authUser={authUser}
+            initialRoom={hostRoom}
+            onExit={() => {
+              setAppMode("sim");
+            }}
+          />
+        </div>
+      )}
+
       {/* ═══ Admin 패널 (Phase B Day 2) ═══ */}
       {appMode === "admin" && userIsAdmin && (
         <div>
@@ -8252,11 +8374,14 @@ export default function CoachingSimulator() {
         </div>
         )}
 
-        {/* 2줄: 랭킹만 표시 — 시뮬 모드에서만 (내이력은 프로필로 통합, Admin은 헤더로 이동) */}
+        {/* 2줄: 랭킹 + 함께 플레이 — 시뮬 모드에서만 */}
         {appMode === "sim" && (
         <div className="cf-tabs" style={{ marginBottom: 24 }}>
           <button onClick={() => { setAppMode("ranking"); }}
             className="cf-tab" data-accent="gold" data-active={appMode === "ranking"} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}><Doodle name="medal" size={14} tone={appMode === "ranking" ? "#8a6212" : "#8b95a0"} /> 랭킹</button>
+          <button onClick={() => { if (guardAuth("play")) setAppMode("roomLobby"); }}
+            className="cf-tab" data-accent="green" data-active={appMode === "roomLobby" || appMode === "hostDashboard"}
+            style={{ opacity: isGuest ? 0.55 : 1, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 5 }}><Doodle name="users" size={14} tone="#2E6F5E" /> 함께 플레이{isGuest ? <Doodle name="lock" size={11} tone="#98a1ab" /> : null}</button>
         </div>
         )}
 
@@ -8268,7 +8393,9 @@ export default function CoachingSimulator() {
               background: "transparent", color: "var(--text-3)", fontSize: 12, fontWeight: 600, cursor: "pointer",
             }}>← 홈으로</button>
             <span style={{ fontSize: 11, color: "var(--text-2)" }}>
-              {isContestMode ? " 대회 모드" : " 플레이 모드"}
+              {activeRoom?.room?.code
+                ? `방 ${activeRoom.room.code} · ${activeRoom.player?.player_name || "참여자"} (방장 관제 중)`
+                : (isContestMode ? " 대회 모드" : " 플레이 모드")}
             </span>
           </div>
         )}
@@ -8299,6 +8426,7 @@ export default function CoachingSimulator() {
             authUser={authUser}
             isAdmin={userIsAdmin}
             isContestMode={isContestMode}
+            activeRoom={activeRoom}
             onReviewPrompt={openReviewForm}
             reviewClickedSessions={reviewClickedSessions}
             reviewBlocked={reviewBlocked}
@@ -10106,12 +10234,13 @@ function DebriefReadyModal({ onOpen }) {
 // - 결과는 savedGameKey의 Supabase에 analysis로 저장
 // - 프로필에서 재호출 없이 다시 볼 수 있도록
 // - 🆕 분석 후 무료 요약/상세(4,900원)/프리미엄(9,900원) 피드백 + 카카오 공유 추가
-function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, turnLog = null, ownerId = null, onAnalysisSaved = null, onReviewPrompt = null, playSessionId = null }) {
+function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, turnLog = null, ownerId = null, activeRoom = null, onAnalysisSaved = null, onReviewPrompt = null, playSessionId = null }) {
   // ═══ 단일 스토리형 디브리핑 (2026-12-06 전면 개편) ═══
   //   무료·상세·프리미엄 구분, 티어 선택 카드, 무료 요약 카드, '이 게임이 가르쳐준 5가지',
   //   건조한 구간 박스를 모두 걷어냈다. 남은 것은 게임이 기억한 시간·자산·현금흐름을
   //   읽어 쓴 이야기 한 편과, 부의 6계단·성향 카드·성향 궤적·PDF다.
   const [storedStory, setStoredStory] = useState(null);
+  const [roomAnalysisSummary, setRoomAnalysisSummary] = useState(null);
   const [pdfLoading, setPdfLoading] = useState(false);
 
   // 저장된 이야기 불러오기 (이 기기 → 계정 순서)
@@ -10157,10 +10286,28 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
         }));
     const totalTurns = Number(turns) || (log || rows).length || 0;
     const simText = buildPromptText(rows, version, totalTurns);
+    let roomContext = "";
+    if (activeRoom?.room?.id && ownerId) {
+      try {
+        onPhase?.("방장 타임라인에서 판 전체 데이터를 가져오고 있습니다");
+        const ctx = await fetchRoomDebriefContext(activeRoom.room.id);
+        const analyzedRoom = analyzeRoomTimelineForPlayer({
+          room: ctx.room,
+          players: ctx.players,
+          events: ctx.events,
+          myUserId: ownerId,
+        });
+        setRoomAnalysisSummary(analyzedRoom);
+        roomContext = buildRoomContextPromptBlock(analyzedRoom);
+      } catch (e) {
+        console.warn("[InlineDebrief] 방 전체 데이터 조회 실패(개인 로그로 계속):", e?.message);
+      }
+    }
     const story = await generateUnifiedDebrief({
       version, turns: totalTurns, simText,
       results: rows, turnLog: log,
       gameSnapshot,
+      roomContext,
       startAge: DEBRIEF_START_AGE,
       onPhase,
     });
@@ -10325,6 +10472,20 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
 
   return (
     <div id="cf-debrief" style={{ marginTop: 20 }}>
+      {roomAnalysisSummary && (
+        <div style={{
+          marginBottom: 12, padding: "12px 14px", borderRadius: 12,
+          background: "#FAF6EE", border: "1px solid #E2D9C8",
+          fontSize: 12, color: "#334155", lineHeight: 1.6,
+        }}>
+          <div style={{ fontWeight: 800, color: "#2E6F5E", marginBottom: 4 }}>
+            방 {roomAnalysisSummary.roomCode} 판 전체 시장 대조 ({roomAnalysisSummary.playerCount}명)
+          </div>
+          <div>
+            마켓 카드 총 <strong>{roomAnalysisSummary.marketStats.totalMarkets}회</strong> · 기회 카드 총 <strong>{roomAnalysisSummary.opportunityStats.totalOpportunities}회</strong> · 타인 마켓 당시 내 미매도 <strong>{roomAnalysisSummary.marketStats.heldOnOtherMarketCount}회</strong>
+          </div>
+        </div>
+      )}
       <UnifiedDebrief
         gameKey={gameKey || `inline-debrief:${playSessionId || "current"}`}
         storedStory={storedStory}
@@ -10370,7 +10531,8 @@ const MemoInlineDebrief = memo(InlineDebriefSection, (prev, next) => (
   prev.turns === next.turns &&
   prev.version === next.version &&
   prev.ownerId === next.ownerId &&
-  prev.playSessionId === next.playSessionId
+  prev.playSessionId === next.playSessionId &&
+  prev.activeRoom?.room?.id === next.activeRoom?.room?.id
 ));
 
 
@@ -11564,7 +11726,7 @@ export async function generatePaidFeedback({ tier, version, turns, simText, extr
 // ═══════════════════════════════════════════════════
 export async function generateUnifiedDebrief({
   version, turns, simText, results = null, turnLog = null,
-  gameSnapshot = null, analysis = null, startAge = DEBRIEF_START_AGE,
+  gameSnapshot = null, analysis = null, roomContext = "", startAge = DEBRIEF_START_AGE,
   onPhase = null,
 }) {
   const phase = (label) => { try { onPhase?.(label); } catch { /* ignore */ } };
@@ -11631,7 +11793,7 @@ export async function generateUnifiedDebrief({
         system: ANALYZER_SYSTEM_PROMPT,
         messages: [{
           role: "user",
-          content: buildStoryAnalyzerUserPrompt({ version, turns: actualTurns, simText, factsText, startAge }),
+          content: buildStoryAnalyzerUserPrompt({ version, turns: actualTurns, simText, factsText, startAge, roomContext }),
         }],
         timeoutMs: 90000,
       });
@@ -11665,7 +11827,7 @@ export async function generateUnifiedDebrief({
         role: "user",
         content: buildStoryUserPrompt({
           version, turns: actualTurns, simText, factsText, extraContext,
-          personaContext, levelContext,
+          personaContext, levelContext, roomContext,
           analysisContext: gptAnalysis,
           startAge, part, previousTail,
         }),
