@@ -7664,6 +7664,7 @@ export default function CoachingSimulator() {
   const [appMode, setAppMode] = useState("sim"); // "sim" | "players" | "playerGames" | "play" | "roomLobby" | "hostDashboard"
   const [activeRoom, setActiveRoom] = useState(null); // { room, player }
   const [hostRoom, setHostRoom] = useState(null);
+  const [hostRooms, setHostRooms] = useState([]);
   const [inviteRoomCode, setInviteRoomCode] = useState(() => {
     if (typeof window === "undefined") return "";
     try {
@@ -8243,12 +8244,17 @@ export default function CoachingSimulator() {
             activePlayer={activeRoom?.player || null}
             onEnterHostDashboard={(room) => {
               setHostRoom(room);
+              setHostRooms((prev) => {
+                if (prev.some((r) => r.id === room.id)) return prev;
+                return [...prev, room].slice(0, 3);
+              });
               setActiveRoom(null);
               setAppMode("hostDashboard");
             }}
             onStartAsPlayer={(room, player) => {
               setActiveRoom({ room, player });
               setHostRoom(null);
+              setHostRooms([]);
               setIsContestMode(false);
               setVersion(room?.version === "202" ? "202" : "101");
               setAppMode("play");
@@ -8256,17 +8262,23 @@ export default function CoachingSimulator() {
             onLeaveRoomState={() => {
               setActiveRoom(null);
               setHostRoom(null);
+              setHostRooms([]);
               setInviteRoomCode("");
             }}
           />
         </div>
       )}
 
-      {appMode === "hostDashboard" && hostRoom && (
-        <div style={{ maxWidth: 1360, margin: "0 auto", padding: "18px 28px 52px 28px" }}>
+      {appMode === "hostDashboard" && (hostRoom || hostRooms.length > 0) && (
+        <div style={{ maxWidth: hostRooms.length > 1 ? 1720 : 1360, margin: "0 auto", padding: "18px 24px 52px 24px" }}>
           <RoomHostDashboard
             authUser={authUser}
             initialRoom={hostRoom}
+            initialRooms={hostRooms}
+            onRoomsChange={(next) => {
+              setHostRooms(next);
+              setHostRoom(next[0] || null);
+            }}
             onExit={() => {
               setAppMode("sim");
             }}

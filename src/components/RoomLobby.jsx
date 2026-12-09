@@ -151,9 +151,7 @@ export default function RoomLobby({
       setRoom(res.room);
       setHosts(res.hosts || []);
       setMyPlayer(null);
-      if (res.room.status === "playing" || res.room.status === "ended") {
-        onEnterHostDashboard?.(res.room, []);
-      }
+      onEnterHostDashboard?.(res.room, []);
     } catch (err) {
       setError(err?.message || "관제 입장에 실패했습니다.");
     } finally {
@@ -461,8 +459,8 @@ export default function RoomLobby({
             padding: 12, borderRadius: 10, background: "#FAF6EE", border: "1px solid #E2D9C8",
             fontSize: 12, color: "#52606D", lineHeight: 1.5,
           }}>
-            <strong style={{ color: "#8C6412" }}>🎓 마스터강사 공동 관제 입장 (PC 권장)</strong><br />
-            방 코드만 입력하면 한 방에 최대 3명까지 중복 접속해 전체 타임라인을 보고 실시간 코멘트를 남길 수 있어요.
+            <strong style={{ color: "#8C6412" }}>🎓 마스터강사 PC 멀티 관제 입장</strong><br />
+            방 코드로 들어가면 관제 화면 상단에서 최대 3개 방을 동시에 나란히 띄워 실시간 타임라인을 보고 어디에나 바로 코멘트할 수 있어요.
           </div>
           <label style={{ fontSize: 12, fontWeight: 700, color: "var(--text-2)" }}>
             방 코드 (6자리)
