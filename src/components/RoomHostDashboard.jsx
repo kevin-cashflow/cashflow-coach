@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { endRoom, fetchRoomState, subscribeRoom } from "@/lib/roomClient";
+import { addHostComment, deleteHostComment, endRoom, fetchRoomState, subscribeRoom } from "@/lib/roomClient";
 import { formatElapsedLabel } from "@/lib/multiplayerAnalysis";
 
 function fmtMoney(n) {
@@ -15,6 +15,9 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [commentTarget, setCommentTarget] = useState(null);
+  const [commentDraft, setCommentDraft] = useState("");
+  const [commentSaving, setCommentSaving] = useState(false);
 
   useEffect(() => {
     const iv = setInterval(() => setNowMs(Date.now()), 1000);
@@ -86,6 +89,60 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
     }
   };
 
+  const openCommentFor = (target) => {
+    setError("");
+    setCommentTarget(target);
+    setCommentDraft("");
+  };
+
+  const handleSaveComment = async (e) => {
+    if (e) e.preventDefault();
+    if (!room?.id || !commentTarget || !commentDraft.trim() || commentSaving) return;
+    setCommentSaving(true);
+    setError("");
+    try {
+      const created = await addHostComment({
+        roomId: room.id,
+        playerId: commentTarget.playerId,
+        turnNumber: commentTarget.turnNumber || 0,
+        elapsedSec: commentTarget.elapsedSec ?? null,
+        targetEventId: commentTarget.targetEventId || null,
+        targetSummary: commentTarget.targetSummary || "",
+        comment: commentDraft.trim(),
+      });
+      if (created) {
+        setEvents((prev) => [...prev, created]);
+      }
+      setCommentDraft("");
+      setCommentTarget(null);
+    } catch (err) {
+      setError(err?.message || "코멘트를 저장하지 못했습니다.");
+    } finally {
+      setCommentSaving(false);
+    }
+  };
+
+  const handleDeleteComment = async (eventId) => {
+    if (!room?.id || !eventId) return;
+    setError("");
+    try {
+      await deleteHostComment({ roomId: room.id, eventId });
+      setEvents((prev) => prev.filter((item) => item.id !== eventId));
+    } catch (err) {
+      setError(err?.message || "코멘트를 삭제하지 못했습니다.");
+    }
+  };
+
+  const commentCountByPlayer = useMemo(() => {
+    const map = {};
+    for (const ev of events) {
+      if (ev.event_type === "host_comment" && ev.player_id) {
+        map[ev.player_id] = (map[ev.player_id] || 0) + 1;
+      }
+    }
+    return map;
+  }, [events]);
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {/* 상단 관제 헤더 */}
@@ -139,6 +196,31 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
 
       {error && <div style={{ fontSize: 12, color: "#B91C1C", fontWeight: 700 }}>{error}</div>}
 
+      <style>{`
+        .cf-host-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 16px;
+          align-items: start;
+        }
+        .cf-host-timeline-list {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          max-height: 420px;
+          overflow-y: auto;
+        }
+        @media (min-width: 960px) {
+          .cf-host-grid {
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+            gap: 20px;
+          }
+          .cf-host-timeline-list {
+            max-height: 620px;
+          }
+        }
+      `}</style>
+
       {/* 시장 빈도 KPI */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
         {[
@@ -157,6 +239,7 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
         ))}
       </div>
 
+      <div className="cf-host-grid">
       {/* 참여자 현황판 */}
       <div>
         <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)", marginBottom: 8 }}>
@@ -208,6 +291,61 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
                     )}
                   </div>
                 )}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 4, paddingTop: 6, borderTop: "1px dashed var(--border)" }}>
+                  <span style={{ fontSize: 10, color: "var(--text-3)" }}>
+                    방장 코멘트 {commentCountByPlayer[p.id] || 0}건
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openCommentFor({
+                      type: "player",
+                      playerId: p.id,
+                      playerName: p.player_name,
+                      turnNumber: p.current_turn || 0,
+                      targetSummary: `${p.player_name} T${p.current_turn || 0} 관찰`,
+                    })}
+                    style={{
+                      padding: "4px 9px", borderRadius: 7, border: "1px solid #2E6F5E55",
+                      background: "#2E6F5E12", color: "#2E6F5E", fontSize: 11, fontWeight: 800, cursor: "pointer",
+                    }}
+                  >
+                    + 코멘트
+                  </button>
+                </div>
+                {commentTarget?.type === "player" && commentTarget.playerId === p.id && (
+                  <form onSubmit={handleSaveComment} style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 4 }}>
+                    <input
+                      type="text"
+                      value={commentDraft}
+                      onChange={(e) => setCommentDraft(e.target.value)}
+                      placeholder={`${p.player_name} 님 행동 메모 (디브리핑 반영)`}
+                      maxLength={500}
+                      autoFocus
+                      style={{
+                        width: "100%", padding: "7px 9px", borderRadius: 8,
+                        border: "1px solid #2E6F5E", fontSize: 12, boxSizing: "border-box",
+                      }}
+                    />
+                    <div style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}>
+                      <button
+                        type="button"
+                        onClick={() => setCommentTarget(null)}
+                        style={{
+                          padding: "4px 10px", borderRadius: 6, border: "1px solid var(--border)",
+                          background: "transparent", color: "var(--text-3)", fontSize: 11, cursor: "pointer",
+                        }}
+                      >취소</button>
+                      <button
+                        type="submit"
+                        disabled={commentSaving || !commentDraft.trim()}
+                        style={{
+                          padding: "4px 10px", borderRadius: 6, border: "none",
+                          background: "#2E6F5E", color: "#fff", fontSize: 11, fontWeight: 800, cursor: "pointer",
+                        }}
+                      >{commentSaving ? "저장 중..." : "저장"}</button>
+                    </div>
+                  </form>
+                )}
               </div>
             );
           })}
@@ -219,39 +357,118 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
         padding: 14, borderRadius: 14, background: "var(--surface)",
         border: "1px solid var(--border)",
       }}>
-        <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)", marginBottom: 10 }}>
-          판 전체 실시간 타임라인 ({events.length}건)
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+          <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)" }}>
+            판 전체 실시간 타임라인 ({events.length}건)
+          </div>
+          <div style={{ fontSize: 11, color: "var(--text-3)" }}>
+            각 행동에 코멘트를 남기면 디브리핑에 바로 반영됩니다
+          </div>
         </div>
         {events.length === 0 ? (
           <div style={{ fontSize: 12, color: "var(--text-3)", textAlign: "center", padding: 16 }}>
             참가자들이 첫 턴을 기록하면 여기에 실시간으로 쌓입니다.
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 380, overflowY: "auto" }}>
+          <div className="cf-host-timeline-list">
             {[...events].reverse().map((ev) => {
+              const isHostComment = ev.event_type === "host_comment";
               const isMarket = ev.event_type === "market";
               const isBought = ev.action === "bought";
+              const isCommentingThis = commentTarget?.type === "event" && commentTarget.targetEventId === ev.id;
               return (
                 <div key={ev.id} style={{
                   padding: "8px 10px", borderRadius: 9,
-                  background: isMarket ? "#FEF3C7" : isBought ? "#ECFDF5" : "#F8FAFC",
-                  border: "1px solid var(--border)",
-                  display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10,
-                  fontSize: 12,
+                  background: isHostComment ? "#FFFBEB" : isMarket ? "#FEF3C7" : isBought ? "#ECFDF5" : "#F8FAFC",
+                  border: isHostComment ? "1px solid #D9770655" : "1px solid var(--border)",
+                  display: "flex", flexDirection: "column", gap: 6, fontSize: 12,
                 }}>
-                  <div style={{ flex: 1 }}>
-                    <span style={{ fontWeight: 800, color: "#1F2933" }}>{ev.player_name}</span>
-                    <span style={{ color: "var(--text-3)", margin: "0 6px" }}>T{ev.turn_number}</span>
-                    <span style={{ color: "#334155" }}>{ev.summary}</span>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+                    <div style={{ flex: 1 }}>
+                      {isHostComment && (
+                        <span style={{
+                          fontSize: 10, fontWeight: 900, padding: "2px 6px", borderRadius: 6,
+                          background: "#B45309", color: "#fff", marginRight: 6,
+                        }}>방장 코멘트</span>
+                      )}
+                      <span style={{ fontWeight: 800, color: "#1F2933" }}>{ev.player_name}</span>
+                      <span style={{ color: "var(--text-3)", margin: "0 6px" }}>T{ev.turn_number}</span>
+                      {isHostComment && ev.card_name ? (
+                        <span style={{ color: "#78350F", fontSize: 11, marginRight: 6 }}>[{ev.card_name}]</span>
+                      ) : null}
+                      <span style={{ color: isHostComment ? "#78350F" : "#334155", fontWeight: isHostComment ? 700 : 400 }}>{ev.summary}</span>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                      <span style={{ fontSize: 10, color: "var(--text-3)", whiteSpace: "nowrap" }}>
+                        {formatElapsedLabel(ev.elapsed_sec)}
+                      </span>
+                      {isHostComment ? (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteComment(ev.id)}
+                          style={{
+                            padding: "2px 6px", borderRadius: 5, border: "1px solid #DC262644",
+                            background: "transparent", color: "#B91C1C", fontSize: 10, cursor: "pointer",
+                          }}
+                        >삭제</button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => openCommentFor({
+                            type: "event",
+                            playerId: ev.player_id,
+                            playerName: ev.player_name,
+                            turnNumber: ev.turn_number || 0,
+                            elapsedSec: ev.elapsed_sec ?? null,
+                            targetEventId: ev.id,
+                            targetSummary: ev.summary || "",
+                          })}
+                          style={{
+                            padding: "2px 7px", borderRadius: 6, border: "1px solid #2E6F5E44",
+                            background: "#fff", color: "#2E6F5E", fontSize: 10, fontWeight: 800, cursor: "pointer",
+                          }}
+                        >코멘트</button>
+                      )}
+                    </div>
                   </div>
-                  <span style={{ fontSize: 10, color: "var(--text-3)", whiteSpace: "nowrap" }}>
-                    {formatElapsedLabel(ev.elapsed_sec)}
-                  </span>
+                  {isCommentingThis && (
+                    <form onSubmit={handleSaveComment} style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                      <input
+                        type="text"
+                        value={commentDraft}
+                        onChange={(e) => setCommentDraft(e.target.value)}
+                        placeholder={`${ev.player_name} 님의 이 행동에 대한 코멘트 (예: 망설이다가 대출로 매수)`}
+                        maxLength={500}
+                        autoFocus
+                        style={{
+                          flex: 1, padding: "6px 9px", borderRadius: 7,
+                          border: "1px solid #2E6F5E", fontSize: 12,
+                        }}
+                      />
+                      <button
+                        type="submit"
+                        disabled={commentSaving || !commentDraft.trim()}
+                        style={{
+                          padding: "6px 11px", borderRadius: 7, border: "none",
+                          background: "#2E6F5E", color: "#fff", fontSize: 11, fontWeight: 800, cursor: "pointer",
+                        }}
+                      >{commentSaving ? "저장..." : "저장"}</button>
+                      <button
+                        type="button"
+                        onClick={() => setCommentTarget(null)}
+                        style={{
+                          padding: "6px 9px", borderRadius: 7, border: "1px solid var(--border)",
+                          background: "#fff", color: "var(--text-3)", fontSize: 11, cursor: "pointer",
+                        }}
+                      >취소</button>
+                    </form>
+                  )}
                 </div>
               );
             })}
           </div>
         )}
+      </div>
       </div>
     </div>
   );

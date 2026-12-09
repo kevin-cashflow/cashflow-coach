@@ -290,3 +290,59 @@ export function subscribeRoom(roomId, onChange) {
     }
   };
 }
+
+export async function addHostComment({
+  roomId,
+  playerId,
+  turnNumber = 0,
+  elapsedSec = null,
+  targetEventId = null,
+  targetSummary = "",
+  comment,
+}) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData?.session?.access_token;
+  if (!token) throw new Error("로그인이 필요합니다.");
+
+  const res = await fetch(`/api/rooms/${encodeURIComponent(roomId)}/host-comment`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      playerId,
+      turnNumber,
+      elapsedSec,
+      targetEventId,
+      targetSummary,
+      comment,
+    }),
+  });
+
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json?.success) {
+    throw new Error(json?.error || "코멘트를 저장하지 못했습니다.");
+  }
+  return json.event;
+}
+
+export async function deleteHostComment({ roomId, eventId }) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData?.session?.access_token;
+  if (!token) throw new Error("로그인이 필요합니다.");
+
+  const res = await fetch(
+    `/api/rooms/${encodeURIComponent(roomId)}/host-comment?eventId=${encodeURIComponent(eventId)}`,
+    {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    }
+  );
+
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json?.success) {
+    throw new Error(json?.error || "코멘트를 삭제하지 못했습니다.");
+  }
+  return true;
+}

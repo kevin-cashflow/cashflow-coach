@@ -8263,7 +8263,7 @@ export default function CoachingSimulator() {
       )}
 
       {appMode === "hostDashboard" && hostRoom && (
-        <div style={{ maxWidth: 680, margin: "0 auto", padding: "14px 16px 40px 16px" }}>
+        <div style={{ maxWidth: 1240, margin: "0 auto", padding: "16px 24px 48px 24px" }}>
           <RoomHostDashboard
             authUser={authUser}
             initialRoom={hostRoom}
@@ -10483,6 +10483,9 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
           </div>
           <div>
             마켓 카드 총 <strong>{roomAnalysisSummary.marketStats.totalMarkets}회</strong> · 기회 카드 총 <strong>{roomAnalysisSummary.opportunityStats.totalOpportunities}회</strong> · 타인 마켓 당시 내 미매도 <strong>{roomAnalysisSummary.marketStats.heldOnOtherMarketCount}회</strong>
+            {(roomAnalysisSummary.myHostComments?.length || 0) > 0 && (
+              <> · 방장 현장 코멘트 <strong>{roomAnalysisSummary.myHostComments.length}건</strong> 반영</>
+            )}
           </div>
         </div>
       )}

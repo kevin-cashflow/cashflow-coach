@@ -157,11 +157,30 @@ export function analyzeRoomTimelineForPlayer({ room = null, players = [], events
   const mySellEvents = [];
   const otherMarketCandidates = []; // { ev, heldAssetsSnapshot }
   const otherHighlights = [];
+  const myHostComments = [];
+  const otherHostComments = [];
 
   for (const ev of sorted) {
     const isMe = ev.user_id === myUserId;
     const evType = String(ev.event_type || "");
     const act = String(ev.action || "");
+
+    if (evType === "host_comment") {
+      const targetSummary = ev.payload?.targetSummary || ev.card_name || "";
+      const item = {
+        elapsedSec: toNum(ev.elapsed_sec, 0),
+        elapsedLabel: formatElapsedLabel(ev.elapsed_sec),
+        turnNumber: toNum(ev.turn_number, 0),
+        playerName: ev.player_name || "참여자",
+        targetSummary,
+        comment: String(ev.summary || "").trim(),
+      };
+      if (item.comment) {
+        if (isMe) myHostComments.push(item);
+        else otherHostComments.push(item);
+      }
+      continue;
+    }
 
     if (evType === "market") {
       totalMarkets += 1;
@@ -286,6 +305,8 @@ export function analyzeRoomTimelineForPlayer({ room = null, players = [], events
     },
     otherMarketTimeline,
     otherHighlights: otherHighlights.slice(0, 12),
+    myHostComments,
+    otherHostComments: otherHostComments.slice(0, 12),
     participantSummaries,
   };
 }
@@ -296,7 +317,15 @@ export function analyzeRoomTimelineForPlayer({ room = null, players = [], events
 export function buildRoomContextPromptBlock(analysis) {
   if (!analysis || !analysis.playerCount) return "";
 
-  const { marketStats, opportunityStats, otherMarketTimeline, otherHighlights, participantSummaries } = analysis;
+  const {
+    marketStats,
+    opportunityStats,
+    otherMarketTimeline,
+    otherHighlights,
+    myHostComments = [],
+    otherHostComments = [],
+    participantSummaries,
+  } = analysis;
 
   const lines = [
     "═══════════════════════════════════════════════════",
@@ -336,9 +365,21 @@ export function buildRoomContextPromptBlock(analysis) {
     }
   }
 
+  if (myHostComments.length > 0 || otherHostComments.length > 0) {
+    lines.push("", "[방장(진행자)의 실시간 현장 관찰 코멘트]");
+    for (const c of myHostComments) {
+      const ctx = c.targetSummary ? ` (${c.targetSummary})` : "";
+      lines.push(`- [나 · ${c.elapsedLabel} · T${c.turnNumber}${ctx}] 방장 코멘트: "${c.comment}"`);
+    }
+    for (const c of otherHostComments.slice(0, 6)) {
+      const ctx = c.targetSummary ? ` (${c.targetSummary})` : "";
+      lines.push(`- [${c.playerName} · ${c.elapsedLabel} · T${c.turnNumber}${ctx}] 방장 코멘트: "${c.comment}"`);
+    }
+  }
+
   lines.push(
     "",
-    "[작성 규칙] 위 '판 전체 데이터'에 나온 횟수와 타인 이름, 미매도 횟수를 실제 근거로 녹여서, 같은 판 안에서 다른 사람들의 마켓·기회와 내 선택이 어떻게 맞물렸는지 설명해라. 지어내지 마라."
+    "[작성 규칙] 위 '판 전체 데이터'에 나온 횟수와 타인 이름, 미매도 횟수를 실제 근거로 녹여서, 같은 판 안에서 다른 사람들의 마켓·기회와 내 선택이 어떻게 맞물렸는지 설명해라. 방장의 '실시간 현장 관찰 코멘트'가 있다면 숫자·로그만으로 보이지 않는 현장 맥락(태도·망설임·판단 근거)으로 자연스럽게 반영해라. 지어내지 마라."
   );
 
   return lines.join("\n");
