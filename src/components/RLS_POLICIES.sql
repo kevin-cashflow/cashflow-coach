@@ -267,3 +267,22 @@ grant execute on function public.admin_members_list() to service_role;
 --   GET /rest/v1/admin_members  → 404 (public 스키마에 없음)
 --   POST /rest/v1/rpc/admin_members_list → 401 permission denied for function
 --   화면: 랭킹·프로필·티어는 로그인(authenticated) 상태에서 그대로 동작
+
+-- ══════════════════════════════════════════════════
+-- SECTION G: 2026-12-09 보안 수정 — coach_codes 열린 정책 제거
+-- ══════════════════════════════════════════════════
+-- Supabase Security Advisor Warning(coach_codes 관련) 대응.
+-- coach_codes 에는 "아직 안 쓴·만료 전" 코드를 역할 구분 없이 열어 주는 정책 두 개가 있었다.
+--   codes_redeem_check (SELECT) → anon 키로도 유효 코드 목록 전체를 읽을 수 있었음
+--   codes_redeem_use   (UPDATE) → 같은 조건의 행을 임의로 수정할 수 있었음
+-- 코드 사용(redeem)은 /api/coach/redeem-code 가 service_role 로 처리하므로 두 정책은 불필요하다.
+-- 실제 적용본: reports/supabase-security-2026-12-09/04_coach_codes_lockdown.sql (2026-12-09 적용)
+drop policy if exists codes_redeem_check on public.coach_codes;
+drop policy if exists codes_redeem_use   on public.coach_codes;
+revoke all on public.coach_codes from anon;
+
+-- 남기는 정책
+--   codes_admin_all  (ALL)    USING (EXISTS (SELECT 1 FROM admins a WHERE a.user_id = auth.uid()))
+--   codes_read_self  (SELECT) USING (target_user_id = auth.uid())
+-- 관리자 패널의 코드 목록은 관리자 세션으로 읽으므로 codes_admin_all 로 그대로 동작하고,
+-- 발급·사용·취소는 서버 API(service_role)가 RLS 를 우회해 처리한다.
