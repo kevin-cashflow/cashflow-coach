@@ -12,12 +12,19 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
   const [room, setRoom] = useState(initialRoom);
   const [players, setPlayers] = useState([]);
   const [events, setEvents] = useState([]);
+  const [hosts, setHosts] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [codeCopied, setCodeCopied] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [commentTarget, setCommentTarget] = useState(null);
   const [commentDraft, setCommentDraft] = useState("");
   const [commentSaving, setCommentSaving] = useState(false);
+  const [quickPlayerId, setQuickPlayerId] = useState("");
+  const [quickComment, setQuickComment] = useState("");
+  const [quickSaving, setQuickSaving] = useState(false);
+  const [timelineFilter, setTimelineFilter] = useState("all"); // all | market | opportunity | comment
+  const [playerFilter, setPlayerFilter] = useState("all");
 
   useEffect(() => {
     const iv = setInterval(() => setNowMs(Date.now()), 1000);
@@ -35,6 +42,7 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
         if (state.room) setRoom(state.room);
         setPlayers(state.players || []);
         setEvents(state.events || []);
+        setHosts(state.hosts || []);
       } catch {
         /* ignore */
       }
@@ -72,6 +80,23 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
     return Math.max(0, Math.floor((endMs - new Date(room.started_at).getTime()) / 1000));
   }, [room?.started_at, room?.ended_at, nowMs]);
 
+  useEffect(() => {
+    if (!quickPlayerId && players.length > 0) {
+      setQuickPlayerId(players[0].id);
+    }
+  }, [players, quickPlayerId]);
+
+  const handleCopyCode = async () => {
+    if (!room?.code || typeof navigator === "undefined" || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(room.code);
+      setCodeCopied(true);
+      setTimeout(() => setCodeCopied(false), 1800);
+    } catch {
+      /* ignore */
+    }
+  };
+
   const handleEndRoom = async () => {
     if (!room?.id || !authUser?.id) return;
     if (typeof window !== "undefined" && !window.confirm("이 판을 종료하고 참가자들이 전체 판 타임라인으로 디브리핑을 뽑을 수 있게 할까요?")) {
@@ -80,7 +105,7 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
     setBusy(true);
     setError("");
     try {
-      const updated = await endRoom({ roomId: room.id, hostUserId: authUser.id });
+      const updated = await endRoom({ roomId: room.id });
       setRoom(updated);
     } catch (e) {
       setError(e?.message || "방 종료 처리에 실패했습니다.");
@@ -122,6 +147,31 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
     }
   };
 
+  const handleQuickSave = async (e) => {
+    if (e) e.preventDefault();
+    const targetPlayer = players.find((p) => p.id === quickPlayerId) || players[0];
+    if (!room?.id || !targetPlayer || !quickComment.trim() || quickSaving) return;
+    setQuickSaving(true);
+    setError("");
+    try {
+      const created = await addHostComment({
+        roomId: room.id,
+        playerId: targetPlayer.id,
+        turnNumber: targetPlayer.current_turn || 0,
+        targetSummary: `${targetPlayer.player_name} T${targetPlayer.current_turn || 0} 관찰`,
+        comment: quickComment.trim(),
+      });
+      if (created) {
+        setEvents((prev) => [...prev, created]);
+      }
+      setQuickComment("");
+    } catch (err) {
+      setError(err?.message || "코멘트를 저장하지 못했습니다.");
+    } finally {
+      setQuickSaving(false);
+    }
+  };
+
   const handleDeleteComment = async (eventId) => {
     if (!room?.id || !eventId) return;
     setError("");
@@ -143,31 +193,72 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
     return map;
   }, [events]);
 
+  const filteredEvents = useMemo(() => {
+    return [...events].reverse().filter((ev) => {
+      if (playerFilter !== "all" && ev.player_id !== playerFilter) return false;
+      if (timelineFilter === "market") return ev.event_type === "market";
+      if (timelineFilter === "opportunity") return ev.event_type === "opportunity";
+      if (timelineFilter === "comment") return ev.event_type === "host_comment";
+      return true;
+    });
+  }, [events, playerFilter, timelineFilter]);
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       {/* 상단 관제 헤더 */}
       <div style={{
-        padding: 16, borderRadius: 14, background: "#FAF6EE",
+        padding: "16px 20px", borderRadius: 16, background: "#FAF6EE",
         border: "1px solid #E2D9C8", display: "flex", flexWrap: "wrap",
         justifyContent: "space-between", alignItems: "center", gap: 12,
       }}>
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ flex: "1 1 320px" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
             <span style={{
-              fontSize: 10, fontWeight: 900, padding: "3px 8px", borderRadius: 999,
+              fontSize: 11, fontWeight: 900, padding: "4px 10px", borderRadius: 999,
               background: room?.status === "ended" ? "#475569" : "#2E6F5E", color: "#fff",
             }}>
-              {room?.status === "ended" ? "판 종료 · 디브리핑 열림" : "방장 실시간 관제 중"}
+              {room?.status === "ended" ? "판 종료 · 디브리핑 열림" : "실시간 공동 관제 중"}
             </span>
-            <span style={{ fontSize: 12, fontWeight: 800, color: "#2E6F5E" }}>
-              방 코드 {room?.code}
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              title="클릭해서 방 코드 복사"
+              style={{
+                fontSize: 12, fontWeight: 900, color: "#2E6F5E", padding: "3px 10px",
+                borderRadius: 999, border: "1px solid #2E6F5E44", background: "#fff",
+                cursor: "pointer", letterSpacing: 1,
+              }}
+            >
+              방 코드 {room?.code} {codeCopied ? "✓ 복사됨" : "📋"}
+            </button>
+            <span style={{
+              fontSize: 11, fontWeight: 800, color: "#8C6412", padding: "3px 9px",
+              borderRadius: 999, background: "#FEF3C7", border: "1px solid #F59E0B44",
+            }}>
+              🎓 관제 강사 {Math.max(1, hosts.length)}/3명
             </span>
           </div>
-          <div style={{ fontSize: 17, fontWeight: 900, color: "#1F2933", marginTop: 4 }}>
+          <div style={{ fontSize: 19, fontWeight: 900, color: "#1F2933", marginTop: 6 }}>
             {room?.title}
           </div>
-          <div style={{ fontSize: 11, color: "#52606D", marginTop: 2 }}>
-            경과 {formatElapsedLabel(elapsedSec)} · 참가자 {players.length}명 · 기록 {events.length}건
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginTop: 4 }}>
+            <span style={{ fontSize: 12, color: "#52606D" }}>
+              경과 <strong>{formatElapsedLabel(elapsedSec)}</strong> · 참가자 <strong>{players.length}명</strong> · 기록 <strong>{events.length}건</strong>
+            </span>
+            {hosts.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                {hosts.map((h) => (
+                  <span key={h.user_id} style={{
+                    fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 999,
+                    background: h.user_id === authUser?.id ? "#2E6F5E18" : "#fff",
+                    border: `1px solid ${h.user_id === authUser?.id ? "#2E6F5E" : "#D6CCBA"}`,
+                    color: "#334155",
+                  }}>
+                    {h.host_name}{h.role === "owner" ? "·방장" : "·마스터"}{h.user_id === authUser?.id ? "(나)" : ""}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -212,11 +303,11 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
         }
         @media (min-width: 960px) {
           .cf-host-grid {
-            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
             gap: 20px;
           }
           .cf-host-timeline-list {
-            max-height: 620px;
+            max-height: 640px;
           }
         }
       `}</style>
@@ -354,28 +445,110 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
 
       {/* 실시간 전체 타임라인 */}
       <div style={{
-        padding: 14, borderRadius: 14, background: "var(--surface)",
-        border: "1px solid var(--border)",
+        padding: 16, borderRadius: 14, background: "var(--surface)",
+        border: "1px solid var(--border)", display: "flex", flexDirection: "column", gap: 10,
       }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: "var(--text-1)" }}>
-            판 전체 실시간 타임라인 ({events.length}건)
+        <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <div style={{ fontSize: 14, fontWeight: 900, color: "var(--text-1)" }}>
+            판 전체 실시간 타임라인 ({filteredEvents.length}/{events.length}건)
           </div>
           <div style={{ fontSize: 11, color: "var(--text-3)" }}>
-            각 행동에 코멘트를 남기면 디브리핑에 바로 반영됩니다
+            코멘트는 모든 강사에게 실시간 공유되며 디브리핑에 자동 반영됩니다
           </div>
         </div>
-        {events.length === 0 ? (
-          <div style={{ fontSize: 12, color: "var(--text-3)", textAlign: "center", padding: 16 }}>
-            참가자들이 첫 턴을 기록하면 여기에 실시간으로 쌓입니다.
+
+        {/* PC 빠른 코멘트 입력 바 */}
+        {players.length > 0 && (
+          <form onSubmit={handleQuickSave} style={{
+            display: "flex", flexWrap: "wrap", gap: 6, padding: 10, borderRadius: 10,
+            background: "#FAF6EE", border: "1px solid #E2D9C8", alignItems: "center",
+          }}>
+            <select
+              value={quickPlayerId}
+              onChange={(e) => setQuickPlayerId(e.target.value)}
+              style={{
+                padding: "7px 10px", borderRadius: 8, border: "1px solid #D6CCBA",
+                background: "#fff", fontSize: 12, fontWeight: 800, color: "#1F2933",
+              }}
+            >
+              {players.map((p) => (
+                <option key={p.id} value={p.id}>{p.player_name} (T{p.current_turn || 0})</option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={quickComment}
+              onChange={(e) => setQuickComment(e.target.value)}
+              placeholder="현장 코멘트 빠른 입력 후 Enter (예: 기회 카드 망설이다 패스)"
+              maxLength={500}
+              style={{
+                flex: "1 1 220px", padding: "7px 10px", borderRadius: 8,
+                border: "1px solid #D6CCBA", background: "#fff", fontSize: 12,
+              }}
+            />
+            <button
+              type="submit"
+              disabled={quickSaving || !quickComment.trim()}
+              style={{
+                padding: "7px 14px", borderRadius: 8, border: "none",
+                background: "#2E6F5E", color: "#fff", fontSize: 12, fontWeight: 800, cursor: "pointer",
+              }}
+            >{quickSaving ? "저장..." : "코멘트 등록"}</button>
+          </form>
+        )}
+
+        {/* 타임라인 필터 바 */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+          {[
+            { id: "all", label: "전체" },
+            { id: "market", label: "마켓" },
+            { id: "opportunity", label: "기회" },
+            { id: "comment", label: "강사 코멘트" },
+          ].map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setTimelineFilter(f.id)}
+              style={{
+                padding: "4px 10px", borderRadius: 999, fontSize: 11, fontWeight: 800, cursor: "pointer",
+                border: `1px solid ${timelineFilter === f.id ? "#2E6F5E" : "var(--border)"}`,
+                background: timelineFilter === f.id ? "#2E6F5E" : "#fff",
+                color: timelineFilter === f.id ? "#fff" : "var(--text-2)",
+              }}
+            >{f.label}</button>
+          ))}
+          {players.length > 0 && (
+            <select
+              value={playerFilter}
+              onChange={(e) => setPlayerFilter(e.target.value)}
+              style={{
+                marginLeft: "auto", padding: "4px 9px", borderRadius: 999,
+                border: "1px solid var(--border)", background: "#fff",
+                fontSize: 11, fontWeight: 700, color: "var(--text-2)",
+              }}
+            >
+              <option value="all">전체 참여자 보기</option>
+              {players.map((p) => (
+                <option key={p.id} value={p.id}>{p.player_name} 만 보기</option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        {filteredEvents.length === 0 ? (
+          <div style={{ fontSize: 12, color: "var(--text-3)", textAlign: "center", padding: 20 }}>
+            {events.length === 0
+              ? "참가자들이 첫 턴을 기록하면 여기에 실시간으로 쌓입니다."
+              : "선택한 필터에 해당하는 기록이 없습니다."}
           </div>
         ) : (
           <div className="cf-host-timeline-list">
-            {[...events].reverse().map((ev) => {
+            {filteredEvents.map((ev) => {
               const isHostComment = ev.event_type === "host_comment";
               const isMarket = ev.event_type === "market";
               const isBought = ev.action === "bought";
               const isCommentingThis = commentTarget?.type === "event" && commentTarget.targetEventId === ev.id;
+              const authorLabel = ev.payload?.authorName ? `${ev.payload.authorName} 코멘트` : "강사 코멘트";
               return (
                 <div key={ev.id} style={{
                   padding: "8px 10px", borderRadius: 9,
@@ -389,7 +562,7 @@ export default function RoomHostDashboard({ authUser, initialRoom, onExit }) {
                         <span style={{
                           fontSize: 10, fontWeight: 900, padding: "2px 6px", borderRadius: 6,
                           background: "#B45309", color: "#fff", marginRight: 6,
-                        }}>방장 코멘트</span>
+                        }}>{authorLabel}</span>
                       )}
                       <span style={{ fontWeight: 800, color: "#1F2933" }}>{ev.player_name}</span>
                       <span style={{ color: "var(--text-3)", margin: "0 6px" }}>T{ev.turn_number}</span>

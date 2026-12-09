@@ -8263,7 +8263,7 @@ export default function CoachingSimulator() {
       )}
 
       {appMode === "hostDashboard" && hostRoom && (
-        <div style={{ maxWidth: 1240, margin: "0 auto", padding: "16px 24px 48px 24px" }}>
+        <div style={{ maxWidth: 1360, margin: "0 auto", padding: "18px 28px 52px 28px" }}>
           <RoomHostDashboard
             authUser={authUser}
             initialRoom={hostRoom}

@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import {
+  checkMasterHostStatus,
   createRoom,
   fetchRoomState,
+  joinRoomAsHost,
   joinRoomByCode,
   leaveRoom,
   startRoom,
@@ -22,24 +24,46 @@ export default function RoomLobby({
   onStartAsPlayer,
   onLeaveRoomState,
 }) {
-  const [tab, setTab] = useState(initialCode ? "join" : "join"); // "join" | "create"
+  const [tab, setTab] = useState(initialCode ? "join" : "join"); // "join" | "create" | "hostJoin"
   const [roomTitle, setRoomTitle] = useState("캐쉬플로우 테이블");
   const [joinCode, setJoinCode] = useState(initialCode || "");
+  const [hostJoinCode, setHostJoinCode] = useState(initialCode || "");
   const [playerName, setPlayerName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
+  const [isMasterHost, setIsMasterHost] = useState(false);
   const [room, setRoom] = useState(activeRoom);
   const [players, setPlayers] = useState([]);
+  const [hosts, setHosts] = useState([]);
   const [myPlayer, setMyPlayer] = useState(activePlayer);
   const [qrUrl, setQrUrl] = useState("");
 
   useEffect(() => {
     if (initialCode && !joinCode) setJoinCode(initialCode);
-  }, [initialCode, joinCode]);
+    if (initialCode && !hostJoinCode) setHostJoinCode(initialCode);
+  }, [initialCode, joinCode, hostJoinCode]);
 
-  const isHost = Boolean(room && authUser && room.host_user_id === authUser.id);
+  useEffect(() => {
+    let alive = true;
+    if (!authUser?.id) {
+      setIsMasterHost(false);
+      return;
+    }
+    checkMasterHostStatus().then((res) => {
+      if (alive) setIsMasterHost(Boolean(res?.isMasterHost));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [authUser?.id]);
+
+  const isHost = Boolean(
+    room &&
+      authUser &&
+      (room.host_user_id === authUser.id || hosts.some((h) => h.user_id === authUser.id))
+  );
 
   // 방이 열려 있으면 QR 코드 생성
   useEffect(() => {
@@ -64,11 +88,16 @@ export default function RoomLobby({
         if (!alive || !state.room) return;
         setRoom(state.room);
         setPlayers(state.players || []);
+        setHosts(state.hosts || []);
         const mine = (state.players || []).find((p) => p.user_id === authUser?.id) || null;
         if (mine) setMyPlayer(mine);
 
+        const amIHost =
+          state.room.host_user_id === authUser?.id ||
+          (state.hosts || []).some((h) => h.user_id === authUser?.id);
+
         if (state.room.status === "playing") {
-          if (state.room.host_user_id === authUser?.id) {
+          if (amIHost) {
             onEnterHostDashboard?.(state.room, state.players || []);
           } else if (mine) {
             onStartAsPlayer?.(state.room, mine);
@@ -93,16 +122,40 @@ export default function RoomLobby({
     setError("");
     setBusy(true);
     try {
+      const displayName =
+        authUser?.user_metadata?.name ||
+        (authUser?.email ? String(authUser.email).split("@")[0] : "방장");
       const created = await createRoom({
         title: roomTitle,
         version,
         hostUserId: authUser?.id,
+        hostName: displayName,
       });
       setRoom(created);
       setPlayers([]);
+      setHosts([{ user_id: authUser?.id, host_name: displayName, role: "owner" }]);
       setMyPlayer(null);
     } catch (e) {
       setError(e?.message || "방을 만들지 못했습니다.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleJoinAsHost = async (e) => {
+    if (e) e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      const res = await joinRoomAsHost({ code: hostJoinCode });
+      setRoom(res.room);
+      setHosts(res.hosts || []);
+      setMyPlayer(null);
+      if (res.room.status === "playing" || res.room.status === "ended") {
+        onEnterHostDashboard?.(res.room, []);
+      }
+    } catch (err) {
+      setError(err?.message || "관제 입장에 실패했습니다.");
     } finally {
       setBusy(false);
     }
@@ -152,7 +205,7 @@ export default function RoomLobby({
     setBusy(true);
     setError("");
     try {
-      const started = await startRoom({ roomId: room.id, hostUserId: authUser.id });
+      const started = await startRoom({ roomId: room.id });
       setRoom(started);
       onEnterHostDashboard?.(started, players);
     } catch (e) {
@@ -205,8 +258,21 @@ export default function RoomLobby({
               {room.title}
             </div>
             <div style={{ fontSize: 12, color: "var(--text-3)", marginTop: 2 }}>
-              방 코드 <strong style={{ color: "#2E6F5E", fontSize: 15, letterSpacing: 1.5 }}>{room.code}</strong> · {room.version} 버전 · 참여자 {players.length}/6명
+              방 코드 <strong style={{ color: "#2E6F5E", fontSize: 15, letterSpacing: 1.5 }}>{room.code}</strong> · {room.version} 버전 · 참여자 {players.length}/6명 · 관제 강사 {Math.max(1, hosts.length)}/3명
             </div>
+            {hosts.length > 0 && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 6 }}>
+                {hosts.map((h) => (
+                  <span key={h.user_id} style={{
+                    fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 999,
+                    background: h.role === "owner" ? "#2E6F5E18" : "#FAF6EE",
+                    border: "1px solid #2E6F5E44", color: "#2E6F5E",
+                  }}>
+                    🎓 {h.host_name}{h.role === "owner" ? " (방장)" : " (공동관제)"}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
           <button
             type="button"
@@ -351,32 +417,79 @@ export default function RoomLobby({
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+      <div style={{ display: "grid", gridTemplateColumns: isMasterHost ? "1fr 1fr 1fr" : "1fr 1fr", gap: 8 }}>
         <button
           type="button"
           onClick={() => { setTab("join"); setError(""); }}
           style={{
-            padding: "10px 12px", borderRadius: 10,
+            padding: "10px 10px", borderRadius: 10,
             border: `1.5px solid ${tab === "join" ? "#2E6F5E" : "var(--border)"}`,
             background: tab === "join" ? "#2E6F5E12" : "transparent",
             color: tab === "join" ? "#2E6F5E" : "var(--text-2)",
-            fontSize: 13, fontWeight: 800, cursor: "pointer",
+            fontSize: 12, fontWeight: 800, cursor: "pointer",
           }}
-        >방 코드로 입장 (참여자)</button>
+        >참여자로 입장</button>
         <button
           type="button"
           onClick={() => { setTab("create"); setError(""); }}
           style={{
-            padding: "10px 12px", borderRadius: 10,
+            padding: "10px 10px", borderRadius: 10,
             border: `1.5px solid ${tab === "create" ? "#2E6F5E" : "var(--border)"}`,
             background: tab === "create" ? "#2E6F5E12" : "transparent",
             color: tab === "create" ? "#2E6F5E" : "var(--text-2)",
-            fontSize: 13, fontWeight: 800, cursor: "pointer",
+            fontSize: 12, fontWeight: 800, cursor: "pointer",
           }}
-        >방 만들기 (방장·관제)</button>
+        >방 만들기 (방장)</button>
+        {isMasterHost && (
+          <button
+            type="button"
+            onClick={() => { setTab("hostJoin"); setError(""); }}
+            style={{
+              padding: "10px 10px", borderRadius: 10,
+              border: `1.5px solid ${tab === "hostJoin" ? "#8C6412" : "#E2D9C8"}`,
+              background: tab === "hostJoin" ? "#FAF6EE" : "transparent",
+              color: tab === "hostJoin" ? "#8C6412" : "var(--text-2)",
+              fontSize: 12, fontWeight: 800, cursor: "pointer",
+            }}
+          >🎓 마스터 관제</button>
+        )}
       </div>
 
-      {tab === "join" ? (
+      {tab === "hostJoin" ? (
+        <form onSubmit={handleJoinAsHost} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{
+            padding: 12, borderRadius: 10, background: "#FAF6EE", border: "1px solid #E2D9C8",
+            fontSize: 12, color: "#52606D", lineHeight: 1.5,
+          }}>
+            <strong style={{ color: "#8C6412" }}>🎓 마스터강사 공동 관제 입장 (PC 권장)</strong><br />
+            방 코드만 입력하면 한 방에 최대 3명까지 중복 접속해 전체 타임라인을 보고 실시간 코멘트를 남길 수 있어요.
+          </div>
+          <label style={{ fontSize: 12, fontWeight: 700, color: "var(--text-2)" }}>
+            방 코드 (6자리)
+            <input
+              type="text"
+              value={hostJoinCode}
+              onChange={(e) => setHostJoinCode(e.target.value.toUpperCase())}
+              placeholder="예: CF7K2M"
+              maxLength={8}
+              style={{
+                width: "100%", marginTop: 4, padding: "11px 12px", borderRadius: 10,
+                border: "1.5px solid #E2D9C8", fontSize: 15, fontWeight: 900,
+                letterSpacing: 2, textTransform: "uppercase", boxSizing: "border-box",
+              }}
+            />
+          </label>
+          {error && <div style={{ fontSize: 12, color: "#B91C1C", fontWeight: 700 }}>{error}</div>}
+          <button
+            type="submit"
+            disabled={busy}
+            style={{
+              padding: "13px 16px", borderRadius: 12, border: "none",
+              background: "#8C6412", color: "#fff", fontSize: 14, fontWeight: 900, cursor: "pointer",
+            }}
+          >{busy ? "관제실 연결 중..." : "방 코드로 바로 관제 들어가기"}</button>
+        </form>
+      ) : tab === "join" ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <label style={{ fontSize: 12, fontWeight: 700, color: "var(--text-2)" }}>
             방 코드 (6자리)

@@ -13,7 +13,7 @@ export function generateRoomCode() {
   return out;
 }
 
-export async function createRoom({ title = "캐쉬플로우 테이블", version = "101", hostUserId }) {
+export async function createRoom({ title = "캐쉬플로우 테이블", version = "101", hostUserId, hostName = "방장" }) {
   if (!hostUserId) throw new Error("로그인이 필요합니다.");
 
   let lastError = null;
@@ -31,13 +31,76 @@ export async function createRoom({ title = "캐쉬플로우 테이블", version 
       .select("*")
       .single();
 
-    if (!error && data) return data;
+    if (!error && data) {
+      await supabase
+        .from("game_room_hosts")
+        .upsert(
+          {
+            room_id: data.id,
+            user_id: hostUserId,
+            host_name: String(hostName || "방장").trim() || "방장",
+            role: "owner",
+          },
+          { onConflict: "room_id,user_id" }
+        )
+        .then(() => {})
+        .catch(() => {});
+      return data;
+    }
     lastError = error;
     if (!String(error?.message || "").toLowerCase().includes("duplicate")) {
       break;
     }
   }
   throw new Error(lastError?.message || "방을 만들지 못했습니다.");
+}
+
+export async function checkMasterHostStatus() {
+  try {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const token = sessionData?.session?.access_token;
+    if (!token) return { isMasterHost: false, isAdmin: false, credential: null };
+
+    const res = await fetch("/api/rooms/join-host", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.success) {
+      return { isMasterHost: false, isAdmin: false, credential: null };
+    }
+    return {
+      isMasterHost: Boolean(json.isMasterHost),
+      isAdmin: Boolean(json.isAdmin),
+      credential: json.credential || null,
+    };
+  } catch {
+    return { isMasterHost: false, isAdmin: false, credential: null };
+  }
+}
+
+export async function joinRoomAsHost({ code }) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData?.session?.access_token;
+  if (!token) throw new Error("로그인이 필요합니다.");
+
+  const res = await fetch("/api/rooms/join-host", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ code }),
+  });
+
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json?.success) {
+    throw new Error(json?.error || "관제 입장에 실패했습니다.");
+  }
+  return {
+    room: json.room,
+    hosts: json.hosts || [],
+    isOwner: Boolean(json.isOwner),
+  };
 }
 
 export async function findRoomByCode(rawCode) {
@@ -134,26 +197,24 @@ export async function leaveRoom({ roomId, userId }) {
   if (error) throw new Error(error.message);
 }
 
-export async function startRoom({ roomId, hostUserId }) {
+export async function startRoom({ roomId }) {
   const now = new Date().toISOString();
   const { data, error } = await supabase
     .from("game_rooms")
     .update({ status: "playing", started_at: now })
     .eq("id", roomId)
-    .eq("host_user_id", hostUserId)
     .select("*")
     .single();
   if (error) throw new Error(error.message);
   return data;
 }
 
-export async function endRoom({ roomId, hostUserId }) {
+export async function endRoom({ roomId }) {
   const now = new Date().toISOString();
   const { data, error } = await supabase
     .from("game_rooms")
     .update({ status: "ended", ended_at: now })
     .eq("id", roomId)
-    .eq("host_user_id", hostUserId)
     .select("*")
     .single();
   if (error) throw new Error(error.message);
@@ -161,7 +222,7 @@ export async function endRoom({ roomId, hostUserId }) {
 }
 
 export async function fetchRoomState(roomId) {
-  const [roomRes, playersRes, eventsRes] = await Promise.all([
+  const [roomRes, playersRes, eventsRes, hostsRes] = await Promise.all([
     supabase.from("game_rooms").select("*").eq("id", roomId).maybeSingle(),
     supabase
       .from("game_room_players")
@@ -174,6 +235,11 @@ export async function fetchRoomState(roomId) {
       .eq("room_id", roomId)
       .order("elapsed_sec", { ascending: true })
       .order("created_at", { ascending: true }),
+    supabase
+      .from("game_room_hosts")
+      .select("*")
+      .eq("room_id", roomId)
+      .order("joined_at", { ascending: true }),
   ]);
 
   if (roomRes.error) throw new Error(roomRes.error.message);
@@ -181,6 +247,7 @@ export async function fetchRoomState(roomId) {
     room: roomRes.data || null,
     players: playersRes.data || [],
     events: eventsRes.data || [],
+    hosts: hostsRes.data || [],
   };
 }
 
@@ -279,6 +346,11 @@ export function subscribeRoom(roomId, onChange) {
       "postgres_changes",
       { event: "*", schema: "public", table: "game_room_events", filter: `room_id=eq.${roomId}` },
       () => onChange("events")
+    )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "game_room_hosts", filter: `room_id=eq.${roomId}` },
+      () => onChange("hosts")
     )
     .subscribe();
 
