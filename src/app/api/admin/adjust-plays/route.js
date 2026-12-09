@@ -138,23 +138,14 @@ export async function POST(request) {
       // 테이블명이 다르면 여기로 옴
     }
 
-    // games 접근 실패 시 → 뷰에서 역산
-    // (2026-12 보안 정리: admin_members 뷰는 private 스키마로 옮겼고 public 에는 권한이 없다.
-    //  두 스키마를 차례로 시도해 어느 쪽에 있어도 동작하게 한다.)
+    // games 접근 실패 시 → 명부 RPC 에서 역산
+    // (2026-12 보안 정리: admin_members 뷰는 없어졌고, 명부는 service_role 전용
+    //  SECURITY DEFINER 함수 admin_members_list() 로만 읽는다.)
     if (!foundViaTable) {
-      let targetStats = null;
-      for (const schema of ["private", "public"]) {
-        const { data } = await supabaseAdmin
-          .schema(schema)
-          .from("admin_members")
-          .select("total_plays")
-          .eq("user_id", targetUserId)
-          .maybeSingle();
-        if (data) {
-          targetStats = data;
-          break;
-        }
-      }
+      const { data: roster } = await supabaseAdmin.rpc("admin_members_list");
+      const targetStats = Array.isArray(roster)
+        ? roster.find((r) => String(r.user_id) === String(targetUserId)) || null
+        : null;
       const { data: existingAdj } = await supabaseAdmin
         .from("admin_play_adjustments")
         .select("adjustment")

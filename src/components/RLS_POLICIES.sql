@@ -252,16 +252,18 @@ create trigger on_auth_user_created_display
 revoke all on public.user_stats from anon;
 grant select on public.user_stats to authenticated, service_role;
 
--- F-3. 관리자 명부는 공개 스키마에서 내리고 서버 라우트(/api/admin/members)로만 읽는다
---      뷰가 auth.users 를 조회하므로 public 에 두면 linter 가 계속 잡는다 → private 스키마.
-create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
-grant usage on schema private to service_role;
-alter view public.admin_members set schema private;
-revoke all on private.admin_members from public, anon, authenticated;
-grant select on private.admin_members to service_role;
+-- F-3. 관리자 명부는 공개 스키마의 뷰에서 내리고 service_role 전용 함수로만 읽는다
+--      뷰가 auth.users 를 조회하므로 public 뷰로 두면 linter 가 계속 잡고,
+--      private 스키마 뷰는 PostgREST 가 노출하지 않아(Accept-Profile: private → PGRST106)
+--      서버에서 읽을 수 없다. 그래서 "실행 권한을 service_role 에만 준 SECURITY DEFINER 함수"를 쓴다.
+--      (전체 SQL 은 reports/supabase-security-2026-12-09/03_admin_members_rpc.sql)
+-- create function public.admin_members_list() returns table (...) ... security definer ...;
+revoke all on function public.admin_members_list() from public, anon, authenticated;
+grant execute on function public.admin_members_list() to service_role;
+-- 앱: GET /api/admin/members  → Bearer 토큰 확인 + admins 확인 후 service_role 로 rpc("admin_members_list")
 
 -- F-4. 검증 (anon 키로 REST 조회)
 --   GET /rest/v1/user_stats     → 401 permission denied for view user_stats
 --   GET /rest/v1/admin_members  → 404 (public 스키마에 없음)
+--   POST /rest/v1/rpc/admin_members_list → 401 permission denied for function
 --   화면: 랭킹·프로필·티어는 로그인(authenticated) 상태에서 그대로 동작

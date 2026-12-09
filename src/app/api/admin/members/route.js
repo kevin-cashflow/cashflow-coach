@@ -9,29 +9,14 @@ import { authenticateAdmin } from "@/lib/apiAuth";
  * - 예전에는 프런트가 supabase.from("admin_members") 로 뷰를 직접 읽었다.
  *   그 뷰는 auth.users 를 그대로 조회해서 anon 키로도 이메일·전화번호·실명이
  *   노출됐다(Supabase Security Advisor Critical).
- * - 지금은 뷰에 anon·authenticated 권한이 없고(REVOKE ALL), 이 라우트가
- *   Bearer 토큰 → auth.getUser() → admins 테이블 확인 후 service_role 로만 읽는다.
+ * - 지금은 그 뷰가 없고, DB 의 SECURITY DEFINER 함수 admin_members_list() 는
+ *   service_role 만 실행할 수 있다(anon·authenticated 는 401).
+ *   이 라우트가 Bearer 토큰 → auth.getUser() → admins 테이블 확인 후 대신 호출한다.
  *
  * Headers: Authorization: Bearer <supabase access_token>
  *
- * 응답: { success: true, members: [...], source: "private" | "public" }
+ * 응답: { success: true, members: [...] }
  */
-
-// 뷰가 private 스키마로 옮겨지기 전/후 모두 동작하도록 두 스키마를 차례로 시도한다.
-async function readMemberView(supabaseAdmin) {
-  let lastError = null;
-  for (const schema of ["private", "public"]) {
-    const { data, error } = await supabaseAdmin
-      .schema(schema)
-      .from("admin_members")
-      .select("*")
-      .limit(500);
-    if (!error) return { members: data || [], schema };
-    lastError = error;
-  }
-  throw lastError || new Error("회원 명부 조회 실패");
-}
-
 export async function GET(request) {
   try {
     if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -46,13 +31,21 @@ export async function GET(request) {
     if (auth.error) return auth.error;
     const { supabaseAdmin } = auth;
 
-    const { members, schema } = await readMemberView(supabaseAdmin);
+    const { data, error } = await supabaseAdmin.rpc("admin_members_list");
 
-    return Response.json({ success: true, members, source: schema }, { status: 200 });
+    if (error) {
+      console.error("[admin/members] 조회 실패:", error);
+      return Response.json(
+        { success: false, error: "회원 명부 조회 실패: " + error.message },
+        { status: 500 }
+      );
+    }
+
+    return Response.json({ success: true, members: data || [] }, { status: 200 });
   } catch (e) {
-    console.error("[admin/members] 조회 실패:", e);
+    console.error("[admin/members] 예외:", e);
     return Response.json(
-      { success: false, error: "회원 명부 조회 실패: " + (e?.message || "서버 오류") },
+      { success: false, error: e.message || "서버 오류" },
       { status: 500 }
     );
   }
