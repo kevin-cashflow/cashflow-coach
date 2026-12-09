@@ -11,6 +11,7 @@ import {
   subscribeRoom,
 } from "@/lib/roomClient";
 import { formatElapsedLabel } from "@/lib/multiplayerAnalysis";
+import { advanceAiTableOneRound } from "@/lib/demoRooms";
 
 const MAX_WATCH_ROOMS = 3;
 
@@ -30,6 +31,7 @@ function SingleRoomHostPanel({
   const [players, setPlayers] = useState(() => demoData?.players || []);
   const [events, setEvents] = useState(() => demoData?.events || []);
   const [hosts, setHosts] = useState(() => demoData?.hosts || []);
+  const [elapsedCursor, setElapsedCursor] = useState(() => demoData?.elapsedCursor || 60);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [codeCopied, setCodeCopied] = useState(false);
@@ -49,6 +51,7 @@ function SingleRoomHostPanel({
       setPlayers(initialRoom.__demo.players || []);
       setEvents(initialRoom.__demo.events || []);
       setHosts(initialRoom.__demo.hosts || []);
+      setElapsedCursor(initialRoom.__demo.elapsedCursor || 60);
     }
   }, [initialRoom]);
 
@@ -298,6 +301,20 @@ function SingleRoomHostPanel({
     }
   };
 
+  const handleAdvanceAiTurn = () => {
+    if (!isDemo || room?.status === "ended") return;
+    const next = advanceAiTableOneRound({
+      room,
+      players,
+      events,
+      hosts,
+      elapsedCursor,
+    });
+    setPlayers(next.players);
+    setEvents(next.events);
+    setElapsedCursor(next.elapsedCursor);
+  };
+
   const statusBadge =
     room?.status === "ended"
       ? { label: "판 종료", bg: "#475569" }
@@ -358,6 +375,16 @@ function SingleRoomHostPanel({
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          {isDemo && room?.status === "playing" && (
+            <button
+              type="button"
+              onClick={handleAdvanceAiTurn}
+              style={{
+                padding: "7px 11px", borderRadius: 8, border: "1px solid #33587F",
+                background: "#EFF6FF", color: "#1E40AF", fontSize: 11, fontWeight: 900, cursor: "pointer",
+              }}
+            >🎲 AI +1턴</button>
+          )}
           {room?.status === "waiting" && (
             <button
               type="button"

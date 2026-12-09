@@ -586,6 +586,33 @@ export default function RoomLobby({
               background: "#2E6F5E", color: "#fff", fontSize: 14, fontWeight: 900, cursor: "pointer",
             }}
           >{busy ? "방 만드는 중..." : `대기실 만들기 (${version} 버전)`}</button>
+
+          <div style={{
+            marginTop: 6, padding: 12, borderRadius: 10, background: "#F8FAFC",
+            border: "1px dashed #CBD5E1", display: "flex", flexDirection: "column", gap: 8,
+          }}>
+            <div style={{ fontSize: 11, fontWeight: 800, color: "#475569" }}>
+              🤖 AI 가상 플레이어 4인 × 3턴 시뮬레이션 체험 (혼자 테스트)
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => onEnterHostDashboard?.(createDemoWatchRooms(1))}
+                style={{
+                  padding: "9px 10px", borderRadius: 9, border: "1px solid #2E6F5E55",
+                  background: "#fff", color: "#2E6F5E", fontSize: 12, fontWeight: 800, cursor: "pointer",
+                }}
+              >1방 4인×3턴 체험</button>
+              <button
+                type="button"
+                onClick={() => onEnterHostDashboard?.(createDemoWatchRooms(3))}
+                style={{
+                  padding: "9px 10px", borderRadius: 9, border: "1px solid #8C641255",
+                  background: "#fff", color: "#8C6412", fontSize: 12, fontWeight: 800, cursor: "pointer",
+                }}
+              >3방 동시 4인×3턴 체험</button>
+            </div>
+          </div>
         </div>
       )}
     </div>
