@@ -3986,52 +3986,6 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnLog, job, isContestMode, authUser, currentTurn, boardPos, playSessionId, debriefDone, gameSaved, savedGameKey]); // 턴·보드 위치 변경마다
 
-  const syncedRoomLogLenRef = useRef(0);
-  useEffect(() => {
-    const room = activeRoom?.room;
-    const player = activeRoom?.player;
-    if (!room?.id || !player?.id || !authUser?.id) return;
-
-    const prevLen = syncedRoomLogLenRef.current;
-    if (turnLog.length > prevLen) {
-      const newEntries = turnLog.slice(prevLen);
-      syncedRoomLogLenRef.current = turnLog.length;
-      const startedMs = room.started_at ? new Date(room.started_at).getTime() : Date.now();
-      const elapsedSec = Math.max(0, Math.floor((Date.now() - startedMs) / 1000));
-      for (const entry of newEntries) {
-        publishRoomEvent({
-          roomId: room.id,
-          playerId: player.id,
-          userId: authUser.id,
-          playerName: player.player_name || "참여자",
-          entry,
-          elapsedSec,
-        }).catch(() => {});
-      }
-    } else if (turnLog.length < prevLen) {
-      syncedRoomLogLenRef.current = turnLog.length;
-    }
-
-    const totalAssetsVal = sumAssetValue(assets);
-    const totalDebtVal = Number(bankLoan || 0) + sumAssetDebt(assets);
-    updateMyRoomSnapshot({
-      roomId: room.id,
-      userId: authUser.id,
-      snapshot: {
-        job: job || null,
-        currentTurn: countCompletedTurns(turnLog) || turnLog.length,
-        cash,
-        totalCF,
-        monthlyExpense: debriefSnapshot?.totalExpense || 0,
-        passiveIncome: totalCF,
-        totalAssets: totalAssetsVal,
-        totalDebt: totalDebtVal,
-        escaped: Boolean(gameEnded),
-        assetsSnapshot: normalizeAssetList(assets).map((a) => ({ name: a.name, type: a.type || "" })),
-      },
-    }).catch(() => {});
-  }, [turnLog, job, cash, totalCF, assets, bankLoan, gameEnded, activeRoom, authUser, debriefSnapshot]);
-
   // 🆕 (2025-05) 백그라운드 동기화 워커 시작 + 턴 변경 시 큐에 자동 추가
   // 사용자가 "저장" 버튼을 안 눌러도 매 턴마다 큐에 들어가서 자동 동기화됨
   // → "서버 저장 실패" 메시지 자체가 안 나오게 함
@@ -4208,6 +4162,52 @@ function PlayMode({ version, currentPlayer, onSaveGame, onReviewPrompt, reviewCl
       playerName: currentPlayer?.name || authUser?.user_metadata?.nickname || "플레이어",
     };
   }, [job, babies, assets, cash, loanInterest, bankLoan, totalCF, totalExpense, turnLog, currentPlayer, authUser, initialLoan, gameEnded]);
+
+  const syncedRoomLogLenRef = useRef(0);
+  useEffect(() => {
+    const room = activeRoom?.room;
+    const player = activeRoom?.player;
+    if (!room?.id || !player?.id || !authUser?.id) return;
+
+    const prevLen = syncedRoomLogLenRef.current;
+    if (turnLog.length > prevLen) {
+      const newEntries = turnLog.slice(prevLen);
+      syncedRoomLogLenRef.current = turnLog.length;
+      const startedMs = room.started_at ? new Date(room.started_at).getTime() : Date.now();
+      const elapsedSec = Math.max(0, Math.floor((Date.now() - startedMs) / 1000));
+      for (const entry of newEntries) {
+        publishRoomEvent({
+          roomId: room.id,
+          playerId: player.id,
+          userId: authUser.id,
+          playerName: player.player_name || "참여자",
+          entry,
+          elapsedSec,
+        }).catch(() => {});
+      }
+    } else if (turnLog.length < prevLen) {
+      syncedRoomLogLenRef.current = turnLog.length;
+    }
+
+    const totalAssetsVal = sumAssetValue(assets);
+    const totalDebtVal = Number(bankLoan || 0) + sumAssetDebt(assets);
+    updateMyRoomSnapshot({
+      roomId: room.id,
+      userId: authUser.id,
+      snapshot: {
+        job: job || null,
+        currentTurn: countCompletedTurns(turnLog) || turnLog.length,
+        cash,
+        totalCF,
+        monthlyExpense: debriefSnapshot?.totalExpense || 0,
+        passiveIncome: totalCF,
+        totalAssets: totalAssetsVal,
+        totalDebt: totalDebtVal,
+        escaped: Boolean(gameEnded),
+        assetsSnapshot: normalizeAssetList(assets).map((a) => ({ name: a.name, type: a.type || "" })),
+      },
+    }).catch(() => {});
+  }, [turnLog, job, cash, totalCF, assets, bankLoan, gameEnded, activeRoom, authUser, debriefSnapshot]);
 
   if (!job) {
     // 복구 프롬프트 모달
