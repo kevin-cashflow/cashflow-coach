@@ -35,6 +35,7 @@ import {
   analyzeRoomTimelineForPlayer,
   buildRoomContextPromptBlock,
 } from "@/lib/multiplayerAnalysis";
+import { buildDemoPlayerDebriefData } from "@/lib/demoRooms";
 import {
   ANALYSIS_SYSTEM_PROMPT,
   ANALYSIS_RETRY_SYSTEM_PROMPT,
@@ -7469,6 +7470,7 @@ export default function CoachingSimulator() {
   const [activeRoom, setActiveRoom] = useState(null); // { room, player }
   const [hostRoom, setHostRoom] = useState(null);
   const [hostRooms, setHostRooms] = useState([]);
+  const [hostDebriefModal, setHostDebriefModal] = useState(null);
   const [inviteRoomCode, setInviteRoomCode] = useState(() => {
     if (typeof window === "undefined") return "";
     try {
@@ -8089,10 +8091,71 @@ export default function CoachingSimulator() {
               setHostRooms(next);
               setHostRoom(next[0] || null);
             }}
+            onOpenPlayerDebrief={({ room, players, events, player }) => {
+              const payload = buildDemoPlayerDebriefData({ room, players, events, player });
+              if (payload) setHostDebriefModal(payload);
+            }}
             onExit={() => {
+              setHostDebriefModal(null);
               setAppMode("sim");
             }}
           />
+          {hostDebriefModal && (
+            <div
+              onClick={() => setHostDebriefModal(null)}
+              style={{
+                position: "fixed", inset: 0, zIndex: 9500,
+                background: "rgba(15, 23, 42, 0.58)",
+                display: "flex", alignItems: "flex-start", justifyContent: "center",
+                overflowY: "auto", padding: "28px 16px 60px 16px",
+              }}
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                style={{
+                  width: "100%", maxWidth: 720,
+                  background: "var(--bg)", borderRadius: 18,
+                  border: "1px solid var(--border)",
+                  boxShadow: "0 24px 60px rgba(0,0,0,0.28)",
+                  padding: "18px 20px 26px 20px",
+                }}
+              >
+                <div style={{
+                  display: "flex", alignItems: "center", justifyContent: "space-between",
+                  gap: 10, paddingBottom: 12, marginBottom: 14,
+                  borderBottom: "1px solid var(--border)",
+                }}>
+                  <div>
+                    <div style={{ fontSize: 11, fontWeight: 800, color: "#33587F" }}>
+                      멀티플레이 참여자 AI 디브리핑 · {hostDebriefModal.activeRoom?.room?.title || "테이블"}
+                    </div>
+                    <div style={{ fontSize: 17, fontWeight: 900, color: "var(--text)", marginTop: 2 }}>
+                      {hostDebriefModal.player?.player_name} ({hostDebriefModal.gameSnapshot?.job?.name || "직업 미정"}) · T{hostDebriefModal.turns}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setHostDebriefModal(null)}
+                    style={{
+                      padding: "7px 14px", borderRadius: 9, border: "1px solid var(--border)",
+                      background: "var(--surface)", color: "var(--text-2)", fontSize: 12, fontWeight: 800, cursor: "pointer",
+                    }}
+                  >닫기 ✕</button>
+                </div>
+                <InlineDebriefSection
+                  gameKey={null}
+                  results={[]}
+                  version={hostDebriefModal.activeRoom?.room?.version === "202" ? "202" : "101"}
+                  turns={hostDebriefModal.turns}
+                  gameSnapshot={hostDebriefModal.gameSnapshot}
+                  turnLog={hostDebriefModal.turnLog}
+                  ownerId={hostDebriefModal.player?.user_id || authUser?.id || "demo-player"}
+                  playSessionId={`demo-${hostDebriefModal.player?.id || "p"}-${hostDebriefModal.turns}`}
+                  activeRoom={hostDebriefModal.activeRoom}
+                />
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -10109,7 +10172,22 @@ function InlineDebriefSection({ gameKey, results, version, turns, gameSnapshot, 
     const totalTurns = Number(turns) || (log || rows).length || 0;
     const simText = buildPromptText(rows, version, totalTurns);
     let roomContext = "";
-    if (activeRoom?.room?.id && ownerId) {
+    if (activeRoom?.demoContext) {
+      try {
+        onPhase?.("테이블 전체 타임라인과 방장 코멘트를 반영하고 있습니다");
+        const demoCtx = activeRoom.demoContext;
+        const analyzedRoom = analyzeRoomTimelineForPlayer({
+          room: demoCtx.room,
+          players: demoCtx.players,
+          events: demoCtx.events,
+          myUserId: activeRoom.player?.user_id || ownerId,
+        });
+        setRoomAnalysisSummary(analyzedRoom);
+        roomContext = buildRoomContextPromptBlock(analyzedRoom);
+      } catch (e) {
+        console.warn("[InlineDebrief] 데모 방 데이터 분석 실패(개인 로그로 계속):", e?.message);
+      }
+    } else if (activeRoom?.room?.id && ownerId) {
       try {
         onPhase?.("방장 타임라인에서 판 전체 데이터를 가져오고 있습니다");
         const ctx = await fetchRoomDebriefContext(activeRoom.room.id);

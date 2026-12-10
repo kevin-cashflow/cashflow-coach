@@ -438,3 +438,74 @@ export function createDemoWatchRooms(count = 3) {
     };
   });
 }
+
+export function buildDemoPlayerDebriefData({ room, players, events, player }) {
+  if (!room || !player) return null;
+  const myEvents = (events || []).filter(
+    (e) =>
+      e.event_type !== "host_comment" &&
+      (e.player_id === player.id || (e.user_id && e.user_id === player.user_id))
+  );
+
+  const turnLog = myEvents.map((ev) => {
+    let cellType = "PAYDAY";
+    let dealType = null;
+    if (ev.event_type === "opportunity") {
+      cellType = "OPPORTUNITY";
+      dealType = ev.card_category === "big" ? "BIG" : "SMALL";
+    } else if (ev.event_type === "market") {
+      cellType = "MARKET";
+    } else if (ev.event_type === "doodad") {
+      cellType = "DOODAD";
+    } else if (ev.event_type === "charity") {
+      cellType = "CHARITY";
+    } else if (ev.event_type === "baby") {
+      cellType = "BABY";
+    } else if (ev.event_type === "downsize") {
+      cellType = "DOWNSIZED";
+    }
+
+    return {
+      turn: ev.turn_number || 1,
+      cellType,
+      dealType,
+      card: {
+        sub: ev.card_name || ev.summary || "",
+        title: ev.card_name || ev.summary || "",
+        desc: ev.summary || "",
+      },
+      action: ev.action === "bought" ? "buy" : "pass",
+      bought: ev.action === "bought",
+      time: ev.elapsed_sec ?? null,
+    };
+  });
+
+  const jobObj = JOBS.find((j) => j.name === player.job) || null;
+  const gameSnapshot = {
+    job: jobObj ? { name: jobObj.name, salary: jobObj.salary, icon: jobObj.icon } : { name: player.job || "직업 미정" },
+    cash: Number(player.cash || 0),
+    passiveIncome: Number(player.passive_income || 0),
+    totalExpense: Number(player.monthly_expense || 0),
+    totalCF: Number(player.total_cf || 0),
+    totalAssets: Number(player.total_assets || 0),
+    totalDebt: Number(player.total_debt || 0),
+    escaped: Boolean(player.escaped),
+    assets: Array.isArray(player.assets_snapshot) ? player.assets_snapshot : [],
+  };
+
+  return {
+    player,
+    turns: Number(player.current_turn || turnLog.length || 3),
+    turnLog,
+    gameSnapshot,
+    activeRoom: {
+      room,
+      player,
+      demoContext: {
+        room,
+        players: players || [],
+        events: events || [],
+      },
+    },
+  };
+}

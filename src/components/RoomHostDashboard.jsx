@@ -24,6 +24,7 @@ function SingleRoomHostPanel({
   initialRoom,
   compact = false,
   onCloseRoom,
+  onOpenPlayerDebrief,
 }) {
   const demoData = initialRoom?.__demo || null;
   const isDemo = Boolean(demoData);
@@ -499,26 +500,40 @@ function SingleRoomHostPanel({
                       )}
                     </div>
                   )}
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 2, paddingTop: 5, borderTop: "1px dashed var(--border)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 4, marginTop: 2, paddingTop: 5, borderTop: "1px dashed var(--border)" }}>
                     <span style={{ fontSize: 10, color: "var(--text-3)" }}>
                       코멘트 {commentCountByPlayer[p.id] || 0}건
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => openCommentFor({
-                        type: "player",
-                        playerId: p.id,
-                        playerName: p.player_name,
-                        turnNumber: p.current_turn || 0,
-                        targetSummary: `${p.player_name} T${p.current_turn || 0} 관찰`,
-                      })}
-                      style={{
-                        padding: "3px 8px", borderRadius: 6, border: "1px solid #2E6F5E55",
-                        background: "#2E6F5E12", color: "#2E6F5E", fontSize: 10, fontWeight: 800, cursor: "pointer",
-                      }}
-                    >
-                      + 코멘트
-                    </button>
+                    <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                      {room?.status === "ended" && onOpenPlayerDebrief && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenPlayerDebrief({ room, players, events, player: p })}
+                          style={{
+                            padding: "3px 8px", borderRadius: 6, border: "none",
+                            background: "#33587F", color: "#fff", fontSize: 10, fontWeight: 800, cursor: "pointer",
+                          }}
+                        >
+                          📋 디브리핑
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openCommentFor({
+                          type: "player",
+                          playerId: p.id,
+                          playerName: p.player_name,
+                          turnNumber: p.current_turn || 0,
+                          targetSummary: `${p.player_name} T${p.current_turn || 0} 관찰`,
+                        })}
+                        style={{
+                          padding: "3px 8px", borderRadius: 6, border: "1px solid #2E6F5E55",
+                          background: "#2E6F5E12", color: "#2E6F5E", fontSize: 10, fontWeight: 800, cursor: "pointer",
+                        }}
+                      >
+                        + 코멘트
+                      </button>
+                    </div>
                   </div>
                   {commentTarget?.type === "player" && commentTarget.playerId === p.id && (
                     <form onSubmit={handleSaveComment} style={{ display: "flex", flexDirection: "column", gap: 5, marginTop: 3 }}>
@@ -764,6 +779,7 @@ export default function RoomHostDashboard({
   initialRoom = null,
   initialRooms = null,
   onRoomsChange,
+  onOpenPlayerDebrief,
   onExit,
 }) {
   const [rooms, setRooms] = useState(() => {
@@ -1003,6 +1019,7 @@ export default function RoomHostDashboard({
             initialRoom={r}
             compact={isMulti}
             onCloseRoom={rooms.length > 1 ? handleCloseRoom : undefined}
+            onOpenPlayerDebrief={onOpenPlayerDebrief}
           />
         ))}
       </div>
