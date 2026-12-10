@@ -1,4 +1,7 @@
-// 인간과 동일한 24칸 보드 · 랜덤 직업 · 주사위 · 카드 오픈 · 행동 AI 가상 플레이어 시뮬레이터
+// 인간과 동일한 24칸 보드 · 실제 12종 직업(jobFinance.js) · 실제 180장 카드(cards101.js) 기반 AI 가상 플레이어 시뮬레이터
+
+import { JOBS } from "./jobFinance";
+import { SMALL_DEALS, BIG_DEALS, MARKETS, DOODADS } from "./cards101";
 
 const AI_NAMES_POOL = [
   ["김민수", "이지은", "박서준", "최유나"],
@@ -6,61 +9,17 @@ const AI_NAMES_POOL = [
   ["강동원", "송지효", "이광수", "전소민"],
 ];
 
-const JOBS = [
-  { title: "엔지니어", salary: 4900, expense: 3210, savings: 400, debt: 112000 },
-  { title: "간호사", salary: 3100, expense: 1980, savings: 480, debt: 68000 },
-  { title: "교사", salary: 3300, expense: 2190, savings: 400, debt: 49000 },
-  { title: "파일럿", salary: 9500, expense: 6900, savings: 400, debt: 215000 },
-  { title: "의사", salary: 13200, expense: 9650, savings: 400, debt: 295000 },
-  { title: "변호사", salary: 7500, expense: 5420, savings: 400, debt: 185000 },
-  { title: "경찰관", salary: 3000, expense: 1880, savings: 520, debt: 58000 },
-  { title: "비서", salary: 2500, expense: 1620, savings: 710, debt: 39000 },
-  { title: "트럭운전사", salary: 2500, expense: 1620, savings: 750, debt: 47000 },
-  { title: "관리자", salary: 4600, expense: 2930, savings: 400, debt: 98000 },
-  { title: "정비사", salary: 2000, expense: 1280, savings: 670, debt: 31000 },
-  { title: "도어맨", salary: 1600, expense: 950, savings: 560, debt: 19000 },
-];
-
-// 24칸 쥐경주 보드 (실제 101 배치 기반)
-const BOARD_SPACES = [
-  "기회", "두댓", "기회", "자선", "기회", "월급날",
-  "기회", "마켓", "기회", "두댓", "기회", "축소",
-  "기회", "월급날", "기회", "마켓", "기회", "두댓",
-  "기회", "아기", "기회", "월급날", "기회", "마켓",
-];
-
-const SMALL_DEALS = [
-  { name: "ON2U 주식 $5", category: "stock", symbol: "ON2U", price: 5, shares: 200, cost: 1000, cf: 0, assetVal: 1000, debtAdd: 0 },
-  { name: "MYT4U 주식 $10", category: "stock", symbol: "MYT4U", price: 10, shares: 150, cost: 1500, cf: 0, assetVal: 1500, debtAdd: 0 },
-  { name: "OK4U 주식 $1", category: "stock", symbol: "OK4U", price: 1, shares: 500, cost: 500, cf: 0, assetVal: 500, debtAdd: 0 },
-  { name: "3Br/2Ba 주택", category: "real_estate", cost: 5000, cf: 220, assetVal: 55000, debtAdd: 50000 },
-  { name: "2Plex 임대", category: "real_estate", cost: 4000, cf: 200, assetVal: 45000, debtAdd: 41000 },
-  { name: "콘도 2Br/1Ba", category: "real_estate", cost: 3500, cf: 160, assetVal: 40000, debtAdd: 36500 },
-  { name: "희귀 금화 10개", category: "collectible", cost: 1500, cf: 0, assetVal: 1500, debtAdd: 0 },
-];
-
-const BIG_DEALS = [
-  { name: "8Plex 아파트", category: "real_estate", cost: 20000, cf: 1400, assetVal: 220000, debtAdd: 200000 },
-  { name: "4Plex 임대", category: "real_estate", cost: 12000, cf: 750, assetVal: 140000, debtAdd: 128000 },
-  { name: "소형 상가", category: "business", cost: 15000, cf: 950, assetVal: 150000, debtAdd: 135000 },
-  { name: "세차장 사업", category: "business", cost: 18000, cf: 1100, assetVal: 175000, debtAdd: 157000 },
-  { name: "피자 프랜차이즈", category: "business", cost: 10000, cf: 650, assetVal: 95000, debtAdd: 85000 },
-];
-
-const DOODADS = [
-  { name: "최신 스마트폰", cost: 1100 },
-  { name: "가족 주말 여행", cost: 900 },
-  { name: "명품 시계", cost: 1200 },
-  { name: "자동차 타이어 교체", cost: 650 },
-  { name: "고급 저녁 식사", cost: 350 },
-];
-
-const MARKETS = [
-  { name: "ON2U 주식 급등 $30", matchType: "stock", symbol: "ON2U", offerPrice: 30, desc: "ON2U 주식 주당 $30 매수자 등장" },
-  { name: "3Br/2Ba 주택 매수자", matchType: "real_estate", keyword: "3Br/2Ba", bonus: 25000, desc: "3Br/2Ba 주택 시세 +$25,000 매수 제안" },
-  { name: "소형 상가 매입 제안", matchType: "real_estate", keyword: "상가", bonus: 35000, desc: "상가/사업체 프리미엄 매수자 등장" },
-  { name: "금리 인상·임대 수요 증가", matchType: "none", bonus: 0, desc: "전체 시장 임대료 상승 기조" },
-];
+// CashflowCoachingSim.jsx의 BOARD 24칸과 동일한 배치 (1~24번 칸 -> 0~23 인덱스)
+const BOARD_SPACES = Array.from({ length: 24 }, (_, idx) => {
+  const pos = idx + 1;
+  if (pos % 2 === 1) return "기회";
+  if (pos === 2 || pos === 10 || pos === 18) return "두대드";
+  if (pos === 4) return "기부";
+  if (pos === 12) return "베이비";
+  if (pos === 20) return "다운사이즈";
+  if (pos === 8 || pos === 16 || pos === 24) return "마켓";
+  return "페이데이"; // 6, 14, 22
+});
 
 function pickRandom(arr) {
   return arr[Math.floor(Math.random() * arr.length)];
@@ -74,6 +33,49 @@ function rollDice(count = 1) {
   return sum;
 }
 
+function parseDollar(str) {
+  if (!str) return 0;
+  const s = String(str).replace(/,/g, "");
+  const m = s.match(/(-?)\s*\$?\s*(\d+)/);
+  if (!m) return 0;
+  const val = Number(m[2]);
+  return m[1] === "-" ? -val : val;
+}
+
+function isStockDeal(card) {
+  if (!card) return false;
+  return /^(월트디즈니|테슬라|머크)/.test(card.sub || "");
+}
+
+function parseDealCard(card) {
+  const isStock = isStockDeal(card);
+  const priceNum = parseDollar(card.price);
+  const downNum = card.down !== undefined ? parseDollar(card.down) : priceNum;
+  const cfNum = card.cf ? parseDollar(card.cf) : 0;
+
+  let loanNum = 0;
+  const loanMatch = String(card.desc || "").match(/대출\s*\$([0-9,]+)/);
+  if (loanMatch) {
+    loanNum = Number(loanMatch[1].replace(/,/g, ""));
+  } else if (!isStock && priceNum > downNum) {
+    loanNum = priceNum - downNum;
+  }
+
+  return {
+    isStock,
+    isSpecialSplit: Boolean(card.special && /무상증자|감자/.test(card.special)),
+    priceNum,
+    downNum,
+    cfNum,
+    loanNum,
+  };
+}
+
+function calcInitialDebt(job) {
+  const liab = job?.liabilities || {};
+  return Object.values(liab).reduce((sum, item) => sum + Number(item?.principal || 0), 0);
+}
+
 export function createAiTableState(idx, title, code, initialTurns = 3) {
   const roomId = `demo-room-${idx}`;
   const names = AI_NAMES_POOL[(idx - 1) % AI_NAMES_POOL.length];
@@ -81,12 +83,14 @@ export function createAiTableState(idx, title, code, initialTurns = 3) {
 
   const players = names.map((name, pIdx) => {
     const job = shuffledJobs[pIdx % shuffledJobs.length];
-    const cash = job.savings + (job.salary - job.expense) * 2; // 첫 출발 시드
+    const cash = (job.savings || 400) + Math.max(400, (job.cashflow || 600) * 2);
     return {
       id: `${roomId}-p${pIdx + 1}`,
       player_name: name,
-      job: job.title,
+      job: job.name,
       salary: job.salary,
+      child_cost: job.childCost || 200,
+      children: 0,
       current_turn: 0,
       pos: 0,
       cash,
@@ -94,7 +98,7 @@ export function createAiTableState(idx, title, code, initialTurns = 3) {
       monthly_expense: job.expense,
       total_cf: job.salary - job.expense,
       total_assets: 0,
-      total_debt: job.debt,
+      total_debt: calcInitialDebt(job),
       escaped: false,
       charityTurns: 0,
       assets_snapshot: [],
@@ -149,10 +153,10 @@ export function advanceAiTableOneRound(prevState) {
     const nextPos = rawNextPos % BOARD_SPACES.length;
     p.pos = nextPos;
 
-    // 월급날 통과 체크 (6, 14, 22번 칸)
+    // 페이데이 통과 체크 (6, 14, 22번 칸)
     let passedPayday = 0;
     for (let step = 1; step <= dice; step += 1) {
-      if (BOARD_SPACES[(prevPos + step) % BOARD_SPACES.length] === "월급날") {
+      if (BOARD_SPACES[(prevPos + step) % BOARD_SPACES.length] === "페이데이") {
         passedPayday += 1;
       }
     }
@@ -166,20 +170,13 @@ export function advanceAiTableOneRound(prevState) {
     const spaceLabel = `${nextPos + 1}번(${landedSpace})`;
 
     if (landedSpace === "기회") {
-      // 현금 $7,000 이상이면 빅딜 도전, 아니면 스몰딜 선택
-      const chooseBig = p.cash >= 10000 && Math.random() < 0.65;
-      const deal = chooseBig ? pickRandom(BIG_DEALS) : pickRandom(SMALL_DEALS);
+      const chooseBig = p.cash >= 10000 && Math.random() < 0.6;
+      const card = chooseBig ? pickRandom(BIG_DEALS) : pickRandom(SMALL_DEALS);
       const dealTag = chooseBig ? "빅딜" : "스몰딜";
       const dealCat = chooseBig ? "big" : "small";
+      const parsed = parseDealCard(card);
 
-      if (p.cash >= deal.cost) {
-        p.cash -= deal.cost;
-        p.passive_income += deal.cf;
-        p.total_cf = p.salary + p.passive_income - p.monthly_expense;
-        p.total_assets += deal.assetVal;
-        p.total_debt += deal.debtAdd;
-        p.assets_snapshot.push({ name: deal.name, symbol: deal.symbol, shares: deal.shares || 0, cf: deal.cf });
-
+      if (parsed.isSpecialSplit) {
         newEvents.push({
           id: `${roomId}-t${nextTurn}-${p.id}-${Math.random().toString(36).slice(2, 6)}`,
           player_id: p.id,
@@ -188,11 +185,75 @@ export function advanceAiTableOneRound(prevState) {
           elapsed_sec: elapsed,
           event_type: "opportunity",
           card_category: dealCat,
-          card_name: deal.name,
+          card_name: `${card.sub} (${card.price})`,
+          action: "triggered",
+          summary: `🎲${dice} → ${spaceLabel} · ${dealTag}「${card.sub} ${card.price}」특수 이벤트`,
+        });
+      } else if (parsed.isStock) {
+        const unitPrice = Math.max(1, parsed.priceNum);
+        const affordableShares = Math.floor(p.cash / unitPrice);
+        const targetShares = Math.min(affordableShares, unitPrice <= 10 ? 150 : 60);
+        const totalCost = targetShares * unitPrice;
+
+        if (targetShares >= 10 && totalCost > 0) {
+          p.cash -= totalCost;
+          p.total_assets += totalCost;
+          p.assets_snapshot.push({
+            name: `${card.sub} ${targetShares}주 (@$${unitPrice})`,
+            symbol: card.sub,
+            shares: targetShares,
+            cf: 0,
+          });
+          newEvents.push({
+            id: `${roomId}-t${nextTurn}-${p.id}-${Math.random().toString(36).slice(2, 6)}`,
+            player_id: p.id,
+            player_name: p.player_name,
+            turn_number: nextTurn,
+            elapsed_sec: elapsed,
+            event_type: "opportunity",
+            card_category: dealCat,
+            card_name: `${card.sub} ${card.price}`,
+            action: "bought",
+            summary: `🎲${dice} → ${spaceLabel} · ${dealTag}「${card.sub} ${card.price}」${targetShares}주 매수 (-$${totalCost.toLocaleString()})`,
+          });
+        } else {
+          newEvents.push({
+            id: `${roomId}-t${nextTurn}-${p.id}-${Math.random().toString(36).slice(2, 6)}`,
+            player_id: p.id,
+            player_name: p.player_name,
+            turn_number: nextTurn,
+            elapsed_sec: elapsed,
+            event_type: "opportunity",
+            card_category: dealCat,
+            card_name: `${card.sub} ${card.price}`,
+            action: "passed",
+            summary: `🎲${dice} → ${spaceLabel} · ${dealTag}「${card.sub} ${card.price}」패스`,
+          });
+        }
+      } else if (p.cash >= parsed.downNum && parsed.cfNum >= 0) {
+        p.cash -= parsed.downNum;
+        p.passive_income += parsed.cfNum;
+        p.total_cf = p.salary + p.passive_income - p.monthly_expense;
+        p.total_assets += parsed.priceNum;
+        p.total_debt += parsed.loanNum;
+        p.assets_snapshot.push({
+          name: `${card.sub} (${card.price})`,
+          cf: parsed.cfNum,
+        });
+        newEvents.push({
+          id: `${roomId}-t${nextTurn}-${p.id}-${Math.random().toString(36).slice(2, 6)}`,
+          player_id: p.id,
+          player_name: p.player_name,
+          turn_number: nextTurn,
+          elapsed_sec: elapsed,
+          event_type: "opportunity",
+          card_category: dealCat,
+          card_name: `${card.sub} (${card.price})`,
           action: "bought",
-          summary: `🎲${dice} → ${spaceLabel} · ${dealTag}「${deal.name}」매수 (-$${deal.cost.toLocaleString()}${deal.cf ? `, CF +$${deal.cf}` : ""})`,
+          summary: `🎲${dice} → ${spaceLabel} · ${dealTag}「${card.sub} ${card.price}」매수 (착수금 -$${parsed.downNum.toLocaleString()}${parsed.cfNum ? `, CF +$${parsed.cfNum}` : ""})`,
         });
       } else {
+        const reason = parsed.cfNum < 0 ? "마이너스 CF 패스" : "현금 부족 패스";
         newEvents.push({
           id: `${roomId}-t${nextTurn}-${p.id}-${Math.random().toString(36).slice(2, 6)}`,
           player_id: p.id,
@@ -201,13 +262,14 @@ export function advanceAiTableOneRound(prevState) {
           elapsed_sec: elapsed,
           event_type: "opportunity",
           card_category: dealCat,
-          card_name: deal.name,
+          card_name: `${card.sub} (${card.price})`,
           action: "passed",
-          summary: `🎲${dice} → ${spaceLabel} · ${dealTag}「${deal.name}」현금 부족 패스`,
+          summary: `🎲${dice} → ${spaceLabel} · ${dealTag}「${card.sub} ${card.price}」${reason}`,
         });
       }
     } else if (landedSpace === "마켓") {
       const mkt = pickRandom(MARKETS);
+      const shortTitle = (mkt.desc || "").split(/[:.!]/)[0].slice(0, 32);
       newEvents.push({
         id: `${roomId}-t${nextTurn}-${p.id}-${Math.random().toString(36).slice(2, 6)}`,
         player_id: p.id,
@@ -216,13 +278,20 @@ export function advanceAiTableOneRound(prevState) {
         elapsed_sec: elapsed,
         event_type: "market",
         card_category: "market",
-        card_name: mkt.name,
+        card_name: mkt.sell ? `${shortTitle} (${mkt.sell})` : shortTitle,
         action: "triggered",
-        summary: `🎲${dice} → ${spaceLabel} · 마켓「${mkt.desc}」`,
+        summary: `🎲${dice} → ${spaceLabel} · 마켓「${shortTitle}${mkt.sell ? ` (${mkt.sell})` : ""}」`,
       });
-    } else if (landedSpace === "두댓") {
+    } else if (landedSpace === "두대드") {
       const dd = pickRandom(DOODADS);
-      p.cash = Math.max(0, p.cash - dd.cost);
+      const shortTitle = (dd.desc || "").split(/[.!]/)[0].slice(0, 30);
+      let cost = parseDollar(dd.amount);
+      if (dd.condition === "자녀" && (p.children || 0) === 0) {
+        cost = 0;
+      } else if (dd.condition === "부채발생") {
+        cost = /1,000/.test(dd.desc) ? 1000 : 0;
+      }
+      if (cost > 0) p.cash = Math.max(0, p.cash - cost);
       newEvents.push({
         id: `${roomId}-t${nextTurn}-${p.id}-${Math.random().toString(36).slice(2, 6)}`,
         player_id: p.id,
@@ -231,11 +300,13 @@ export function advanceAiTableOneRound(prevState) {
         elapsed_sec: elapsed,
         event_type: "doodad",
         card_category: "doodad",
-        card_name: dd.name,
-        action: "paid",
-        summary: `🎲${dice} → ${spaceLabel} · 두댓「${dd.name}」지출 (-$${dd.cost.toLocaleString()})`,
+        card_name: shortTitle,
+        action: cost > 0 ? "paid" : "passed",
+        summary: cost > 0
+          ? `🎲${dice} → ${spaceLabel} · 두대드「${shortTitle}」(-$${cost.toLocaleString()})`
+          : `🎲${dice} → ${spaceLabel} · 두대드「${shortTitle}」(해당 없음)`,
       });
-    } else if (landedSpace === "자선") {
+    } else if (landedSpace === "기부") {
       const gift = Math.round(p.salary * 0.1);
       if (p.cash >= gift) {
         p.cash -= gift;
@@ -248,7 +319,7 @@ export function advanceAiTableOneRound(prevState) {
           elapsed_sec: elapsed,
           event_type: "charity",
           card_category: "charity",
-          card_name: "자선 기부",
+          card_name: "기부",
           action: "paid",
           summary: `🎲${dice} → ${spaceLabel} · 월급 10%(-$${gift}) 기부 (3턴간 주사위 2개)`,
         });
@@ -261,27 +332,44 @@ export function advanceAiTableOneRound(prevState) {
           elapsed_sec: elapsed,
           event_type: "charity",
           card_category: "charity",
-          card_name: "자선 기부",
+          card_name: "기부",
           action: "passed",
-          summary: `🎲${dice} → ${spaceLabel} · 자선 기부 패스`,
+          summary: `🎲${dice} → ${spaceLabel} · 기부 패스`,
         });
       }
-    } else if (landedSpace === "아기") {
-      p.monthly_expense += 240;
-      p.total_cf = p.salary + p.passive_income - p.monthly_expense;
-      newEvents.push({
-        id: `${roomId}-t${nextTurn}-${p.id}-${Math.random().toString(36).slice(2, 6)}`,
-        player_id: p.id,
-        player_name: p.player_name,
-        turn_number: nextTurn,
-        elapsed_sec: elapsed,
-        event_type: "baby",
-        card_category: "baby",
-        card_name: "아기 탄생",
-        action: "paid",
-        summary: `🎲${dice} → ${spaceLabel} · 아기 탄생! 월 양육비 +$240 증가`,
-      });
-    } else if (landedSpace === "축소") {
+    } else if (landedSpace === "베이비") {
+      if ((p.children || 0) < 3) {
+        p.children = (p.children || 0) + 1;
+        const inc = p.child_cost || 200;
+        p.monthly_expense += inc;
+        p.total_cf = p.salary + p.passive_income - p.monthly_expense;
+        newEvents.push({
+          id: `${roomId}-t${nextTurn}-${p.id}-${Math.random().toString(36).slice(2, 6)}`,
+          player_id: p.id,
+          player_name: p.player_name,
+          turn_number: nextTurn,
+          elapsed_sec: elapsed,
+          event_type: "baby",
+          card_category: "baby",
+          card_name: "베이비",
+          action: "paid",
+          summary: `🎲${dice} → ${spaceLabel} · 베이비! 양육비 +$${inc}/월 증가 (${p.children}자녀)`,
+        });
+      } else {
+        newEvents.push({
+          id: `${roomId}-t${nextTurn}-${p.id}-${Math.random().toString(36).slice(2, 6)}`,
+          player_id: p.id,
+          player_name: p.player_name,
+          turn_number: nextTurn,
+          elapsed_sec: elapsed,
+          event_type: "baby",
+          card_category: "baby",
+          card_name: "베이비",
+          action: "passed",
+          summary: `🎲${dice} → ${spaceLabel} · 베이비 (최대 3자녀 도달)`,
+        });
+      }
+    } else if (landedSpace === "다운사이즈") {
       p.cash = Math.max(0, p.cash - p.monthly_expense);
       newEvents.push({
         id: `${roomId}-t${nextTurn}-${p.id}-${Math.random().toString(36).slice(2, 6)}`,
@@ -291,9 +379,9 @@ export function advanceAiTableOneRound(prevState) {
         elapsed_sec: elapsed,
         event_type: "downsized",
         card_category: "downsized",
-        card_name: "실직/축소",
+        card_name: "다운사이즈",
         action: "paid",
-        summary: `🎲${dice} → ${spaceLabel} · 축소! 월 지출(-$${p.monthly_expense.toLocaleString()}) 납부`,
+        summary: `🎲${dice} → ${spaceLabel} · 다운사이즈! 총지출(-$${p.monthly_expense.toLocaleString()}) 납부`,
       });
     } else {
       newEvents.push({
@@ -304,13 +392,12 @@ export function advanceAiTableOneRound(prevState) {
         elapsed_sec: elapsed,
         event_type: "payday",
         card_category: "payday",
-        card_name: "월급날",
+        card_name: "페이데이",
         action: "collected",
-        summary: `🎲${dice} → ${spaceLabel} · 월급날 통과 (+$${Math.max(200, p.total_cf).toLocaleString()})`,
+        summary: `🎲${dice} → ${spaceLabel} · 페이데이 (+$${Math.max(200, p.total_cf).toLocaleString()})`,
       });
     }
 
-    // 쥐경주 탈출 판정
     if (!p.escaped && p.passive_income > p.monthly_expense) {
       p.escaped = true;
       elapsed += 5;
